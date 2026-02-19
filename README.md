@@ -7,6 +7,139 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Admin Homecare – Backend
+
+Proyek ini adalah backend untuk aplikasi **Admin Homecare**, dibangun menggunakan **Laravel 8**.  
+Fungsinya sebagai layanan API dan backend administration untuk mengelola:
+
+- Autentikasi dan sesi pasien
+- Verifikasi email pasien
+- Data akun pengguna/admin
+
+Struktur project mengikuti standar Laravel, sehingga mudah dikembangkan dan diintegrasikan dengan layanan lain (misalnya mobile app atau frontend terpisah).
+
+## Teknologi Utama
+
+- PHP ^7.3 atau ^8.0
+- Laravel ^8.x
+- Database: SQLite (default) atau database lain (MySQL/PostgreSQL) sesuai konfigurasi
+- Vite + Tailwind CSS untuk asset frontend
+
+## Persyaratan
+
+- PHP 7.3+ (disarankan 8.x)
+- Composer
+- Node.js + npm (opsional, hanya jika ingin menjalankan build/dev asset)
+- Ekstensi PHP umum aktif (mbstring, openssl, pdo, dll.)
+
+## Instalasi
+
+1. Clone repository
+
+   ```bash
+   git clone https://github.com/IT-SOMA-Team/homecare-go-admin.git
+   cd homecare-go-admin
+   ```
+
+2. Install dependency PHP
+
+   ```bash
+   composer install
+   ```
+
+3. Salin file environment dan generate APP_KEY
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+4. Konfigurasi database
+
+   Secara default `.env.example` menggunakan `DB_CONNECTION=sqlite`.
+
+   - Jika ingin tetap memakai **SQLite**:
+     - Buat file database:
+
+       ```bash
+       touch database/database.sqlite
+       ```
+
+     - Pastikan di `.env`:
+
+       ```env
+       DB_CONNECTION=sqlite
+       ```
+
+   - Jika ingin memakai **MySQL/PostgreSQL**, ubah di `.env`:
+
+     ```env
+     DB_CONNECTION=mysql
+     DB_HOST=127.0.0.1
+     DB_PORT=3306
+     DB_DATABASE=homecare_admin
+     DB_USERNAME=root
+     DB_PASSWORD=
+     ```
+
+     Sesuaikan dengan konfigurasi database lokal kamu.
+
+5. Jalankan migrasi database
+
+   ```bash
+   php artisan migrate
+   ```
+
+## Menjalankan Aplikasi
+
+Jalankan server pengembang Laravel:
+
+```bash
+php artisan serve
+```
+
+Secara default aplikasi dapat diakses di `http://localhost:8000`.
+
+## Asset Frontend (Opsional)
+
+Jika kamu ingin mengubah tampilan atau asset frontend:
+
+1. Install dependency Node
+
+   ```bash
+   npm install
+   ```
+
+2. Jalankan Vite dev server
+
+   ```bash
+   npm run dev
+   ```
+
+3. Untuk build production:
+
+   ```bash
+   npm run build
+   ```
+
+## Testing
+
+Jalankan test bawaan Laravel:
+
+```bash
+php artisan test
+```
+
+Atau:
+
+```bash
+./vendor/bin/phpunit
+```
+
+Pastikan semua test lulus sebelum melakukan deployment.
+
+---
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
