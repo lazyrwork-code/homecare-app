@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PatientSession;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class PatientProfileController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        [$user, $session] = $result;
+
+        $session->last_used_at = now();
+        $session->save();
+
+        return response()->json([
+            'profile' => $this->formatProfile($user),
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        [$user, $session] = $result;
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'phone' => ['sometimes', 'string', 'max:20'],
+            'birth_place' => ['sometimes', 'string', 'max:255'],
+            'birth_date' => ['sometimes', 'date'],
+            'gender' => ['sometimes', 'in:male,female'],
+        ]);
+
+        $user->fill($validated);
+        $user->save();
+
+        $session->last_used_at = now();
+        $session->save();
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui',
+            'profile' => $this->formatProfile($user),
+        ]);
+    }
+
+    public function updatePhoto(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        [$user, $session] = $result;
+
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $file = $request->file('photo');
+
+        $path = $file->store('profile-photos', 'public');
+
+        if ($user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->profile_photo_path = $path;
+        $user->save();
+
+        $session->last_used_at = now();
+        $session->save();
+
+        return response()->json([
+            'message' => 'Foto profil berhasil diperbarui',
+            'profile' => $this->formatProfile($user),
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        [$user] = $result;
+
+        DB::transaction(function () use ($user) {
+            PatientSession::where('user_id', $user->id)->delete();
+
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $user->delete();
+        });
+
+        return response()->json([
+            'message' => 'Akun berhasil dihapus',
+        ]);
+    }
+
+    private function resolveUserFromToken(Request $request)
+    {
+        $authorization = $request->header('Authorization');
+
+        if (! $authorization || ! str_starts_with($authorization, 'Bearer ')) {
+            return response()->json([
+                'message' => 'Token tidak ditemukan',
+            ], 401);
+        }
+
+        $token = substr($authorization, 7);
+
+        $session = PatientSession::where('id', $token)
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $session) {
+            return response()->json([
+                'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
+            ], 401);
+        }
+
+        $user = $session->user;
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'User tidak ditemukan',
+            ], 404);
+        }
+
+        return [$user, $session];
+    }
+
+    private function formatProfile(User $user): array
+    {
+        $photoUrl = null;
+
+        if ($user->profile_photo_path) {
+            $photoUrl = asset('storage/'.$user->profile_photo_path);
+        }
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'birth_place' => $user->birth_place,
+            'birth_date' => $user->birth_date,
+            'gender' => $user->gender,
+            'profile_photo_url' => $photoUrl,
+        ];
+    }
+}

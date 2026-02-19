@@ -33,6 +33,7 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'auth.patient' => \App\Http\Middleware\AuthenticatePatient::class,
+        'auth.nurse' => \App\Http\Middleware\AuthenticateNurse::class,
     ];
 }
-

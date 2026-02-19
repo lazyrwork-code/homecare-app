@@ -1,0 +1,457 @@
+{
+  "info": {
+    "name": "SOMA Homecare API",
+    "_postman_id": "c1f3f7c4-0000-0000-0000-000000000001",
+    "description": "Collection untuk testing API pasien dan perawat SOMA Homecare",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Environment",
+      "item": [
+        {
+          "name": "Health Check (dummy)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": ["{{base_url}}"],
+              "path": [""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient - Auth & Profile",
+      "item": [
+        {
+          "name": "Patient Register (OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pasien Test\",\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "register"]
+            }
+          }
+        },
+        {
+          "name": "Patient Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/verify-otp",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "verify-otp"]
+            }
+          }
+        },
+        {
+          "name": "Patient Login (email + password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "login"]
+            }
+          }
+        },
+        {
+          "name": "Patient Login with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"GOOGLE_ID_TOKEN\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/login/google",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "login", "google"]
+            }
+          }
+        },
+        {
+          "name": "Patient Terms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/patient/terms",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "terms"]
+            }
+          }
+        },
+        {
+          "name": "Patient Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pasien.test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/forgot-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Patient Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"token\": \"RESET_TOKEN\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/reset-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "reset-password"]
+            }
+          }
+        },
+        {
+          "name": "Patient Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patient/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Patient Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"08123456789\",\n  \"birth_place\": \"Jakarta\",\n  \"birth_date\": \"2000-01-01\",\n  \"gender\": \"male\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Patient Update Photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "/path/to/photo.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patient/profile/photo",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "profile", "photo"]
+            }
+          }
+        },
+        {
+          "name": "Patient Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patient/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "logout"]
+            }
+          }
+        },
+        {
+          "name": "Patient Delete Account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patient/account",
+              "host": ["{{base_url}}"],
+              "path": ["api", "patient", "account"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nurse - Auth & Profile",
+      "item": [
+        {
+          "name": "Nurse Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Perawat Test", "type": "text" },
+                { "key": "nik", "value": "1234567890123456", "type": "text" },
+                { "key": "birth_place", "value": "Bandung", "type": "text" },
+                { "key": "birth_date", "value": "1990-05-10", "type": "text" },
+                { "key": "gender", "value": "female", "type": "text" },
+                {
+                  "key": "document",
+                  "type": "file",
+                  "src": "/path/to/document.pdf"
+                },
+                {
+                  "key": "photo_profile",
+                  "type": "file",
+                  "src": "/path/to/photo.jpg"
+                },
+                {
+                  "key": "ktp",
+                  "type": "file",
+                  "src": "/path/to/ktp.jpg"
+                },
+                { "key": "description", "value": "Perawat homecare", "type": "text" },
+                { "key": "home_address", "value": "Alamat rumah", "type": "text" },
+                { "key": "work_address", "value": "Alamat kerja", "type": "text" },
+                { "key": "profession", "value": "bidan", "type": "text" },
+                { "key": "email", "value": "perawat.test@example.com", "type": "text" },
+                { "key": "password", "value": "password123", "type": "text" },
+                { "key": "password_confirmation", "value": "password123", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "register"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Login (email + password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"perawat.test@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "login"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Login with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"GOOGLE_ID_TOKEN\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/login/google",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "login", "google"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"perawat.test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/forgot-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"perawat.test@example.com\",\n  \"token\": \"RESET_TOKEN\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/reset-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "reset-password"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/nurse/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Perawat senior homecare\",\n  \"home_address\": \"Alamat rumah baru\",\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Update Photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo_profile",
+                  "type": "file",
+                  "src": "/path/to/photo.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/nurse/profile/photo",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "profile", "photo"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/nurse/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "logout"]
+            }
+          }
+        },
+        {
+          "name": "Nurse Delete Account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/nurse/account",
+              "host": ["{{base_url}}"],
+              "path": ["api", "nurse", "account"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "patient_token",
+      "value": ""
+    },
+    {
+      "key": "nurse_token",
+      "value": ""
+    }
+  ]
+}

@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class PatientAuthController extends Controller
 {
@@ -28,6 +31,7 @@ class PatientAuthController extends Controller
             $user = User::create([
                 'name' => $request->input('name', 'Pasien'),
                 'email' => $validated['email'],
+                'role' => 'patient',
                 'password' => $validated['password'],
             ]);
 
@@ -47,10 +51,18 @@ class PatientAuthController extends Controller
         $subject = 'Kode OTP Verifikasi Akun Pasien';
         $body = 'Kode OTP verifikasi Anda: '.$otpCode.' (berlaku 10 menit).';
 
-        Mail::raw($body, function ($message) use ($user, $subject) {
-            $message->to($user->email)
-                ->subject($subject);
-        });
+        try {
+            Mail::raw($body, function ($message) use ($user, $subject) {
+                $message->to($user->email)
+                    ->subject($subject);
+            });
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email OTP pasien', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json([
             'message' => 'Registrasi pasien berhasil, cek email untuk OTP verifikasi',
@@ -133,10 +145,21 @@ class PatientAuthController extends Controller
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+        if (! $user) {
             return response()->json([
                 'message' => 'Kredensial tidak valid',
             ], 401);
+        }
+
+        if (! Hash::check($validated['password'], $user->password)) {
+            if ($user->password === $validated['password']) {
+                $user->password = $validated['password'];
+                $user->save();
+            } else {
+                return response()->json([
+                    'message' => 'Kredensial tidak valid',
+                ], 401);
+            }
         }
 
         if (! $user->email_verified_at) {
@@ -154,14 +177,14 @@ class PatientAuthController extends Controller
         PatientSession::create([
             'id' => $token,
             'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(5),
+            'expires_at' => now()->addMinutes(120),
             'last_used_at' => now(),
         ]);
 
         return response()->json([
             'message' => 'Login berhasil',
             'token' => $token,
-            'expires_at' => now()->addMinutes(5)->toIso8601String(),
+            'expires_at' => now()->addMinutes(120)->toIso8601String(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -213,14 +236,33 @@ class PatientAuthController extends Controller
         $email = $data['email'];
         $name = $data['name'] ?? 'Pasien';
 
-        $user = User::firstOrCreate(
-            ['email' => $email],
-            [
+        $user = User::where('email', $email)->first();
+
+        if ($user) {
+            if ($user->role && $user->role !== 'patient') {
+                return response()->json([
+                    'message' => 'Akun ini terdaftar sebagai '.$user->role.', tidak dapat digunakan untuk login pasien',
+                ], 403);
+            }
+
+            if (! $user->email_verified_at) {
+                $user->email_verified_at = now();
+            }
+
+            if (! $user->role) {
+                $user->role = 'patient';
+            }
+
+            $user->save();
+        } else {
+            $user = User::create([
                 'name' => $name,
+                'email' => $email,
+                'role' => 'patient',
                 'password' => Str::random(32),
                 'email_verified_at' => now(),
-            ]
-        );
+            ]);
+        }
 
         $token = Str::random(60);
 
@@ -231,14 +273,14 @@ class PatientAuthController extends Controller
         PatientSession::create([
             'id' => $token,
             'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(5),
+            'expires_at' => now()->addMinutes(120),
             'last_used_at' => now(),
         ]);
 
         return response()->json([
             'message' => 'Login Google berhasil',
             'token' => $token,
-            'expires_at' => now()->addMinutes(5)->toIso8601String(),
+            'expires_at' => now()->addMinutes(120)->toIso8601String(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -280,10 +322,14 @@ class PatientAuthController extends Controller
 
     public function terms(): JsonResponse
     {
-        return response()->json([
-            'title' => 'Syarat dan Ketentuan Layanan Homecare',
-            'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
-        ]);
+        $data = Cache::rememberForever('patient_terms', function () {
+            return [
+                'title' => 'Syarat dan Ketentuan Layanan Homecare',
+                'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
+            ];
+        });
+
+        return response()->json($data);
     }
 
     public function forgotPassword(Request $request): JsonResponse
