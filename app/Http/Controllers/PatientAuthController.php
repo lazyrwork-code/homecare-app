@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Models\EmailVerification;
+use App\Models\PatientSession;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+class PatientAuthController extends Controller
+{
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc,dns', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        $user = DB::transaction(function () use ($request, $validated, $otpCode) {
+            $user = User::create([
+                'name' => $request->input('name', 'Pasien'),
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+
+            EmailVerification::where('user_id', $user->id)
+                ->whereNull('used_at')
+                ->update(['used_at' => now()]);
+
+            EmailVerification::create([
+                'user_id' => $user->id,
+                'otp_code' => $otpCode,
+                'expires_at' => now()->addMinutes(10),
+            ]);
+
+            return $user;
+        });
+
+        $subject = 'Kode OTP Verifikasi Akun Pasien';
+        $body = 'Kode OTP verifikasi Anda: '.$otpCode.' (berlaku 10 menit).';
+
+        Mail::raw($body, function ($message) use ($user, $subject) {
+            $message->to($user->email)
+                ->subject($subject);
+        });
+
+        return response()->json([
+            'message' => 'Registrasi pasien berhasil, cek email untuk OTP verifikasi',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ], 201);
+    }
+
+    public function redirectToGoogle(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Endpoint redirect Google siap, integrasi OAuth belum diimplementasikan',
+        ], 501);
+    }
+
+    public function handleGoogleCallback(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Endpoint callback Google siap, integrasi OTP email menggunakan Google sudah tersedia pada proses registrasi',
+        ]);
+    }
+
+    public function verifyOtp(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc,dns'],
+            'otp' => ['required', 'string'],
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'User tidak ditemukan',
+            ], 404);
+        }
+
+        $record = EmailVerification::where('user_id', $user->id)
+            ->where('otp_code', $validated['otp'])
+            ->whereNull('used_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $record) {
+            return response()->json([
+                'message' => 'OTP tidak valid',
+            ], 422);
+        }
+
+        if ($record->expires_at->isPast()) {
+            return response()->json([
+                'message' => 'OTP sudah kedaluwarsa',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($user, $record) {
+            $record->used_at = now();
+            $record->save();
+
+            if (! $user->email_verified_at) {
+                $user->email_verified_at = now();
+                $user->save();
+            }
+        });
+
+        return response()->json([
+            'message' => 'Verifikasi OTP berhasil',
+        ]);
+    }
+
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc,dns'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Kredensial tidak valid',
+            ], 401);
+        }
+
+        if (! $user->email_verified_at) {
+            return response()->json([
+                'message' => 'Email belum terverifikasi',
+            ], 403);
+        }
+
+        $token = Str::random(60);
+
+        PatientSession::where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+
+        PatientSession::create([
+            'id' => $token,
+            'user_id' => $user->id,
+            'expires_at' => now()->addMinutes(5),
+            'last_used_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Login berhasil',
+            'token' => $token,
+            'expires_at' => now()->addMinutes(5)->toIso8601String(),
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ]);
+    }
+
+    public function loginWithGoogle(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id_token' => ['required', 'string'],
+        ]);
+
+        $verifyUrl = 'https://oauth2.googleapis.com/tokeninfo?id_token='.urlencode($validated['id_token']);
+
+        $raw = @file_get_contents($verifyUrl);
+
+        if ($raw === false) {
+            return response()->json([
+                'message' => 'Token Google tidak valid',
+            ], 401);
+        }
+
+        $data = json_decode($raw, true);
+
+        if (! is_array($data) || empty($data['email'])) {
+            return response()->json([
+                'message' => 'Token Google tidak valid',
+            ], 401);
+        }
+
+        $clientId = env('GOOGLE_CLIENT_ID');
+
+        if ($clientId && ($data['aud'] ?? null) !== $clientId) {
+            return response()->json([
+                'message' => 'Token Google tidak cocok dengan aplikasi ini',
+            ], 401);
+        }
+
+        $emailVerified = $data['email_verified'] ?? $data['email_verified'] ?? null;
+
+        if ($emailVerified !== 'true' && $emailVerified !== true) {
+            return response()->json([
+                'message' => 'Email Google belum terverifikasi',
+            ], 403);
+        }
+
+        $email = $data['email'];
+        $name = $data['name'] ?? 'Pasien';
+
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'password' => Str::random(32),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $token = Str::random(60);
+
+        PatientSession::where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+
+        PatientSession::create([
+            'id' => $token,
+            'user_id' => $user->id,
+            'expires_at' => now()->addMinutes(5),
+            'last_used_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Login Google berhasil',
+            'token' => $token,
+            'expires_at' => now()->addMinutes(5)->toIso8601String(),
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $authorization = $request->header('Authorization');
+
+        if (! $authorization || ! str_starts_with($authorization, 'Bearer ')) {
+            return response()->json([
+                'message' => 'Token tidak ditemukan',
+            ], 401);
+        }
+
+        $token = substr($authorization, 7);
+
+        $session = PatientSession::where('id', $token)
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $session) {
+            return response()->json([
+                'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
+            ], 401);
+        }
+
+        $session->revoked_at = now();
+        $session->save();
+
+        return response()->json([
+            'message' => 'Logout berhasil',
+        ]);
+    }
+
+    public function terms(): JsonResponse
+    {
+        return response()->json([
+            'title' => 'Syarat dan Ketentuan Layanan Homecare',
+            'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
+        ]);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email:rfc,dns'],
+        ]);
+
+        $status = Password::sendResetLink(
+            $request->only('email')
+        );
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return response()->json([
+                'message' => 'Link reset password telah dikirim ke email',
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Gagal mengirim link reset password',
+        ], 422);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email:rfc,dns'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                $user->password = $password;
+                $user->setRememberToken(Str::random(60));
+                $user->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json([
+                'message' => 'Password berhasil direset',
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Token reset password tidak valid atau kedaluwarsa',
+        ], 422);
+    }
+}

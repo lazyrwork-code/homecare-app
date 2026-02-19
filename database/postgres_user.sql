@@ -1,0 +1,10 @@
+CREATE ROLE app_user
+    WITH
+    LOGIN
+    PASSWORD 'ganti_password_ini'
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOINHERIT
+    NOREPLICATION;
+
