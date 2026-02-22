@@ -2,138 +2,80 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CaregiverProfile;
+use App\Models\CaregiverSession;
 use App\Models\User;
-use App\Models\EmailVerification;
-use App\Models\PatientSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Throwable;
 
-class PatientAuthController extends Controller
+class CaregiverAuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nik' => ['required', 'string', 'max:50', 'unique:caregiver_profiles,nik'],
+            'birth_place' => ['required', 'string', 'max:255'],
+            'birth_date' => ['required', 'date'],
+            'gender' => ['required', 'in:male,female'],
+            'document' => ['required', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
+            'photo_profile' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'ktp' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
+            'description' => ['nullable', 'string'],
+            'home_address' => ['required', 'string'],
+            'work_address' => ['required', 'string'],
+            'profession' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email:rfc,dns', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'nik.unique' => 'NIK sudah terdaftar, gunakan NIK lain.',
+            'email.unique' => 'Email sudah terdaftar, gunakan email lain.',
+            'document.mimes' => 'Dokumen harus berupa file PDF, DOC, DOCX, atau gambar JPG/JPEG/PNG.',
         ]);
 
-        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $documentPath = $request->file('document')->store('nurse-documents', 'public');
+        $photoPath = $request->file('photo_profile')->store('nurse-photos', 'public');
+        $ktpPath = $request->file('ktp')->store('nurse-ktp', 'public');
 
-        $user = DB::transaction(function () use ($request, $validated, $otpCode) {
+        $user = DB::transaction(function () use ($validated, $documentPath, $photoPath, $ktpPath) {
             $user = User::create([
-                'name' => $request->input('name', 'Pasien'),
+                'name' => $validated['name'],
                 'email' => $validated['email'],
-                'role' => 'patient',
+                'role' => 'caregiver',
                 'password' => $validated['password'],
+                'birth_place' => $validated['birth_place'],
+                'birth_date' => $validated['birth_date'],
+                'gender' => $validated['gender'],
             ]);
 
-            EmailVerification::where('user_id', $user->id)
-                ->whereNull('used_at')
-                ->update(['used_at' => now()]);
-
-            EmailVerification::create([
+            CaregiverProfile::create([
                 'user_id' => $user->id,
-                'otp_code' => $otpCode,
-                'expires_at' => now()->addMinutes(10),
+                'nik' => $validated['nik'],
+                'document_path' => $documentPath,
+                'profile_photo_path' => $photoPath,
+                'ktp_photo_path' => $ktpPath,
+                'description' => $validated['description'] ?? null,
+                'home_address' => $validated['home_address'],
+                'work_address' => $validated['work_address'],
+                'profession' => $validated['profession'],
+                'status' => 'active',
             ]);
 
             return $user;
         });
 
-        $subject = 'Kode OTP Verifikasi Akun Pasien';
-        $body = 'Kode OTP verifikasi Anda: '.$otpCode.' (berlaku 10 menit).';
-
-        try {
-            Mail::raw($body, function ($message) use ($user, $subject) {
-                $message->to($user->email)
-                    ->subject($subject);
-            });
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP pasien', [
-                'user_id' => $user->id,
-                'email' => $user->email,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
         return response()->json([
-            'message' => 'Registrasi pasien berhasil, cek email untuk OTP verifikasi',
+            'message' => 'Registrasi perawat berhasil',
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
             ],
         ], 201);
-    }
-
-    public function redirectToGoogle(): JsonResponse
-    {
-        return response()->json([
-            'message' => 'Endpoint redirect Google siap, integrasi OAuth belum diimplementasikan',
-        ], 501);
-    }
-
-    public function handleGoogleCallback(): JsonResponse
-    {
-        return response()->json([
-            'message' => 'Endpoint callback Google siap, integrasi OTP email menggunakan Google sudah tersedia pada proses registrasi',
-        ]);
-    }
-
-    public function verifyOtp(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'email' => ['required', 'email:rfc,dns'],
-            'otp' => ['required', 'string'],
-        ]);
-
-        $user = User::where('email', $validated['email'])->first();
-
-        if (! $user) {
-            return response()->json([
-                'message' => 'User tidak ditemukan',
-            ], 404);
-        }
-
-        $record = EmailVerification::where('user_id', $user->id)
-            ->where('otp_code', $validated['otp'])
-            ->whereNull('used_at')
-            ->orderByDesc('id')
-            ->first();
-
-        if (! $record) {
-            return response()->json([
-                'message' => 'OTP tidak valid',
-            ], 422);
-        }
-
-        if ($record->expires_at->isPast()) {
-            return response()->json([
-                'message' => 'OTP sudah kedaluwarsa',
-            ], 422);
-        }
-
-        DB::transaction(function () use ($user, $record) {
-            $record->used_at = now();
-            $record->save();
-
-            if (! $user->email_verified_at) {
-                $user->email_verified_at = now();
-                $user->save();
-            }
-        });
-
-        return response()->json([
-            'message' => 'Verifikasi OTP berhasil',
-        ]);
     }
 
     public function login(Request $request): JsonResponse
@@ -145,7 +87,7 @@ class PatientAuthController extends Controller
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user) {
+        if (! $user || $user->role !== 'caregiver') {
             return response()->json([
                 'message' => 'Kredensial tidak valid',
             ], 401);
@@ -163,18 +105,31 @@ class PatientAuthController extends Controller
         }
 
         if (! $user->email_verified_at) {
+            $user->email_verified_at = now();
+            $user->save();
+        }
+
+        $profile = CaregiverProfile::where('user_id', $user->id)->first();
+
+        if (! $profile) {
             return response()->json([
-                'message' => 'Email belum terverifikasi',
+                'message' => 'Profil perawat tidak ditemukan',
+            ], 404);
+        }
+
+        if ($profile->status !== 'active') {
+            return response()->json([
+                'message' => 'Akun perawat tidak aktif',
             ], 403);
         }
 
         $token = Str::random(60);
 
-        PatientSession::where('user_id', $user->id)
+        CaregiverSession::where('user_id', $user->id)
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);
 
-        PatientSession::create([
+        CaregiverSession::create([
             'id' => $token,
             'user_id' => $user->id,
             'expires_at' => now()->addMinutes(120),
@@ -182,7 +137,7 @@ class PatientAuthController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Login berhasil',
+            'message' => 'Login perawat berhasil',
             'token' => $token,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
             'user' => [
@@ -234,43 +189,47 @@ class PatientAuthController extends Controller
         }
 
         $email = $data['email'];
-        $name = $data['name'] ?? 'Pasien';
 
         $user = User::where('email', $email)->first();
 
-        if ($user) {
-            if ($user->role && $user->role !== 'patient') {
-                return response()->json([
-                    'message' => 'Akun ini terdaftar sebagai '.$user->role.', tidak dapat digunakan untuk login pasien',
-                ], 403);
-            }
+        if (! $user) {
+            return response()->json([
+                'message' => 'Akun perawat belum terdaftar, silakan registrasi terlebih dahulu',
+            ], 404);
+        }
 
-            if (! $user->email_verified_at) {
-                $user->email_verified_at = now();
-            }
+        if ($user->role !== 'caregiver') {
+            return response()->json([
+                'message' => 'Akun ini bukan perawat, tidak dapat digunakan untuk login perawat',
+            ], 403);
+        }
 
-            if (! $user->role) {
-                $user->role = 'patient';
-            }
-
+        if (! $user->email_verified_at) {
+            $user->email_verified_at = now();
             $user->save();
-        } else {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'role' => 'patient',
-                'password' => Str::random(32),
-                'email_verified_at' => now(),
-            ]);
+        }
+
+        $profile = CaregiverProfile::where('user_id', $user->id)->first();
+
+        if (! $profile) {
+            return response()->json([
+                'message' => 'Profil perawat tidak ditemukan',
+            ], 404);
+        }
+
+        if ($profile->status !== 'active') {
+            return response()->json([
+                'message' => 'Akun perawat tidak aktif',
+            ], 403);
         }
 
         $token = Str::random(60);
 
-        PatientSession::where('user_id', $user->id)
+        CaregiverSession::where('user_id', $user->id)
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);
 
-        PatientSession::create([
+        CaregiverSession::create([
             'id' => $token,
             'user_id' => $user->id,
             'expires_at' => now()->addMinutes(120),
@@ -278,7 +237,7 @@ class PatientAuthController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Login Google berhasil',
+            'message' => 'Login Google perawat berhasil',
             'token' => $token,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
             'user' => [
@@ -301,7 +260,7 @@ class PatientAuthController extends Controller
 
         $token = substr($authorization, 7);
 
-        $session = PatientSession::where('id', $token)
+        $session = CaregiverSession::where('id', $token)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->first();
@@ -316,20 +275,8 @@ class PatientAuthController extends Controller
         $session->save();
 
         return response()->json([
-            'message' => 'Logout berhasil',
+            'message' => 'Logout perawat berhasil',
         ]);
-    }
-
-    public function terms(): JsonResponse
-    {
-        $data = Cache::rememberForever('patient_terms', function () {
-            return [
-                'title' => 'Syarat dan Ketentuan Layanan Homecare',
-                'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
-            ];
-        });
-
-        return response()->json($data);
     }
 
     public function forgotPassword(Request $request): JsonResponse
@@ -372,7 +319,7 @@ class PatientAuthController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             return response()->json([
-                'message' => 'Password berhasil direset',
+                'message' => 'Password perawat berhasil direset',
             ]);
         }
 

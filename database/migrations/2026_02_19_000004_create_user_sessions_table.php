@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('patient_sessions', function (Blueprint $table) {
+        Schema::create('user_sessions', function (Blueprint $table) {
             $table->string('id', 64)->primary();
             $table->foreignId('user_id')->index();
             $table->timestamp('expires_at');
@@ -20,7 +20,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('patient_sessions');
+        Schema::dropIfExists('user_sessions');
     }
 };
-

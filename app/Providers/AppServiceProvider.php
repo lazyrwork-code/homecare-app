@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +23,20 @@ class AppServiceProvider extends ServiceProvider
     {
         ResetPassword::createUrlUsing(function ($user, string $token) {
             return config('app.url').'/reset-password?token='.$token.'&email='.$user->email;
+        });
+
+        ResetPassword::toMailUsing(function ($user, string $token) {
+            $url = config('app.url').'/reset-password?token='.$token.'&email='.$user->email;
+
+            return (new MailMessage)
+                ->subject('Reset Password Akun SOMA Homecare')
+                ->greeting('Halo,')
+                ->line('Kami menerima permintaan untuk mengatur ulang password akun SOMA Homecare Anda.')
+                ->line('Silakan klik tombol di bawah ini untuk membuat password baru.')
+                ->action('Reset Password', $url)
+                ->line('Link reset password ini hanya berlaku selama 60 menit.')
+                ->line('Jika Anda tidak merasa meminta reset password, abaikan saja email ini.')
+                ->salutation("Salam hangat,\nTim SOMA Homecare");
         });
     }
 }

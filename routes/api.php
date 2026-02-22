@@ -1,44 +1,44 @@
 <?php
 
-use App\Http\Controllers\PatientAuthController;
-use App\Http\Controllers\PatientProfileController;
-use App\Http\Controllers\NurseAuthController;
-use App\Http\Controllers\NurseProfileController;
+use App\Http\Controllers\UserAuthController;
+use App\Http\Controllers\UserProfileController;
+use App\Http\Controllers\CaregiverAuthController;
+use App\Http\Controllers\CaregiverProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('patient')->group(function () {
-    Route::post('register', [PatientAuthController::class, 'register']);
-    Route::post('verify-otp', [PatientAuthController::class, 'verifyOtp']);
-    Route::post('login', [PatientAuthController::class, 'login']);
-    Route::post('login/google', [PatientAuthController::class, 'loginWithGoogle']);
-    Route::get('terms', [PatientAuthController::class, 'terms']);
-    Route::post('forgot-password', [PatientAuthController::class, 'forgotPassword']);
-    Route::post('reset-password', [PatientAuthController::class, 'resetPassword']);
+Route::prefix('user')->group(function () {
+    Route::post('register', [UserAuthController::class, 'register']);
+    Route::post('verify-otp', [UserAuthController::class, 'verifyOtp']);
+    Route::post('login', [UserAuthController::class, 'login']);
+    Route::post('login/google', [UserAuthController::class, 'loginWithGoogle']);
+    Route::get('terms', [UserAuthController::class, 'terms']);
+    Route::post('forgot-password', [UserAuthController::class, 'forgotPassword']);
+    Route::post('reset-password', [UserAuthController::class, 'resetPassword']);
 
-    Route::get('auth/google/redirect', [PatientAuthController::class, 'redirectToGoogle']);
-    Route::get('auth/google/callback', [PatientAuthController::class, 'handleGoogleCallback']);
+    Route::get('auth/google/redirect', [UserAuthController::class, 'redirectToGoogle']);
+    Route::get('auth/google/callback', [UserAuthController::class, 'handleGoogleCallback']);
 
-    Route::middleware('auth.patient')->group(function () {
-        Route::post('logout', [PatientAuthController::class, 'logout']);
-        Route::get('profile', [PatientProfileController::class, 'show']);
-        Route::put('profile', [PatientProfileController::class, 'update']);
-        Route::post('profile/photo', [PatientProfileController::class, 'updatePhoto']);
-        Route::delete('account', [PatientProfileController::class, 'destroy']);
+    Route::middleware('auth.user')->group(function () {
+        Route::post('logout', [UserAuthController::class, 'logout']);
+        Route::get('profile', [UserProfileController::class, 'show']);
+        Route::put('profile', [UserProfileController::class, 'update']);
+        Route::post('profile/photo', [UserProfileController::class, 'updatePhoto']);
+        Route::delete('account', [UserProfileController::class, 'destroy']);
     });
 });
 
-Route::prefix('nurse')->group(function () {
-    Route::post('register', [NurseAuthController::class, 'register']);
-    Route::post('login', [NurseAuthController::class, 'login']);
-    Route::post('login/google', [NurseAuthController::class, 'loginWithGoogle']);
-    Route::post('forgot-password', [NurseAuthController::class, 'forgotPassword']);
-    Route::post('reset-password', [NurseAuthController::class, 'resetPassword']);
+Route::prefix('caregiver')->group(function () {
+    Route::post('register', [CaregiverAuthController::class, 'register']);
+    Route::post('login', [CaregiverAuthController::class, 'login']);
+    Route::post('login/google', [CaregiverAuthController::class, 'loginWithGoogle']);
+    Route::post('forgot-password', [CaregiverAuthController::class, 'forgotPassword']);
+    Route::post('reset-password', [CaregiverAuthController::class, 'resetPassword']);
 
-    Route::middleware('auth.nurse')->group(function () {
-        Route::post('logout', [NurseAuthController::class, 'logout']);
-        Route::get('profile', [NurseProfileController::class, 'show']);
-        Route::put('profile', [NurseProfileController::class, 'update']);
-        Route::post('profile/photo', [NurseProfileController::class, 'updatePhoto']);
-        Route::delete('account', [NurseProfileController::class, 'destroy']);
+    Route::middleware('auth.caregiver')->group(function () {
+        Route::post('logout', [CaregiverAuthController::class, 'logout']);
+        Route::get('profile', [CaregiverProfileController::class, 'show']);
+        Route::put('profile', [CaregiverProfileController::class, 'update']);
+        Route::post('profile/photo', [CaregiverProfileController::class, 'updatePhoto']);
+        Route::delete('account', [CaregiverProfileController::class, 'destroy']);
     });
 });
