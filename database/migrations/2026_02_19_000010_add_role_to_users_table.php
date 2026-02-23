@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role', 20)->default('patient')->index()->after('email');
+            $table->string('role', 20)->default('user')->index()->after('email');
         });
     }
 
@@ -21,4 +21,3 @@ return new class extends Migration
         });
     }
 };
-

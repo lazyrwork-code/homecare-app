@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\NurseProfile;
-use App\Models\NurseSession;
+use App\Models\CaregiverProfile;
+use App\Models\CaregiverSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-class NurseProfileController extends Controller
+class CaregiverProfileController extends Controller
 {
     public function show(Request $request): JsonResponse
     {
@@ -130,7 +130,7 @@ class NurseProfileController extends Controller
         [$user, $session, $profile] = $result;
 
         DB::transaction(function () use ($user, $profile) {
-            NurseSession::where('user_id', $user->id)->delete();
+            CaregiverSession::where('user_id', $user->id)->delete();
 
             if ($profile->document_path) {
                 Storage::disk('public')->delete($profile->document_path);
@@ -165,7 +165,7 @@ class NurseProfileController extends Controller
 
         $token = substr($authorization, 7);
 
-        $session = NurseSession::where('id', $token)
+        $session = CaregiverSession::where('id', $token)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->first();
@@ -184,7 +184,7 @@ class NurseProfileController extends Controller
             ], 404);
         }
 
-        $profile = NurseProfile::where('user_id', $user->id)->first();
+        $profile = CaregiverProfile::where('user_id', $user->id)->first();
 
         if (! $profile) {
             return response()->json([
@@ -195,7 +195,7 @@ class NurseProfileController extends Controller
         return [$user, $session, $profile];
     }
 
-    private function formatProfile($user, NurseProfile $profile): array
+    private function formatProfile($user, CaregiverProfile $profile): array
     {
         $photoUrl = null;
 

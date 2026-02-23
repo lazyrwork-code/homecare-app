@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('nurse_profiles', function (Blueprint $table) {
+        Schema::create('caregiver_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->string('nik')->unique();
@@ -29,7 +29,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('nurse_profiles');
+        Schema::dropIfExists('caregiver_profiles');
     }
 };
-

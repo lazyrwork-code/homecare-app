@@ -2,11 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\NurseSession;
+use App\Models\CaregiverSession;
 use Closure;
 use Illuminate\Http\Request;
 
-class AuthenticateNurse
+class AuthenticateCaregiver
 {
     public function handle(Request $request, Closure $next)
     {
@@ -20,21 +20,20 @@ class AuthenticateNurse
 
         $token = substr($authorization, 7);
 
-        $session = NurseSession::where('id', $token)
+        $session = CaregiverSession::where('id', $token)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->first();
 
-        if (! $session || ! $session->user || $session->user->role !== 'nurse') {
+        if (! $session || ! $session->user || $session->user->role !== 'caregiver') {
             return response()->json([
                 'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
             ], 401);
         }
 
-        $request->attributes->set('nurse_user', $session->user);
-        $request->attributes->set('nurse_session', $session);
+        $request->attributes->set('caregiver_user', $session->user);
+        $request->attributes->set('caregiver_session', $session);
 
         return $next($request);
     }
 }
-

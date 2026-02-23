@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PatientSession;
+use App\Models\UserSession;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-class PatientProfileController extends Controller
+class UserProfileController extends Controller
 {
     public function show(Request $request): JsonResponse
     {
@@ -104,7 +104,7 @@ class PatientProfileController extends Controller
         [$user] = $result;
 
         DB::transaction(function () use ($user) {
-            PatientSession::where('user_id', $user->id)->delete();
+            UserSession::where('user_id', $user->id)->delete();
 
             if ($user->profile_photo_path) {
                 Storage::disk('public')->delete($user->profile_photo_path);
@@ -130,7 +130,7 @@ class PatientProfileController extends Controller
 
         $token = substr($authorization, 7);
 
-        $session = PatientSession::where('id', $token)
+        $session = UserSession::where('id', $token)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->first();

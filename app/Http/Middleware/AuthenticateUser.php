@@ -2,11 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\PatientSession;
+use App\Models\UserSession;
 use Closure;
 use Illuminate\Http\Request;
 
-class AuthenticatePatient
+class AuthenticateUser
 {
     public function handle(Request $request, Closure $next)
     {
@@ -20,19 +20,19 @@ class AuthenticatePatient
 
         $token = substr($authorization, 7);
 
-        $session = PatientSession::where('id', $token)
+        $session = UserSession::where('id', $token)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->first();
 
-        if (! $session || ! $session->user || $session->user->role !== 'patient') {
+        if (! $session || ! $session->user || $session->user->role !== 'user') {
             return response()->json([
                 'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
             ], 401);
         }
 
-        $request->attributes->set('patient_user', $session->user);
-        $request->attributes->set('patient_session', $session);
+        $request->attributes->set('user_user', $session->user);
+        $request->attributes->set('user_session', $session);
 
         return $next($request);
     }

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('nurse_profiles', function (Blueprint $table) {
+        Schema::table('caregiver_profiles', function (Blueprint $table) {
             $table->dropColumn([
                 'birth_place',
                 'birth_date',
@@ -19,11 +19,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('nurse_profiles', function (Blueprint $table) {
+        Schema::table('caregiver_profiles', function (Blueprint $table) {
             $table->string('birth_place')->nullable();
             $table->date('birth_date')->nullable();
             $table->string('gender', 10)->nullable();
         });
     }
 };
-
