@@ -7,6 +7,14 @@ const router = createRouter({
   },
   routes: [
     {
+      path: '/',
+      name: 'Home', // ganti dari 'Signin' jadi 'Home'
+      component: () => import('../views/Auth/Signin.vue'),
+      meta: {
+        title: 'Signin',
+      },
+    },
+    {
       path: '/dashboard',
       name: 'Ecommerce',
       component: () => import('../views/Dashboard.vue'),
@@ -123,15 +131,6 @@ const router = createRouter({
         title: '404 Error',
       },
     },
-
-    {
-      path: '/',
-      name: 'Signin',
-      component: () => import('../views/Auth/Signin.vue'),
-      meta: {
-        title: 'Signin',
-      },
-    },
     {
       path: '/signin',
       name: 'Signin',
@@ -153,7 +152,7 @@ const router = createRouter({
 
 export default router
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, from) => {
   document.title = `${to.meta.title} | Homecare-GO Admin`
-  next()
 })
+
