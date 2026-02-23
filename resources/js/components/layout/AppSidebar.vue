@@ -245,7 +245,17 @@ const menuGroups = [
       {
         icon: GridIcon,
         name: "Dashboard",
-        subItems: [{ name: "Ecommerce", path: "/", pro: false }],
+        path: "/dashboard",
+      },
+    ],
+  },
+  {
+    title: "Master Data",
+    items: [
+      {
+        name: "Tables",
+        icon: TableIcon,
+        subItems: [{ name: "Basic Tables", path: "/basic-tables", pro: false }],
       },
       {
         icon: CalenderIcon,
@@ -264,11 +274,6 @@ const menuGroups = [
         subItems: [
           { name: "Form Elements", path: "/form-elements", pro: false },
         ],
-      },
-      {
-        name: "Tables",
-        icon: TableIcon,
-        subItems: [{ name: "Basic Tables", path: "/basic-tables", pro: false }],
       },
       {
         name: "Pages",
