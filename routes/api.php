@@ -7,6 +7,7 @@ use App\Http\Controllers\CaregiverProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('user')->group(function () {
+    Route::get('profiles', [UserProfileController::class, 'index']);
     Route::post('register', [UserAuthController::class, 'register']);
     Route::post('verify-otp', [UserAuthController::class, 'verifyOtp']);
     Route::post('login', [UserAuthController::class, 'login']);
@@ -28,6 +29,7 @@ Route::prefix('user')->group(function () {
 });
 
 Route::prefix('caregiver')->group(function () {
+    Route::get('profiles', [CaregiverProfileController::class, 'index']);
     Route::post('register', [CaregiverAuthController::class, 'register']);
     Route::post('login', [CaregiverAuthController::class, 'login']);
     Route::post('login/google', [CaregiverAuthController::class, 'loginWithGoogle']);

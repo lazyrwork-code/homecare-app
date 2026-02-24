@@ -39,6 +39,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/setting',
+      name: 'Setting',
+      component: () => import('../views/Pages/Setting.vue'),
+      meta: {
+        title: 'Setting',
+      },
+    },
+    {
       path: '/form-elements',
       name: 'Form Elements',
       component: () => import('../views/Forms/FormElements.vue'),
@@ -52,6 +60,30 @@ const router = createRouter({
       component: () => import('../views/Tables/BasicTables.vue'),
       meta: {
         title: 'Basic Tables',
+      },
+    },
+    {
+      path: '/caregiver',
+      name: 'Caregiver',
+      component: () => import('../views/Tables/Caregiver.vue'),
+      meta: {
+        title: 'Caregiver',
+      },
+    },
+    {
+      path: '/caregiver/register',
+      name: 'CaregiverRegister',
+      component: () => import('../components/forms/CaregiverRegister.vue'),
+      meta: {
+        title: 'Caregiver Register',
+      },
+    },
+    {
+      path: '/user',
+      name: 'User',
+      component: () => import('../views/Tables/User.vue'),
+      meta: {
+        title: 'User',
       },
     },
     {

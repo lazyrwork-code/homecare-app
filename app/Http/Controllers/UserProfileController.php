@@ -29,6 +29,23 @@ class UserProfileController extends Controller
         ]);
     }
 
+    public function index(): JsonResponse
+    {
+        $users = User::query()->get()->map(function (User $user) {
+            $data = $this->formatProfile($user);
+
+            if ($user->profile_photo_path) {
+                $data['profile_photo_url'] = asset('storage/'.$user->profile_photo_path);
+            }
+
+            return $data;
+        });
+
+        return response()->json([
+            'users' => $users,
+        ]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -163,8 +180,10 @@ class UserProfileController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'username' => $user->username,
             'email' => $user->email,
             'phone' => $user->phone,
+            'role' => $user->role,
             'birth_place' => $user->birth_place,
             'birth_date' => $user->birth_date,
             'gender' => $user->gender,

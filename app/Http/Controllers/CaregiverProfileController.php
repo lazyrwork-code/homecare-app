@@ -29,6 +29,29 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    public function index(): JsonResponse
+    {
+        $profiles = CaregiverProfile::with('user')->get()->map(function (CaregiverProfile $profile) {
+            $user = $profile->user;
+
+            $data = $this->formatProfile($user, $profile);
+
+            if ($profile->document_path) {
+                $data['document_path'] = asset('storage/'.$profile->document_path);
+            }
+
+            if ($profile->ktp_photo_path) {
+                $data['ktp_photo_path'] = asset('storage/'.$profile->ktp_photo_path);
+            }
+
+            return $data;
+        });
+
+        return response()->json([
+            'profiles' => $profiles,
+        ]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -216,6 +239,8 @@ class CaregiverProfileController extends Controller
             'profession' => $profile->profession,
             'status' => $profile->status,
             'profile_photo_url' => $photoUrl,
+            'document_path' => $profile->document_path ? asset('storage/'.$profile->document_path) : null,
+            'ktp_photo_path' => $profile->ktp_photo_path ? asset('storage/'.$profile->ktp_photo_path) : null,
         ];
     }
 }
