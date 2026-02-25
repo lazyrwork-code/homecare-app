@@ -36,14 +36,6 @@ RUN cp .env.example .env \
     && touch database/database.sqlite \
     && php artisan key:generate
 
-# NPM dependencies
-COPY package.json package-lock.json ./
-RUN npm ci
-
-# Build
-RUN npm run build
-
-
 # ==========================================
 # Stage 2: PHP-FPM Backend (php target)
 # ==========================================
