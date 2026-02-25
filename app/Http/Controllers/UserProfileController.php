@@ -29,6 +29,84 @@ class UserProfileController extends Controller
         ]);
     }
 
+    public function showById(int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        return response()->json([
+            'user' => $this->formatProfile($user),
+        ]);
+    }
+
+    public function destroyById(int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        DB::transaction(function () use ($user) {
+            UserSession::where('user_id', $user->id)->delete();
+
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $user->delete();
+        });
+
+        return response()->json([
+            'message' => 'Akun berhasil dihapus',
+        ]);
+    }
+
+    public function updateById(Request $request, int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'name'       => ['sometimes', 'string', 'max:255'],
+            'phone'      => ['sometimes', 'nullable', 'string', 'max:20'],
+            'birth_place'=> ['sometimes', 'nullable', 'string', 'max:255'],
+            'birth_date' => ['sometimes', 'nullable', 'date'],
+            'gender'     => ['sometimes', 'nullable', 'in:male,female'],
+            'password'   => ['sometimes', 'nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if (!empty($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
+
+        $user->fill($validated);
+        $user->save();
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui',
+            'user'    => $this->formatProfile($user),
+        ]);
+    }
+
+    public function updatePhotoById(Request $request, int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $path = $request->file('photo')->store('profile-photos', 'public');
+
+        if ($user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->profile_photo_path = $path;
+        $user->save();
+
+        return response()->json([
+            'message' => 'Foto profil berhasil diperbarui',
+            'user'    => $this->formatProfile($user),
+        ]);
+    }
     public function index(): JsonResponse
     {
         $users = User::query()->get()->map(function (User $user) {
@@ -173,8 +251,15 @@ class UserProfileController extends Controller
     {
         $photoUrl = null;
 
-        if ($user->profile_photo_path) {
-            $photoUrl = asset('storage/'.$user->profile_photo_path);
+        if ($user->role === 'caregiver') {
+            $profile = \App\Models\CaregiverProfile::where('user_id', $user->id)->first();
+            if ($profile?->profile_photo_path) {
+                $photoUrl = asset('storage/'.$profile->profile_photo_path);
+            }
+        } else {
+            if ($user->profile_photo_path) {
+                $photoUrl = asset('storage/'.$user->profile_photo_path);
+            }
         }
 
         return [

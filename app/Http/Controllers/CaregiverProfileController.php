@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Hash;
 
 class CaregiverProfileController extends Controller
 {
@@ -232,6 +233,23 @@ class CaregiverProfileController extends Controller
         }
 
         [$user, $session, $profile] = $result;
+
+        DB::transaction(function () use ($user, $profile) {
+            $this->deleteProfileFiles($profile);
+            CaregiverSession::where('user_id', $user->id)->delete();
+            $profile->delete();
+            $user->delete();
+        });
+
+        return response()->json([
+            'message' => 'Akun perawat berhasil dihapus',
+        ]);
+    }
+
+    public function destroyById(int $id): JsonResponse
+    {
+        $profile = CaregiverProfile::with('user')->findOrFail($id);
+        $user = $profile->user;
 
         DB::transaction(function () use ($user, $profile) {
             $this->deleteProfileFiles($profile);

@@ -15,10 +15,14 @@ Route::prefix('user')->group(function () {
     Route::get('terms', [UserAuthController::class, 'terms']);
     Route::post('forgot-password', [UserAuthController::class, 'forgotPassword']);
     Route::post('reset-password', [UserAuthController::class, 'resetPassword']);
-
+    Route::get('profiles/{id}', [UserProfileController::class, 'showById']);
+    Route::put('profiles/{id}', [UserProfileController::class, 'updateById']);
+    Route::post('profiles/{id}/photo', [UserProfileController::class, 'updatePhotoById']);
+    Route::delete('profiles/{id}', [UserProfileController::class, 'destroyById']);
+    
     Route::get('auth/google/redirect', [UserAuthController::class, 'redirectToGoogle']);
     Route::get('auth/google/callback', [UserAuthController::class, 'handleGoogleCallback']);
-
+    
     Route::middleware('auth.user')->group(function () {
         Route::post('logout', [UserAuthController::class, 'logout']);
         Route::get('profile', [UserProfileController::class, 'show']);

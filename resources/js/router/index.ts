@@ -102,6 +102,22 @@ const router = createRouter({
         title: 'User',
       },
     },
+    { 
+      path: '/user/:id', 
+      name: 'UserDetail',
+      component: () => import('../components/forms/UserDetail.vue'),
+      meta: {
+        title: 'User Detail',
+      },
+    },
+    {
+      path: '/user/:id/edit',
+      name: 'UserEdit',
+      component: () => import('../components/forms/UserEdit.vue'),
+      meta: {
+        title: 'User Edit',
+      },
+    },
     {
       path: '/line-chart',
       name: 'Line Chart',
