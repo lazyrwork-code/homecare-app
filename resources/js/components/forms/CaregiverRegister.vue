@@ -6,81 +6,73 @@
         <form @submit.prevent="handleSubmit" class="space-y-6">
 
           <!-- Section: Informasi Akun -->
-        <div>
-        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Informasi Akun</h4>
-        <div class="grid grid-cols-1 gap-5">
+          <div>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Informasi Akun</h4>
+            <div class="grid grid-cols-1 gap-5">
 
-            <!-- Email - full width -->
-            <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
-            <input
-                v-model="form.email"
-                type="email"
-                placeholder="email@example.com"
-                @input="validateEmail"
-                @blur="validateEmail"
-                :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-            />
-            <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
-            </div>
-
-            <!-- Password & Konfirmasi - 2 kolom -->
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-            <!-- Password -->
-            <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span class="text-red-500">*</span></label>
-                <div class="relative">
+              <!-- Email -->
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
                 <input
-                    :type="showPassword ? 'text' : 'password'"
-                    v-model="form.password"
-                    placeholder="Min. 8 karakter"
-                    @input="validatePassword"
-                    @blur="validatePassword"
-                    :class="errors.password ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                    class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  v-model="form.email"
+                  type="email"
+                  placeholder="email@example.com"
+                  @input="validateEmail"
+                  @blur="validateEmail"
+                  :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
                 />
-                <span @click="showPassword = !showPassword" class="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2">
-                    <svg v-if="!showPassword" class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" />
-                    </svg>
-                    <svg v-else class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" />
-                    </svg>
-                </span>
-                </div>
-                <p v-if="errors.password" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.password) ? errors.password[0] : errors.password }}</p>
-            </div>
+                <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
+              </div>
 
-            <!-- Konfirmasi Password -->
-            <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Konfirmasi Password <span class="text-red-500">*</span></label>
-                <div class="relative">
-                <input
-                    :type="showPasswordConfirm ? 'text' : 'password'"
-                    v-model="form.password_confirmation"
-                    placeholder="Ulangi password"
-                    @input="validatePasswordConfirm"
-                    @blur="validatePasswordConfirm"
-                    :class="errors.password_confirmation ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                    class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
-                <span @click="showPasswordConfirm = !showPasswordConfirm" class="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2">
-                    <svg v-if="!showPasswordConfirm" class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" />
-                    </svg>
-                    <svg v-else class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" />
-                    </svg>
-                </span>
-                </div>
-                <p v-if="errors.password_confirmation" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.password_confirmation) ? errors.password_confirmation[0] : errors.password_confirmation }}</p>
-            </div>
+              <!-- Password & Konfirmasi - 2 kolom -->
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
+                <!-- Password -->
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <input
+                      :type="showPassword ? 'text' : 'password'"
+                      v-model="form.password"
+                      placeholder="Min. 8 karakter"
+                      @input="validatePassword"
+                      @blur="validatePassword"
+                      :class="errors.password ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                      class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                    <span @click="showPassword = !showPassword" class="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2">
+                      <svg v-if="!showPassword" class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
+                      <svg v-else class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" /></svg>
+                    </span>
+                  </div>
+                  <p v-if="errors.password" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.password) ? errors.password[0] : errors.password }}</p>
+                </div>
+
+                <!-- Konfirmasi Password -->
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Konfirmasi Password <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <input
+                      :type="showPasswordConfirm ? 'text' : 'password'"
+                      v-model="form.password_confirmation"
+                      placeholder="Ulangi password"
+                      @input="validatePasswordConfirm"
+                      @blur="validatePasswordConfirm"
+                      :class="errors.password_confirmation ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                      class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                    <span @click="showPasswordConfirm = !showPasswordConfirm" class="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2">
+                      <svg v-if="!showPasswordConfirm" class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
+                      <svg v-else class="fill-gray-500 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" /></svg>
+                    </span>
+                  </div>
+                  <p v-if="errors.password_confirmation" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.password_confirmation) ? errors.password_confirmation[0] : errors.password_confirmation }}</p>
+                </div>
+
+              </div>
             </div>
-        </div>
-        </div>
+          </div>
 
           <hr class="border-gray-200 dark:border-gray-700" />
 
@@ -88,8 +80,7 @@
           <div>
             <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Data Diri</h4>
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                
-                <!-- Subsection: Nama -->
+
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
                 <input
@@ -103,8 +94,7 @@
                 />
                 <p v-if="errors.name" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}</p>
               </div>
-                
-              <!-- Subsection: NIK -->
+
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">NIK <span class="text-red-500">*</span></label>
                 <input
@@ -119,8 +109,7 @@
                 />
                 <p v-if="errors.nik" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.nik) ? errors.nik[0] : errors.nik }}</p>
               </div>
-                
-              <!-- Subsection: Tempat Lahir -->
+
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
                 <input
@@ -134,29 +123,27 @@
                 />
                 <p v-if="errors.birth_place" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.birth_place) ? errors.birth_place[0] : errors.birth_place }}</p>
               </div>
-                
-              <!-- Subsection: Tanggal Lahir -->
+
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Lahir <span class="text-red-500">*</span></label>
                 <div class="relative">
-                    <flat-pickr
+                  <flat-pickr
                     v-model="form.birth_date"
                     :config="flatpickrConfig"
                     placeholder="Pilih tanggal lahir"
                     @on-change="validateBirthDate"
                     :class="errors.birth_date ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                     class="dark:bg-dark-900 h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                    />
-                    <span class="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                  />
+                  <span class="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
                     <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" fill="" />
+                      <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" fill="" />
                     </svg>
-                    </span>
+                  </span>
                 </div>
                 <p v-if="errors.birth_date" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.birth_date) ? errors.birth_date[0] : errors.birth_date }}</p>
-                </div>
+              </div>
 
-                <!-- Subsection: Jenis Kelamin -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jenis Kelamin <span class="text-red-500">*</span></label>
                 <div class="relative z-20 bg-transparent">
@@ -182,7 +169,6 @@
                 <p v-if="errors.gender" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.gender) ? errors.gender[0] : errors.gender }}</p>
               </div>
 
-              <!-- Subsection: Profesi -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Profesi <span class="text-red-500">*</span></label>
                 <input
@@ -197,7 +183,7 @@
                 <p v-if="errors.profession" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
                 <p v-else class="text-theme-xs text-gray-400"></p>
                 <p :class="form.profession.length >= 100 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                {{ form.profession.length }}/100
+                  {{ form.profession.length }}/100
                 </p>
               </div>
 
@@ -210,8 +196,8 @@
           <div>
             <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Alamat</h4>
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                
-                <!-- Subsection: Alamat Rumah -->
+
+              <!-- Alamat Rumah -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Alamat Rumah <span class="text-red-500">*</span></label>
                 <textarea
@@ -226,30 +212,94 @@
                 <p v-if="errors.home_address" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.home_address) ? errors.home_address[0] : errors.home_address }}</p>
                 <p v-else class="text-theme-xs text-gray-400"></p>
                 <p :class="form.home_address.length >= 255 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                {{ form.home_address.length }}/255
+                  {{ form.home_address.length }}/255
                 </p>
               </div>
 
-              <!-- Subsection: Alamat Kantor -->
+              <!-- ✅ Alamat Kerja — Fasyankes Autocomplete -->
               <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Alamat Kerja <span class="text-red-500">*</span></label>
-                <textarea
-                  v-model="form.work_address"
-                  placeholder="Alamat tempat kerja"
-                  rows="4"
-                  @input="validateWorkAddress"
-                  @blur="validateWorkAddress"
-                  :class="errors.work_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="dark:bg-dark-900 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                ></textarea>
-                <p v-if="errors.work_address" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.work_address) ? errors.work_address[0] : errors.work_address }}</p>
-                <p v-else class="text-theme-xs text-gray-400"></p>
-                <p :class="form.work_address.length >= 255 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                {{ form.work_address.length }}/255
-                </p>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Tempat Kerja (Fasyankes) <span class="text-red-500">*</span>
+                </label>
+
+                <!-- Sudah dipilih: tampil card ringkasan -->
+                <div
+                  v-if="selectedFasyankes"
+                  class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10"
+                >
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
+                  </div>
+                  <button
+                    type="button"
+                    @click="clearFasyankes"
+                    class="shrink-0 text-gray-400 hover:text-error-500 dark:hover:text-error-400 transition-colors mt-0.5"
+                    title="Ganti fasyankes"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Belum dipilih: input search -->
+                <div v-else class="relative">
+                  <div class="relative">
+                    <input
+                      v-model="fasyankes.keyword"
+                      type="text"
+                      placeholder="Ketik nama fasyankes..."
+                      @input="onFasyankesInput"
+                      @focus="onFasyankesInput"
+                      @blur="onFasyankesBlur"
+                      :class="errors.work_fasyankes_id ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                      class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                      </svg>
+                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/>
+                      </svg>
+                    </span>
+                  </div>
+
+                  <!-- Dropdown hasil pencarian -->
+                  <div
+                    v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
+                    class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto"
+                  >
+                    <template v-if="fasyankes.results.length > 0">
+                      <button
+                        v-for="item in fasyankes.results"
+                        :key="item.kode_satusehat"
+                        type="button"
+                        @mousedown.prevent="selectFasyankes(item)"
+                        class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
+                      >
+                        <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ item.jenis_sarana }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{{ item.alamat }}</p>
+                      </button>
+                    </template>
+                    <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500 text-center">
+                      Fasyankes tidak ditemukan
+                    </div>
+                    <div v-else-if="fasyankes.keyword.length > 0 && fasyankes.keyword.length < 3" class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500 text-center">
+                      Ketik minimal 3 karakter...
+                    </div>
+                  </div>
+                </div>
+
+                <p v-if="errors.work_fasyankes_id" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.work_fasyankes_id) ? errors.work_fasyankes_id[0] : errors.work_fasyankes_id }}</p>
+                <p v-else class="mt-1 text-xs text-gray-400">Cari berdasarkan nama fasyankes</p>
               </div>
 
-              <!-- Subsection: Deskripsi -->
+              <!-- Deskripsi -->
               <div class="sm:col-span-2">
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
                 <textarea
@@ -273,13 +323,13 @@
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto Profil <span class="text-red-500">*</span></label>
                 <input
-                  @change="handleFile('photo_profile', $event);validatePhotoProfile($event)"
+                  @change="handleFile('photo_profile', $event); validatePhotoProfile($event)"
                   type="file"
                   accept="image/jpg,image/jpeg,image/png"
                   class="focus:border-ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 shadow-theme-xs transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3.5 file:pr-3 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
                 />
                 <p class="mt-1 text-xs text-gray-400">JPG, JPEG, PNG. Maks 5MB</p>
-                <p v-if="errors.photo_profile" class="mt-1.5 text-theme-xs text-error-500">{{ errors.photo_profile[0] }}</p>
+                <p v-if="errors.photo_profile" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.photo_profile) ? errors.photo_profile[0] : errors.photo_profile }}</p>
               </div>
 
               <div>
@@ -291,7 +341,7 @@
                   class="focus:border-ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 shadow-theme-xs transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3.5 file:pr-3 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
                 />
                 <p class="mt-1 text-xs text-gray-400">JPG, JPEG, PNG. Maks 10MB</p>
-                <p v-if="errors.ktp" class="mt-1.5 text-theme-xs text-error-500">{{ errors.ktp[0] }}</p>
+                <p v-if="errors.ktp" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.ktp) ? errors.ktp[0] : errors.ktp }}</p>
               </div>
 
               <div class="sm:col-span-2">
@@ -303,7 +353,7 @@
                   class="focus:border-ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 shadow-theme-xs transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3.5 file:pr-3 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
                 />
                 <p class="mt-1 text-xs text-gray-400">PDF, DOC, DOCX, JPG, JPEG, PNG. Maks 10MB</p>
-                <p v-if="errors.document" class="mt-1.5 text-theme-xs text-error-500">{{ errors.document[0] }}</p>
+                <p v-if="errors.document" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.document) ? errors.document[0] : errors.document }}</p>
               </div>
 
             </div>
@@ -357,12 +407,29 @@ const generalError = ref('')
 const errors = ref({})
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
+
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
   altInput: true,
   altFormat: 'D, d F Y',
   maxDate: 'today',
 }
+
+// -----------------------------------------------------------------------
+// Fasyankes autocomplete state
+// -----------------------------------------------------------------------
+const selectedFasyankes = ref(null)
+const fasyankes = ref({
+  keyword: '',
+  results: [],
+  loading: false,
+  showDropdown: false,
+  debounceTimer: null,
+})
+
+// -----------------------------------------------------------------------
+// Form state
+// -----------------------------------------------------------------------
 const form = ref({
   name: '',
   nik: '',
@@ -371,7 +438,10 @@ const form = ref({
   gender: '',
   profession: '',
   home_address: '',
-  work_address: '',
+  work_address: '',        // alamat fasyankes yang dipilih
+  work_fasyankes_id: '',   // kode_satusehat
+  work_fasyankes_name: '', // nama fasyankes
+  work_fasyankes_type: '', // jenis sarana
   description: '',
   email: '',
   password: '',
@@ -381,13 +451,88 @@ const form = ref({
   document: null,
 })
 
+// -----------------------------------------------------------------------
+// Fasyankes handlers
+// -----------------------------------------------------------------------
+const onFasyankesInput = () => {
+  fasyankes.value.showDropdown = true
+  clearTimeout(fasyankes.value.debounceTimer)
+
+  if (fasyankes.value.keyword.length < 3) {
+    fasyankes.value.results = []
+    return
+  }
+
+  fasyankes.value.debounceTimer = setTimeout(() => {
+    searchFasyankes()
+  }, 400)
+}
+
+const onFasyankesBlur = () => {
+  setTimeout(() => {
+    fasyankes.value.showDropdown = false
+  }, 150)
+}
+
+const searchFasyankes = async () => {
+  fasyankes.value.loading = true
+  try {
+    const res = await axios.get('/api/satusehat/fasyankes', {
+      params: { keyword: fasyankes.value.keyword, limit: 10 },
+    })
+    const items = res.data?.data ?? res.data ?? []
+      fasyankes.value.results = items.map((item) => ({
+      kode_satusehat: item.kode_satusehat,
+      nama:           item.nama,
+      jenis_sarana:   item.jenis_sarana,
+      alamat:         item.alamat
+    }))
+  } catch {
+    fasyankes.value.results = []
+  } finally {
+    fasyankes.value.loading = false
+  }
+}
+
+const selectFasyankes = (item) => {
+  selectedFasyankes.value        = item
+  form.value.work_fasyankes_id   = item.kode_satusehat
+  form.value.work_fasyankes_name = item.nama
+  form.value.work_fasyankes_type = item.jenis_sarana
+  form.value.work_address        = item.alamat
+  fasyankes.value.showDropdown   = false
+  fasyankes.value.keyword        = ''
+  delete errors.value.work_fasyankes_id
+}
+
+const clearFasyankes = () => {
+  selectedFasyankes.value        = null
+  form.value.work_fasyankes_id   = ''
+  form.value.work_fasyankes_name = ''
+  form.value.work_fasyankes_type = ''
+  form.value.work_address        = ''
+  fasyankes.value.keyword        = ''
+  fasyankes.value.results        = []
+}
+
+// -----------------------------------------------------------------------
+// File handler
+// -----------------------------------------------------------------------
 const handleFile = (field, event) => {
   form.value[field] = event.target.files[0] || null
 }
 
+// -----------------------------------------------------------------------
+// Submit
+// -----------------------------------------------------------------------
 const handleSubmit = async () => {
+  if (!form.value.work_fasyankes_id) {
+    errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+  }
+
+  if (Object.keys(errors.value).length > 0) return
+
   loading.value = true
-  errors.value = {}
   generalError.value = ''
 
   const formData = new FormData()
@@ -413,85 +558,54 @@ const handleSubmit = async () => {
   }
 }
 
+// -----------------------------------------------------------------------
+// Validators
+// -----------------------------------------------------------------------
 const validateEmail = () => {
-  if (!form.value.email) {
-    errors.value.email = 'Email wajib diisi.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) {
-    errors.value.email = 'Format email tidak valid.'
-  } else {
-    delete errors.value.email
-  }
+  if (!form.value.email) errors.value.email = 'Email wajib diisi.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
+  else delete errors.value.email
 }
 
 const validatePassword = () => {
   const val = form.value.password
-  if (!val) {
-    errors.value.password = 'Password wajib diisi.'
-  } else if (val.length < 8) {
-    errors.value.password = 'Password minimal 8 karakter.'
-  } else if (!/[a-z]/.test(val)) {
-    errors.value.password = 'Password harus mengandung huruf kecil.'
-  } else if (!/[A-Z]/.test(val)) {
-    errors.value.password = 'Password harus mengandung huruf kapital.'
-  } else if (!/[0-9]/.test(val)) {
-    errors.value.password = 'Password harus mengandung angka.'
-  } else {
-    delete errors.value.password
-  }
-
-  // re-validasi konfirmasi password jika sudah diisi
-  if (form.value.password_confirmation) {
-    validatePasswordConfirm()
-  }
+  if (!val) errors.value.password = 'Password wajib diisi.'
+  else if (val.length < 8) errors.value.password = 'Password minimal 8 karakter.'
+  else if (!/[a-z]/.test(val)) errors.value.password = 'Password harus mengandung huruf kecil.'
+  else if (!/[A-Z]/.test(val)) errors.value.password = 'Password harus mengandung huruf kapital.'
+  else if (!/[0-9]/.test(val)) errors.value.password = 'Password harus mengandung angka.'
+  else delete errors.value.password
+  if (form.value.password_confirmation) validatePasswordConfirm()
 }
 
 const validatePasswordConfirm = () => {
-  if (!form.value.password_confirmation) {
-    errors.value.password_confirmation = 'Konfirmasi password wajib diisi.'
-  } else if (form.value.password_confirmation !== form.value.password) {
-    errors.value.password_confirmation = 'Password tidak cocok.'
-  } else {
-    delete errors.value.password_confirmation
-  }
+  if (!form.value.password_confirmation) errors.value.password_confirmation = 'Konfirmasi password wajib diisi.'
+  else if (form.value.password_confirmation !== form.value.password) errors.value.password_confirmation = 'Password tidak cocok.'
+  else delete errors.value.password_confirmation
 }
 
 const validateNik = () => {
   const val = form.value.nik
-  if (!val) {
-    errors.value.nik = 'NIK wajib diisi.'
-  } else if (!/^\d+$/.test(val)) {
-    errors.value.nik = 'NIK hanya boleh berisi angka.'
-  } else if (val.length !== 16) {
-    errors.value.nik = 'NIK harus 16 digit.'
-  } else {
-    delete errors.value.nik
-  }
+  if (!val) errors.value.nik = 'NIK wajib diisi.'
+  else if (!/^\d+$/.test(val)) errors.value.nik = 'NIK hanya boleh berisi angka.'
+  else if (val.length !== 16) errors.value.nik = 'NIK harus 16 digit.'
+  else delete errors.value.nik
 }
 
 const validateName = () => {
   const val = form.value.name
-  if (!val) {
-    errors.value.name = 'Nama wajib diisi.'
-  } else if (!/^[a-zA-Z\s]+$/.test(val)) {
-    errors.value.name = 'Nama hanya boleh berisi huruf.'
-  } else if (val.length > 255) {
-    errors.value.name = 'Nama maksimal 255 karakter.'
-  } else {
-    delete errors.value.name
-  }
+  if (!val) errors.value.name = 'Nama wajib diisi.'
+  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.name = 'Nama hanya boleh berisi huruf.'
+  else if (val.length > 255) errors.value.name = 'Nama maksimal 255 karakter.'
+  else delete errors.value.name
 }
 
 const validateBirthPlace = () => {
   const val = form.value.birth_place
-  if (!val) {
-    errors.value.birth_place = 'Tempat lahir wajib diisi.'
-  } else if (!/^[a-zA-Z\s]+$/.test(val)) {
-    errors.value.birth_place = 'Tempat lahir hanya boleh berisi huruf.'
-  } else if (val.length > 255) {
-    errors.value.birth_place = 'Tempat lahir maksimal 255 karakter.'
-  } else {
-    delete errors.value.birth_place
-  }
+  if (!val) errors.value.birth_place = 'Tempat lahir wajib diisi.'
+  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.birth_place = 'Tempat lahir hanya boleh berisi huruf.'
+  else if (val.length > 255) errors.value.birth_place = 'Tempat lahir maksimal 255 karakter.'
+  else delete errors.value.birth_place
 }
 
 const validateBirthDate = () => {
@@ -503,82 +617,45 @@ const validateBirthDate = () => {
     const today = new Date()
     const minAge = new Date()
     minAge.setFullYear(today.getFullYear() - 17)
-
-    if (selected > today) {
-      errors.value.birth_date = 'Tanggal lahir tidak boleh lebih dari hari ini.'
-    } else if (selected > minAge) {
-      errors.value.birth_date = 'Caregiver minimal berusia 17 tahun.'
-    } else {
-      delete errors.value.birth_date
-    }
+    if (selected > today) errors.value.birth_date = 'Tanggal lahir tidak boleh lebih dari hari ini.'
+    else if (selected > minAge) errors.value.birth_date = 'Caregiver minimal berusia 17 tahun.'
+    else delete errors.value.birth_date
   }
 }
 
 const validateGender = () => {
-  if (!form.value.gender) {
-    errors.value.gender = 'Jenis kelamin wajib dipilih.'
-  } else if (!['male', 'female'].includes(form.value.gender)) {
-    errors.value.gender = 'Jenis kelamin tidak valid.'
-  } else {
-    delete errors.value.gender
-  }
+  if (!form.value.gender) errors.value.gender = 'Jenis kelamin wajib dipilih.'
+  else if (!['male', 'female'].includes(form.value.gender)) errors.value.gender = 'Jenis kelamin tidak valid.'
+  else delete errors.value.gender
 }
 
 const validateProfession = () => {
   const val = form.value.profession
-  if (!val) {
-    errors.value.profession = 'Profesi wajib diisi.'
-  } else if (val.length > 100) {
-    errors.value.profession = 'Profesi maksimal 100 karakter.'
-  } else {
-    delete errors.value.profession
-  }
+  if (!val) errors.value.profession = 'Profesi wajib diisi.'
+  else if (val.length > 100) errors.value.profession = 'Profesi maksimal 100 karakter.'
+  else delete errors.value.profession
 }
 
 const validateHomeAddress = () => {
-  if (!form.value.home_address) {
-    errors.value.home_address = 'Alamat rumah wajib diisi.'
-  } else if (form.value.home_address.length > 255) {
-    errors.value.home_address = 'Alamat rumah maksimal 255 karakter.'
-  } else {
-    delete errors.value.home_address
-  }
-}
-
-const validateWorkAddress = () => {
-  if (!form.value.work_address) {
-    errors.value.work_address = 'Alamat kerja wajib diisi.'
-  } else if (form.value.work_address.length > 255) {
-    errors.value.work_address = 'Alamat kerja maksimal 255 karakter.'
-  } else {
-    delete errors.value.work_address
-  }
+  if (!form.value.home_address) errors.value.home_address = 'Alamat rumah wajib diisi.'
+  else if (form.value.home_address.length > 255) errors.value.home_address = 'Alamat rumah maksimal 255 karakter.'
+  else delete errors.value.home_address
 }
 
 const validatePhotoProfile = (event) => {
   const file = event.target.files[0]
-  if (!file) {
-    errors.value.photo_profile = 'Foto profil wajib diupload.'
-  } else if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    errors.value.photo_profile = 'Foto profil harus berformat JPG atau PNG.'
-  } else if (file.size > 5 * 1024 * 1024) {
-    errors.value.photo_profile = 'Foto profil maksimal 5MB.'
-  } else {
-    delete errors.value.photo_profile
-  }
+  if (!file) errors.value.photo_profile = ['Foto profil wajib diupload.']
+  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.photo_profile = ['Foto profil harus berformat JPG atau PNG.']
+  else if (file.size > 5 * 1024 * 1024) errors.value.photo_profile = ['Foto profil maksimal 5MB.']
+  else delete errors.value.photo_profile
 }
 
 const validateKtp = (event) => {
   const file = event.target.files[0]
-  if (!file) {
-    errors.value.ktp = 'Foto KTP wajib diupload.'
-  } else if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    errors.value.ktp = 'Foto KTP harus berformat JPG atau PNG.'
-  } else if (file.size > 10 * 1024 * 1024) {
-    errors.value.ktp = 'Foto KTP maksimal 10MB.'
-  } else {
-    delete errors.value.ktp
-  }
+  if (!file) errors.value.ktp = ['Foto KTP wajib diupload.']
+  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.ktp = ['Foto KTP harus berformat JPG atau PNG.']
+  else if (file.size > 10 * 1024 * 1024) errors.value.ktp = ['Foto KTP maksimal 10MB.']
+  else delete errors.value.ktp
 }
 
 const validateDocument = (event) => {
@@ -588,16 +665,11 @@ const validateDocument = (event) => {
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'image/jpeg',
-    'image/png'
+    'image/png',
   ]
-  if (!file) {
-    errors.value.document = 'Dokumen wajib diupload.'
-  } else if (!allowedTypes.includes(file.type)) {
-    errors.value.document = 'Dokumen harus berformat PDF, DOC, DOCX, JPG, atau PNG.'
-  } else if (file.size > 10 * 1024 * 1024) {
-    errors.value.document = 'Dokumen maksimal 10MB.'
-  } else {
-    delete errors.value.document
-  }
+  if (!file) errors.value.document = ['Dokumen wajib diupload.']
+  else if (!allowedTypes.includes(file.type)) errors.value.document = ['Dokumen harus berformat PDF, DOC, DOCX, JPG, atau PNG.']
+  else if (file.size > 10 * 1024 * 1024) errors.value.document = ['Dokumen maksimal 10MB.']
+  else delete errors.value.document
 }
 </script>

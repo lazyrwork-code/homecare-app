@@ -78,6 +78,22 @@ const router = createRouter({
         title: 'Caregiver Register',
       },
     },
+    { 
+      path: '/caregiver/:id', 
+      name: 'CaregiverDetail',
+      component: () => import('../components/forms/CaregiverDetail.vue'),
+      meta: {
+        title: 'Caregiver Detail',
+      },
+    },
+    {
+      path: '/caregiver/:id/edit',
+      name: 'CaregiverEdit',
+      component: () => import('../components/forms/CaregiverEdit.vue'),
+      meta: {
+        title: 'Caregiver Edit',
+      },
+    },
     {
       path: '/user',
       name: 'User',

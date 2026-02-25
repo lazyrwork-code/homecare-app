@@ -28,10 +28,14 @@ class SatuSehatService
     public function getAccessToken(): string
     {
         return Cache::remember('satusehat_token', 50 * 60, function () {
-            $response = Http::asForm()->post("{$this->authUrl}/accesstoken", [
-                'grant_type'    => 'client_credentials',
+            $response = Http::asForm()->post("{$this->authUrl}/accesstoken?grant_type=client_credentials", [
                 'client_id'     => $this->clientId,
                 'client_secret' => $this->clientSecret,
+            ]);
+
+            \Log::info('SatuSehat Auth Response', [
+                'status' => $response->status(),
+                'body'   => $response->json(),
             ]);
 
             if ($response->failed()) {
@@ -243,12 +247,10 @@ class SatuSehatService
      */
     public function getFasyankes(array $filters = [], int $limit = 10, int $page = 1): array
     {
-        $params = array_merge([
-            'limit' => $limit,
-            'page'  => $page,
-        ], $filters);
+        $params = array_merge(['limit' => $limit, 'page' => $page], $filters);
 
         $response = Http::withToken($this->getAccessToken())
+            ->timeout(30)
             ->get("{$this->baseUrl}/masterdata/v1/mastersaranaindex/mastersarana", $params);
 
         if ($response->failed()) {
@@ -256,8 +258,22 @@ class SatuSehatService
                 'status' => $response->status(),
                 'body'   => $response->body(),
             ]);
+            return [];
         }
 
-        return $response->json() ?? [];
+        $data = $response->json('data') ?? [];
+
+        // Flatten struktur nested jadi flat agar mudah dikonsumsi frontend
+        return array_map(fn($item) => [
+            'kode_satusehat' => $item['kode_satusehat'] ?? null,
+            'nama'           => $item['nama'] ?? null,
+            'alamat'         => $item['alamat'] ?? null,
+            'jenis_sarana'   => $item['jenis_sarana']['nama'] ?? null,
+            'provinsi'       => $item['provinsi']['nama'] ?? null,
+            'kabkota'        => $item['kabkota']['nama'] ?? null,
+            'kecamatan'      => $item['kecamatan']['nama'] ?? null,
+            'status_aktif'   => $item['status_aktif'] ?? null,
+            'status_sarana'  => $item['status_sarana'] ?? null,
+        ], $data);
     }
 }

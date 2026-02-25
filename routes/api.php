@@ -30,6 +30,9 @@ Route::prefix('user')->group(function () {
 
 Route::prefix('caregiver')->group(function () {
     Route::get('profiles', [CaregiverProfileController::class, 'index']);
+    Route::get('profiles/{id}', [CaregiverProfileController::class, 'showById']);
+    Route::post('profiles/{id}', [CaregiverProfileController::class, 'updateById']);
+    Route::delete('profiles/{id}', [CaregiverProfileController::class, 'destroyById']);
     Route::post('register', [CaregiverAuthController::class, 'register']);
     Route::post('login', [CaregiverAuthController::class, 'login']);
     Route::post('login/google', [CaregiverAuthController::class, 'loginWithGoogle']);

@@ -142,40 +142,6 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
-    public function destroy(Request $request): JsonResponse
-    {
-        $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
-        [$user, $session, $profile] = $result;
-
-        DB::transaction(function () use ($user, $profile) {
-            CaregiverSession::where('user_id', $user->id)->delete();
-
-            if ($profile->document_path) {
-                Storage::disk('public')->delete($profile->document_path);
-            }
-
-            if ($profile->profile_photo_path) {
-                Storage::disk('public')->delete($profile->profile_photo_path);
-            }
-
-            if ($profile->ktp_photo_path) {
-                Storage::disk('public')->delete($profile->ktp_photo_path);
-            }
-
-            $profile->delete();
-            $user->delete();
-        });
-
-        return response()->json([
-            'message' => 'Akun perawat berhasil dihapus',
-        ]);
-    }
-
     private function resolveUserFromToken(Request $request)
     {
         $authorization = $request->header('Authorization');
@@ -229,6 +195,7 @@ class CaregiverProfileController extends Controller
         return [
             'id' => $profile->id,
             'name' => $user->name,
+            'email' => $user->email,
             'nik' => $profile->nik,
             'birth_place' => $user->birth_place,
             'birth_date' => $user->birth_date,
@@ -242,5 +209,132 @@ class CaregiverProfileController extends Controller
             'document_path' => $profile->document_path ? asset('storage/'.$profile->document_path) : null,
             'ktp_photo_path' => $profile->ktp_photo_path ? asset('storage/'.$profile->ktp_photo_path) : null,
         ];
+    }
+
+    public function showById($id): JsonResponse
+    {
+        $profile = CaregiverProfile::with('user')->findOrFail($id);
+        $user = $profile->user;
+
+        $data = $this->formatProfile($user, $profile);
+
+        return response()->json([
+            'profile' => $data,
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        [$user, $session, $profile] = $result;
+
+        DB::transaction(function () use ($user, $profile) {
+            $this->deleteProfileFiles($profile);
+            CaregiverSession::where('user_id', $user->id)->delete();
+            $profile->delete();
+            $user->delete();
+        });
+
+        return response()->json([
+            'message' => 'Akun perawat berhasil dihapus',
+        ]);
+    }
+
+    private function deleteProfileFiles(CaregiverProfile $profile): void
+    {
+        foreach (['document_path', 'profile_photo_path', 'ktp_photo_path'] as $field) {
+            if ($profile->$field) {
+                Storage::disk('public')->delete($profile->$field);
+            }
+        }
+    }
+
+    public function updateById(Request $request, int $id): JsonResponse
+    {
+        $profile = CaregiverProfile::findOrFail($id);
+        $user    = $profile->user;
+
+        $validated = $request->validate([
+            'name'        => ['sometimes', 'string', 'max:255'],
+            'nik'         => ['sometimes', 'string', 'max:50'],
+            'birth_place' => ['sometimes', 'string', 'max:255'],
+            'birth_date'  => ['sometimes', 'date'],
+            'gender'      => ['sometimes', 'in:male,female'],
+            'description' => ['sometimes', 'nullable', 'string'],
+            'home_address'        => ['sometimes', 'string'],
+            'work_address'        => ['sometimes', 'nullable', 'string'],
+            // 'work_fasyankes_id'   => ['sometimes', 'nullable', 'string'],
+            // 'work_fasyankes_name' => ['sometimes', 'nullable', 'string'],
+            // 'work_fasyankes_type' => ['sometimes', 'nullable', 'string'],
+            'profession'  => ['sometimes', 'string', 'max:100'],
+            'status'      => ['sometimes', 'in:active,inactive'],
+            'password'    => ['sometimes', 'nullable', 'string', 'min:8', 'confirmed'],
+
+            // File uploads (opsional saat edit)
+            'photo_profile' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'ktp'           => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
+            'document'      => ['sometimes', 'nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        // Update user fields
+        if (array_key_exists('name', $validated))        $user->name        = $validated['name'];
+        if (array_key_exists('birth_place', $validated)) $user->birth_place = $validated['birth_place'];
+        if (array_key_exists('birth_date', $validated))  $user->birth_date  = $validated['birth_date'];
+        if (array_key_exists('gender', $validated))      $user->gender      = $validated['gender'];
+
+        // Update password jika diisi
+        if (! empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+
+        $user->save();
+
+        // Update profile fields
+        $profileFields = [
+            'nik', 'description', 'home_address', 'work_address',
+            // 'work_fasyankes_id', 'work_fasyankes_name', 'work_fasyankes_type',
+            'profession', 'status',
+        ];
+        foreach ($profileFields as $field) {
+            if (array_key_exists($field, $validated)) {
+                $profile->$field = $validated[$field];
+            }
+        }
+
+        // Handle foto profil
+        if ($request->hasFile('photo_profile')) {
+            if ($profile->profile_photo_path) {
+                Storage::disk('public')->delete($profile->profile_photo_path);
+            }
+            $profile->profile_photo_path = $request->file('photo_profile')->store('nurse-photos', 'public');
+        }
+
+        // Handle foto KTP
+        if ($request->hasFile('ktp')) {
+            if ($profile->ktp_photo_path) {
+                Storage::disk('public')->delete($profile->ktp_photo_path);
+            }
+            $profile->ktp_photo_path = $request->file('ktp')->store('nurse-ktp', 'public');
+        }
+
+        // Handle dokumen
+        if ($request->hasFile('document')) {
+            if ($profile->document_path) {
+                Storage::disk('public')->delete($profile->document_path);
+            }
+            $profile->document_path = $request->file('document')->store('nurse-documents', 'public');
+        }
+
+        $profile->save();
+
+        return response()->json([
+            'message' => 'Profil caregiver berhasil diperbarui',
+            'profile' => $this->formatProfile($user, $profile),
+        ]);
     }
 }
