@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Install Dependencies & Build
 # ==========================================
-FROM php:8.1-fpm AS build
+FROM php:8.2-fpm AS build
 
 RUN apt-get update && apt-get install -y \
     libpng-dev \
@@ -28,18 +28,16 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 # Copy all files
 COPY . .
 
-RUN composer dump-autoload --optimize --no-dev
-
 # Create a temporary environment file so Laravel can boot during the build process
 RUN cp .env.example .env \
     && sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/g' .env \
     && touch database/database.sqlite \
+    && composer dump-autoload --optimize \
     && php artisan key:generate
-
 # ==========================================
 # Stage 2: PHP-FPM Backend (php target)
 # ==========================================
-FROM php:8.1-fpm AS php
+FROM php:8.2-fpm AS php
 
 RUN apt-get update && apt-get install -y \
     libpng-dev \
@@ -48,6 +46,7 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     unzip \
     netcat-traditional \
+    libfcgi-bin \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) gd pdo_mysql zip pcntl
@@ -58,7 +57,6 @@ WORKDIR /var/www/html
 COPY . .
 # Copy built artifacts from build stage
 COPY --from=build /app/vendor ./vendor
-COPY --from=build /app/public/build ./public/build
 
 RUN chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
@@ -76,7 +74,6 @@ FROM nginx:alpine AS nginx
 WORKDIR /var/www/html
 
 COPY . .
-COPY --from=build /app/public/build ./public/build
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 8282

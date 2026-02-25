@@ -13,6 +13,14 @@ services:
       - ./:/var/www/html
       # 2. Mount the named volume for persistent storage
       - storage:/var/www/html/storage
+      # 3. Prevent host vendor/cache from shadowing container
+      - /var/www/html/vendor
+      - /var/www/html/bootstrap/cache
+    healthcheck:
+      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9000"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - homecare-go-admin-network
     restart: unless-stopped
@@ -23,12 +31,16 @@ services:
       target: nginx
     container_name: homecare-go-admin-nginx
     depends_on:
-      - php
+      php:
+        condition: service_healthy
     volumes:
       # 1. Nginx MUST see the public/ directory and the symlink
       - ./:/var/www/html
       # 2. Nginx MUST see the actual storage folder to follow the link
       - storage:/var/www/html/storage
+      # 3. Prevent host vendor/cache from shadowing container
+      - /var/www/html/vendor
+      - /var/www/html/bootstrap/cache
     ports:
       - "8282:8282"
     networks:
