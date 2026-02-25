@@ -17,7 +17,7 @@ services:
       - /var/www/html/vendor
       - /var/www/html/bootstrap/cache
     healthcheck:
-      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9292"]
+      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9000"]
       interval: 5s
       timeout: 5s
       retries: 5
