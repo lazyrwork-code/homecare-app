@@ -7,6 +7,7 @@ use App\Http\Controllers\CaregiverProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('user')->group(function () {
+    Route::get('profiles', [UserProfileController::class, 'index']);
     Route::post('register', [UserAuthController::class, 'register']);
     Route::post('verify-otp', [UserAuthController::class, 'verifyOtp']);
     Route::post('login', [UserAuthController::class, 'login']);
@@ -14,10 +15,14 @@ Route::prefix('user')->group(function () {
     Route::get('terms', [UserAuthController::class, 'terms']);
     Route::post('forgot-password', [UserAuthController::class, 'forgotPassword']);
     Route::post('reset-password', [UserAuthController::class, 'resetPassword']);
-
+    Route::get('profiles/{id}', [UserProfileController::class, 'showById']);
+    Route::put('profiles/{id}', [UserProfileController::class, 'updateById']);
+    Route::post('profiles/{id}/photo', [UserProfileController::class, 'updatePhotoById']);
+    Route::delete('profiles/{id}', [UserProfileController::class, 'destroyById']);
+    
     Route::get('auth/google/redirect', [UserAuthController::class, 'redirectToGoogle']);
     Route::get('auth/google/callback', [UserAuthController::class, 'handleGoogleCallback']);
-
+    
     Route::middleware('auth.user')->group(function () {
         Route::post('logout', [UserAuthController::class, 'logout']);
         Route::get('profile', [UserProfileController::class, 'show']);
@@ -28,6 +33,10 @@ Route::prefix('user')->group(function () {
 });
 
 Route::prefix('caregiver')->group(function () {
+    Route::get('profiles', [CaregiverProfileController::class, 'index']);
+    Route::get('profiles/{id}', [CaregiverProfileController::class, 'showById']);
+    Route::post('profiles/{id}', [CaregiverProfileController::class, 'updateById']);
+    Route::delete('profiles/{id}', [CaregiverProfileController::class, 'destroyById']);
     Route::post('register', [CaregiverAuthController::class, 'register']);
     Route::post('login', [CaregiverAuthController::class, 'login']);
     Route::post('login/google', [CaregiverAuthController::class, 'loginWithGoogle']);
