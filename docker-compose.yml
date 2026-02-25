@@ -17,7 +17,7 @@ services:
       - /var/www/html/vendor
       - /var/www/html/bootstrap/cache
     healthcheck:
-      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9000"]
+      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9292"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -57,7 +57,7 @@ services:
       MYSQL_USER: ${DB_USERNAME:-homecare_go_admin_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
     ports:
-      - "33061:3306"
+      - "33062:3306"
     volumes:
       - db-data:/var/lib/mysql
     networks:
