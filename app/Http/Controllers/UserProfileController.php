@@ -45,6 +45,12 @@ class UserProfileController extends Controller
             'birth_place' => ['sometimes', 'string', 'max:255'],
             'birth_date' => ['sometimes', 'date'],
             'gender' => ['sometimes', 'in:male,female'],
+            'status' => ['sometimes', 'in:active,inactive'],
+        ], [
+            'name.max' => 'Nama yang kamu masukkan terlalu panjang. Maksimal 255 karakter.',
+            'phone.max' => 'Nomor telepon yang kamu masukkan terlalu panjang. Maksimal 20 karakter.',
+            'gender.in' => 'Pilihan jenis kelamin tidak valid. Silakan pilih antara Laki-laki atau Perempuan.',
+            'status.in' => 'Status yang kamu kirim tidak valid. Gunakan nilai active atau inactive.',
         ]);
 
         $user->fill($validated);

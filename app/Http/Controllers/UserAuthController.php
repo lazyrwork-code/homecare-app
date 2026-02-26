@@ -7,12 +7,13 @@ use App\Models\EmailVerification;
 use App\Models\UserSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -21,17 +22,27 @@ class UserAuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email:rfc,dns', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.required' => 'Email wajib diisi',
+            'email.email' => 'Format email tidak valid',
+            'email.unique' => 'Email sudah terdaftar',
+            'password.required' => 'Password wajib diisi',
+            'password.min' => 'Password minimal 8 karakter',
+            'password.confirmed' => 'Konfirmasi password tidak sama',
+            'name.max' => 'Nama yang kamu masukkan terlalu panjang. Maksimal 255 karakter.',
         ]);
 
         $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $user = DB::transaction(function () use ($request, $validated, $otpCode) {
             $user = User::create([
-                'name' => $request->input('name', 'Pasien'),
+                'name' => $validated['name'] ?? 'Pasien',
                 'email' => $validated['email'],
                 'role' => 'user',
+                'status' => 'active',
                 'password' => $validated['password'],
             ]);
 
@@ -92,14 +103,19 @@ class UserAuthController extends Controller
     {
         $validated = $request->validate([
             'email' => ['required', 'email:rfc,dns'],
-            'otp' => ['required', 'string'],
+            'otp' => ['required', 'digits:6'],
+        ], [
+            'email.required' => 'Email wajib diisi',
+            'email.email' => 'Format email tidak valid',
+            'otp.required' => 'Kode OTP wajib diisi',
+            'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user) {
             return response()->json([
-                'message' => 'User tidak ditemukan',
+                'message' => 'Email yang kamu masukkan tidak terdaftar di sistem. Pastikan email yang digunakan sama dengan saat pendaftaran.',
             ], 404);
         }
 
@@ -111,13 +127,13 @@ class UserAuthController extends Controller
 
         if (! $record) {
             return response()->json([
-                'message' => 'OTP tidak valid',
+                'message' => 'Kode OTP yang kamu masukkan salah atau sudah pernah digunakan sebelumnya. Silakan cek ulang kode di emailmu.',
             ], 422);
         }
 
         if ($record->expires_at->isPast()) {
             return response()->json([
-                'message' => 'OTP sudah kedaluwarsa',
+                'message' => 'Kode OTP sudah tidak berlaku karena melewati batas waktu. Silakan minta kode OTP baru.',
             ], 422);
         }
 
@@ -132,22 +148,31 @@ class UserAuthController extends Controller
         });
 
         return response()->json([
-            'message' => 'Verifikasi OTP berhasil',
+            'message' => 'Email kamu berhasil diverifikasi. Sekarang kamu sudah bisa masuk ke aplikasi.',
         ]);
     }
 
     public function login(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'email' => ['required', 'email:rfc,dns'],
             'password' => ['required', 'string'],
         ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Pastikan email dan password sudah diisi dengan benar sebelum melanjutkan.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $validated = $validator->validated();
 
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user) {
             return response()->json([
-                'message' => 'Kredensial tidak valid',
+                'message' => 'Email yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
             ], 401);
         }
 
@@ -157,14 +182,20 @@ class UserAuthController extends Controller
                 $user->save();
             } else {
                 return response()->json([
-                    'message' => 'Kredensial tidak valid',
+                    'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
                 ], 401);
             }
         }
 
         if (! $user->email_verified_at) {
             return response()->json([
-                'message' => 'Email belum terverifikasi',
+                'message' => 'Akunmu belum diverifikasi. Silakan cek emailmu dan selesaikan proses verifikasi terlebih dahulu.',
+            ], 403);
+        }
+
+        if ($user->status && $user->status !== 'active') {
+            return response()->json([
+                'message' => 'Akunmu belum aktif atau sedang dinonaktifkan. Silakan hubungi tim kami untuk informasi lebih lanjut.',
             ], 403);
         }
 
@@ -253,15 +284,26 @@ class UserAuthController extends Controller
                 $user->role = 'user';
             }
 
+            if (! $user->status) {
+                $user->status = 'active';
+            }
+
             $user->save();
         } else {
             $user = User::create([
                 'name' => $name,
                 'email' => $email,
                 'role' => 'user',
+                'status' => 'active',
                 'password' => Str::random(32),
                 'email_verified_at' => now(),
             ]);
+        }
+
+        if ($user->status && $user->status !== 'active') {
+            return response()->json([
+                'message' => 'Akun user tidak aktif',
+            ], 403);
         }
 
         $token = Str::random(60);

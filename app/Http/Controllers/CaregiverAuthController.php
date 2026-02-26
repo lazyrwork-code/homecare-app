@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class CaregiverAuthController extends Controller
@@ -35,6 +36,16 @@ class CaregiverAuthController extends Controller
             'nik.unique' => 'NIK sudah terdaftar, gunakan NIK lain.',
             'email.unique' => 'Email sudah terdaftar, gunakan email lain.',
             'document.mimes' => 'Dokumen harus berupa file PDF, DOC, DOCX, atau gambar JPG/JPEG/PNG.',
+            'document.required' => 'Dokumen harus diunggah.',
+            'document.max' => 'Dokumen yang kamu unggah tidak valid. Pastikan formatnya pdf, doc, docx, jpg, atau png, dan ukurannya tidak melebihi 10MB.',
+            'photo_profile.required' => 'Foto profil harus diunggah.',
+            'photo_profile.image' => 'Foto profil yang kamu unggah tidak valid. Pastikan berupa gambar dan ukurannya tidak melebihi 5MB.',
+            'photo_profile.max' => 'Foto profil yang kamu unggah tidak valid. Pastikan berupa gambar dan ukurannya tidak melebihi 5MB.',
+            'ktp.required' => 'Foto KTP harus diunggah.',
+            'ktp.image' => 'Foto KTP yang kamu unggah tidak valid. Pastikan berupa gambar dan ukurannya tidak melebihi 10MB.',
+            'ktp.max' => 'Foto KTP yang kamu unggah tidak valid. Pastikan berupa gambar dan ukurannya tidak melebihi 10MB.',
+            'password.min' => 'Password minimal 8 karakter dan harus sama dengan konfirmasi password yang kamu isi.',
+            'password.confirmed' => 'Password minimal 8 karakter dan harus sama dengan konfirmasi password yang kamu isi.',
         ]);
 
         $documentPath = $request->file('document')->store('nurse-documents', 'public');
@@ -46,6 +57,7 @@ class CaregiverAuthController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'role' => 'caregiver',
+                'status' => 'active',
                 'password' => $validated['password'],
                 'birth_place' => $validated['birth_place'],
                 'birth_date' => $validated['birth_date'],
@@ -80,16 +92,31 @@ class CaregiverAuthController extends Controller
 
     public function login(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'email' => ['required', 'email:rfc,dns'],
             'password' => ['required', 'string'],
         ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Pastikan email dan password sudah diisi dengan benar.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user || $user->role !== 'caregiver') {
+        if (! $user) {
             return response()->json([
-                'message' => 'Kredensial tidak valid',
+                'message' => 'Email yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebagai perawat.',
+            ], 401);
+        }
+
+        if ($user->role !== 'caregiver') {
+            return response()->json([
+                'message' => 'Akun ini bukan akun perawat. Pastikan kamu login menggunakan akun yang didaftarkan sebagai perawat.',
             ], 401);
         }
 
@@ -99,7 +126,7 @@ class CaregiverAuthController extends Controller
                 $user->save();
             } else {
                 return response()->json([
-                    'message' => 'Kredensial tidak valid',
+                    'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
                 ], 401);
             }
         }
@@ -113,13 +140,13 @@ class CaregiverAuthController extends Controller
 
         if (! $profile) {
             return response()->json([
-                'message' => 'Profil perawat tidak ditemukan',
+                'message' => 'Data profil perawat tidak ditemukan. Silahkan hubungi tim support untuk bantuan lebih lanjut.',
             ], 404);
         }
 
         if ($profile->status !== 'active') {
             return response()->json([
-                'message' => 'Akun perawat tidak aktif',
+                'message' => 'Akunmu belum aktif atau sedang dinonaktifkan. Silakan hubungi tim kami untuk informasi lebih lanjut.',
             ], 403);
         }
 

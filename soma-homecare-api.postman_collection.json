@@ -1,16 +1,16 @@
 {
   "info": {
-    "name": "SOMA Homecare API",
+    "name": "SOMA Homecare API - Complete Collection",
     "_postman_id": "c1f3f7c4-0000-0000-0000-000000000001",
-    "description": "Collection untuk testing API pasien dan perawat SOMA Homecare",
+    "description": "Complete API collection untuk testing User (Pasien) dan Caregiver (Perawat) SOMA Homecare dengan Address Management yang polymorphic",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Environment",
+      "name": "Environment Setup",
       "item": [
         {
-          "name": "Health Check (dummy)",
+          "name": "Health Check",
           "request": {
             "method": "GET",
             "header": [],
@@ -24,10 +24,10 @@
       ]
     },
     {
-      "name": "Patient - Auth & Profile",
+      "name": "User - Authentication",
       "item": [
         {
-          "name": "Patient Register (OTP)",
+          "name": "User Register",
           "request": {
             "method": "POST",
             "header": [
@@ -38,14 +38,14 @@
               "raw": "{\n  \"name\": \"Pasien Test\",\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/register",
+              "raw": "{{base_url}}/api/user/register",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "register"]
+              "path": ["api", "user", "register"]
             }
           }
         },
         {
-          "name": "Patient Verify OTP",
+          "name": "User Verify OTP",
           "request": {
             "method": "POST",
             "header": [
@@ -56,14 +56,14 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"otp\": \"123456\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/verify-otp",
+              "raw": "{{base_url}}/api/user/verify-otp",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "verify-otp"]
+              "path": ["api", "user", "verify-otp"]
             }
           }
         },
         {
-          "name": "Patient Login (email + password)",
+          "name": "User Login",
           "request": {
             "method": "POST",
             "header": [
@@ -74,14 +74,14 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/login",
+              "raw": "{{base_url}}/api/user/login",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "login"]
+              "path": ["api", "user", "login"]
             }
           }
         },
         {
-          "name": "Patient Login with Google",
+          "name": "User Login with Google",
           "request": {
             "method": "POST",
             "header": [
@@ -92,26 +92,26 @@
               "raw": "{\n  \"id_token\": \"GOOGLE_ID_TOKEN\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/login/google",
+              "raw": "{{base_url}}/api/user/login/google",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "login", "google"]
+              "path": ["api", "user", "login", "google"]
             }
           }
         },
         {
-          "name": "Patient Terms",
+          "name": "User Get Terms",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/patient/terms",
+              "raw": "{{base_url}}/api/user/terms",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "terms"]
+              "path": ["api", "user", "terms"]
             }
           }
         },
         {
-          "name": "Patient Forgot Password",
+          "name": "User Forgot Password",
           "request": {
             "method": "POST",
             "header": [
@@ -122,14 +122,14 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/forgot-password",
+              "raw": "{{base_url}}/api/user/forgot-password",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "forgot-password"]
+              "path": ["api", "user", "forgot-password"]
             }
           }
         },
         {
-          "name": "Patient Reset Password",
+          "name": "User Reset Password",
           "request": {
             "method": "POST",
             "header": [
@@ -140,51 +140,80 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"token\": \"RESET_TOKEN\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/reset-password",
+              "raw": "{{base_url}}/api/user/reset-password",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "reset-password"]
+              "path": ["api", "user", "reset-password"]
             }
           }
         },
         {
-          "name": "Patient Get Profile",
+          "name": "User Google Redirect",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/auth/google/redirect",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "auth", "google", "redirect"]
+            }
+          }
+        },
+        {
+          "name": "User Google Callback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/auth/google/callback",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "auth", "google", "callback"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User - Profile Management",
+      "item": [
+        {
+          "name": "Get User Profile",
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/patient/profile",
+              "raw": "{{base_url}}/api/user/profile",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "profile"]
+              "path": ["api", "user", "profile"]
             }
           }
         },
         {
-          "name": "Patient Update Profile",
+          "name": "Update User Profile",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" },
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"08123456789\",\n  \"birth_place\": \"Jakarta\",\n  \"birth_date\": \"2000-01-01\",\n  \"gender\": \"male\"\n}"
+              "raw": "{\n  \"name\": \"Pasien Test Updated\",\n  \"phone\": \"08123456789\",\n  \"birth_place\": \"Jakarta\",\n  \"birth_date\": \"2000-01-01\",\n  \"gender\": \"male\",\n  \"status\": \"active\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/profile",
+              "raw": "{{base_url}}/api/user/profile",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "profile"]
+              "path": ["api", "user", "profile"]
             }
           }
         },
         {
-          "name": "Patient Update Photo",
+          "name": "Update User Profile Photo",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
             ],
             "body": {
               "mode": "formdata",
@@ -197,91 +226,151 @@
               ]
             },
             "url": {
-              "raw": "{{base_url}}/api/patient/profile/photo",
+              "raw": "{{base_url}}/api/user/profile/photo",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "profile", "photo"]
+              "path": ["api", "user", "profile", "photo"]
             }
           }
         },
         {
-          "name": "Patient Logout",
+          "name": "User Logout",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/patient/logout",
+              "raw": "{{base_url}}/api/user/logout",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "logout"]
+              "path": ["api", "user", "logout"]
             }
           }
         },
         {
-          "name": "Patient Delete Account",
+          "name": "Delete User Account",
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patient_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/patient/account",
+              "raw": "{{base_url}}/api/user/account",
               "host": ["{{base_url}}"],
-              "path": ["api", "patient", "account"]
+              "path": ["api", "user", "account"]
             }
           }
         }
       ]
     },
     {
-      "name": "Nurse - Auth & Profile",
+      "name": "Universal - Address Management (Polymorphic)",
+      "description": "Address endpoints universal yang dapat diakses oleh User dan Caregiver dengan token masing-masing. Endpoint: /api/addresses",
       "item": [
         {
-          "name": "Nurse Register",
+          "name": "List All Addresses (User/Caregiver)",
           "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                { "key": "name", "value": "Perawat Test", "type": "text" },
-                { "key": "nik", "value": "1234567890123456", "type": "text" },
-                { "key": "birth_place", "value": "Bandung", "type": "text" },
-                { "key": "birth_date", "value": "1990-05-10", "type": "text" },
-                { "key": "gender", "value": "female", "type": "text" },
-                {
-                  "key": "document",
-                  "type": "file",
-                  "src": "/path/to/document.pdf"
-                },
-                {
-                  "key": "photo_profile",
-                  "type": "file",
-                  "src": "/path/to/photo.jpg"
-                },
-                {
-                  "key": "ktp",
-                  "type": "file",
-                  "src": "/path/to/ktp.jpg"
-                },
-                { "key": "description", "value": "Perawat homecare", "type": "text" },
-                { "key": "home_address", "value": "Alamat rumah", "type": "text" },
-                { "key": "work_address", "value": "Alamat kerja", "type": "text" },
-                { "key": "profession", "value": "bidan", "type": "text" },
-                { "key": "email", "value": "perawat.test@example.com", "type": "text" },
-                { "key": "password", "value": "password123", "type": "text" },
-                { "key": "password_confirmation", "value": "password123", "type": "text" }
-              ]
-            },
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
             "url": {
-              "raw": "{{base_url}}/api/nurse/register",
+              "raw": "{{base_url}}/api/addresses",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "register"]
+              "path": ["api", "addresses"]
             }
           }
         },
         {
-          "name": "Nurse Login (email + password)",
+          "name": "Get Address Detail (User/Caregiver)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/addresses/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "addresses", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Address (User/Caregiver)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Rumah Utama\",\n  \"street_address\": \"Jalan Merdeka No. 123\",\n  \"district\": \"Kelurahan Menteng\",\n  \"sub_district\": \"Kecamatan Menteng\",\n  \"city\": \"Jakarta Pusat\",\n  \"province\": \"DKI Jakarta\",\n  \"postal_code\": \"12150\",\n  \"country\": \"Indonesia\",\n  \"notes\": \"Rumah dengan pagar putih\",\n  \"is_primary\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/addresses",
+              "host": ["{{base_url}}"],
+              "path": ["api", "addresses"]
+            }
+          }
+        },
+        {
+          "name": "Update Address (User/Caregiver)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Rumah Utama - Updated\",\n  \"street_address\": \"Jalan Merdeka No. 456\",\n  \"district\": \"Kelurahan Menteng\",\n  \"sub_district\": \"Kecamatan Menteng\",\n  \"city\": \"Jakarta Pusat\",\n  \"province\": \"DKI Jakarta\",\n  \"postal_code\": \"12150\",\n  \"notes\": \"Alamat sudah diperbarui\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/addresses/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "addresses", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Address (User/Caregiver)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/addresses/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "addresses", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Caregiver - Authentication",
+      "item": [
+        {
+          "name": "Caregiver Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Perawat Test\",\n  \"email\": \"perawat.test@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/caregiver/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "caregiver", "register"]
+            }
+          }
+        },
+        {
+          "name": "Caregiver Login",
           "request": {
             "method": "POST",
             "header": [
@@ -292,14 +381,14 @@
               "raw": "{\n  \"email\": \"perawat.test@example.com\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/login",
+              "raw": "{{base_url}}/api/caregiver/login",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "login"]
+              "path": ["api", "caregiver", "login"]
             }
           }
         },
         {
-          "name": "Nurse Login with Google",
+          "name": "Caregiver Login with Google",
           "request": {
             "method": "POST",
             "header": [
@@ -310,14 +399,14 @@
               "raw": "{\n  \"id_token\": \"GOOGLE_ID_TOKEN\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/login/google",
+              "raw": "{{base_url}}/api/caregiver/login/google",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "login", "google"]
+              "path": ["api", "caregiver", "login", "google"]
             }
           }
         },
         {
-          "name": "Nurse Forgot Password",
+          "name": "Caregiver Forgot Password",
           "request": {
             "method": "POST",
             "header": [
@@ -328,14 +417,14 @@
               "raw": "{\n  \"email\": \"perawat.test@example.com\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/forgot-password",
+              "raw": "{{base_url}}/api/caregiver/forgot-password",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "forgot-password"]
+              "path": ["api", "caregiver", "forgot-password"]
             }
           }
         },
         {
-          "name": "Nurse Reset Password",
+          "name": "Caregiver Reset Password",
           "request": {
             "method": "POST",
             "header": [
@@ -346,94 +435,185 @@
               "raw": "{\n  \"email\": \"perawat.test@example.com\",\n  \"token\": \"RESET_TOKEN\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/reset-password",
+              "raw": "{{base_url}}/api/caregiver/reset-password",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "reset-password"]
+              "path": ["api", "caregiver", "reset-password"]
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Caregiver - Profile Management",
+      "item": [
         {
-          "name": "Nurse Get Profile",
+          "name": "Get Caregiver Profile",
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{caregiver_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/nurse/profile",
+              "raw": "{{base_url}}/api/caregiver/profile",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "profile"]
+              "path": ["api", "caregiver", "profile"]
             }
           }
         },
         {
-          "name": "Nurse Update Profile",
+          "name": "Update Caregiver Profile",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{caregiver_token}}", "type": "text" },
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Perawat senior homecare\",\n  \"home_address\": \"Alamat rumah baru\",\n  \"status\": \"active\"\n}"
+              "raw": "{\n  \"name\": \"Perawat Test Updated\",\n  \"phone\": \"08123456789\",\n  \"status\": \"active\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/profile",
+              "raw": "{{base_url}}/api/caregiver/profile",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "profile"]
+              "path": ["api", "caregiver", "profile"]
             }
           }
         },
         {
-          "name": "Nurse Update Photo",
+          "name": "Update Caregiver Profile Photo",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{caregiver_token}}", "type": "text" }
             ],
             "body": {
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "photo_profile",
+                  "key": "photo",
                   "type": "file",
                   "src": "/path/to/photo.jpg"
                 }
               ]
             },
             "url": {
-              "raw": "{{base_url}}/api/nurse/profile/photo",
+              "raw": "{{base_url}}/api/caregiver/profile/photo",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "profile", "photo"]
+              "path": ["api", "caregiver", "profile", "photo"]
             }
           }
         },
         {
-          "name": "Nurse Logout",
+          "name": "Caregiver Logout",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{caregiver_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/nurse/logout",
+              "raw": "{{base_url}}/api/caregiver/logout",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "logout"]
+              "path": ["api", "caregiver", "logout"]
             }
           }
         },
         {
-          "name": "Nurse Delete Account",
+          "name": "Delete Caregiver Account",
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{nurse_token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{caregiver_token}}", "type": "text" }
             ],
             "url": {
-              "raw": "{{base_url}}/api/nurse/account",
+              "raw": "{{base_url}}/api/caregiver/account",
               "host": ["{{base_url}}"],
-              "path": ["api", "nurse", "account"]
+              "path": ["api", "caregiver", "account"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User - Patient Data Management",
+      "description": "Endpoint CRUD untuk mengelola data pasien (nama, umur, jenis kelamin, agama, hubungan, keluhan)",
+      "item": [
+        {
+          "name": "List All Patient Data",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/patient-data",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "patient-data"]
+            }
+          }
+        },
+        {
+          "name": "Get Patient Data Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/patient-data/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "patient-data", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Patient Data",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Ayah Pasien\",\n  \"tanggal_lahir\": \"1960-05-15\",\n  \"jenis_kelamin\": \"laki-laki\",\n  \"hubungan_pasien\": \"orang tua\",\n  \"catatan_umum\": \"Pasien memiliki riwayat hipertensi dan diabetes\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/user/patient-data",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "patient-data"]
+            }
+          }
+        },
+        {
+          "name": "Update Patient Data",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Ayah Pasien - Updated\",\n  \"catatan_umum\": \"Pasien memiliki riwayat hipertensi, diabetes, dan asma bronkitis\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/user/patient-data/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "patient-data", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Patient Data",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/patient-data/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "patient-data", "1"]
             }
           }
         }
@@ -443,15 +623,17 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8000"
+      "value": "http://127.0.0.1:9001"
     },
     {
-      "key": "patient_token",
-      "value": ""
+      "key": "user_token",
+      "value": "",
+      "type": "string"
     },
     {
-      "key": "nurse_token",
-      "value": ""
+      "key": "caregiver_token",
+      "value": "",
+      "type": "string"
     }
   ]
 }
