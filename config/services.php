@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'satusehat' => [
+        'client_id'     => env('SATUSEHAT_CLIENT_ID'),
+        'client_secret' => env('SATUSEHAT_CLIENT_SECRET'),
+        'base_url'      => env('SATUSEHAT_BASE_URL'),
+        'auth_url'      => env('SATUSEHAT_AUTH_URL'),
+    ],
+
 ];
