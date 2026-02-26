@@ -22,5 +22,18 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        User::updateOrCreate(
+            ['username' => 'admin'],
+            [
+                'name'               => 'Admin',
+                'username'           => 'admin',
+                'email'              => 'admin@admin.com',
+                'password'           => 'admin', // otomatis di-hash karena cast 'hashed'
+                'role'               => 'admin',
+                'profile_photo_path' => null,
+                'email_verified_at'  => now(),
+            ]
+        );
     }
 }

@@ -45,7 +45,7 @@ class MenuSeeder extends Seeder
         MenuItem::create([
             'menu_group_id' => $master->id,
             'name'          => 'Users',
-            'path'          => '/basic-tables',
+            'path'          => '/user',
             'icon'          => 'TableIcon',
             'order'         => 1,
         ]);
@@ -53,17 +53,33 @@ class MenuSeeder extends Seeder
         MenuItem::create([
             'menu_group_id' => $master->id,
             'name'          => 'Caregivers',
-            'path'          => '/basic-tables',
+            'path'          => '/caregiver',
             'icon'          => 'TableIcon',
             'order'         => 2,
         ]);
 
         MenuItem::create([
             'menu_group_id' => $master->id,
+            'name'          => 'Patients',
+            'path'          => '/patient',
+            'icon'          => 'TableIcon',
+            'order'         => 3,
+        ]);
+
+        MenuItem::create([
+            'menu_group_id' => $master->id,
+            'name'          => 'Addresses',
+            'path'          => '/address',
+            'icon'          => 'TableIcon',
+            'order'         => 4,
+        ]);
+
+        MenuItem::create([
+            'menu_group_id' => $master->id,
             'name'          => 'Calendar',
             'path'          => '/calendar',
-            'icon'          => 'CalenderIcon',
-            'order'         => 3,
+            'icon'          => 'CalendarIcon',
+            'order'         => 5,
         ]);
 
         MenuItem::create([
@@ -71,14 +87,14 @@ class MenuSeeder extends Seeder
             'name'          => 'User Profile',
             'path'          => '/profile',
             'icon'          => 'UserCircleIcon',
-            'order'         => 4,
+            'order'         => 6,
         ]);
 
         $forms = MenuItem::create([
             'menu_group_id' => $master->id,
             'name'          => 'Forms',
             'icon'          => 'ListIcon',
-            'order'         => 5,
+            'order'         => 7,
         ]);
 
         MenuItem::create([
