@@ -2,13 +2,10 @@
 set -e
 
 # If DB envs not set, skip waiting
-: "${DB_HOST:=}"
-: "${DB_PORT:=3306}"
-
-if [ -n "$DB_HOST" ]; then
-  echo "Waiting for DB ${DB_HOST}:${DB_PORT}..."
+if [ -n "127.0.0.1" ]; then
+  echo "Waiting for DB 127.0.0.1:3306..."
   retry=0
-  until nc -z "$DB_HOST" "$DB_PORT" || [ $retry -eq 30 ]; do
+  until nc -z "127.0.0.1" "3306" || [ $retry -eq 30 ]; do
     echo "Waiting for database..."
     retry=$((retry+1))
     sleep 1

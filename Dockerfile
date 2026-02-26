@@ -1,79 +1,118 @@
-# ==========================================
-# Stage 1: Install Dependencies & Build
-# ==========================================
-FROM php:8.2-fpm AS build
+# -------------------------------
+# Stage: builder (composer + node)
+# -------------------------------
+FROM php:8.3-fpm AS builder
 
-RUN apt-get update && apt-get install -y \
-    libpng-dev \
-    libjpeg-dev \
-    libfreetype6-dev \
-    libzip-dev \
-    unzip \
-    curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) gd pdo_mysql zip pcntl
-
-COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
-
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
-    && apt-get install -y nodejs
-
-WORKDIR /app
-
-# Composer dependencies
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
-
-# Copy all files
-COPY . .
-
-# Create a temporary environment file so Laravel can boot during the build process
-RUN cp .env.example .env \
-    && sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/g' .env \
-    && touch database/database.sqlite \
-    && composer dump-autoload --optimize \
-    && php artisan key:generate
-# ==========================================
-# Stage 2: PHP-FPM Backend (php target)
-# ==========================================
-FROM php:8.2-fpm AS php
-
-RUN apt-get update && apt-get install -y \
-    libpng-dev \
-    libjpeg-dev \
-    libfreetype6-dev \
-    libzip-dev \
-    unzip \
-    netcat-traditional \
-    libfcgi-bin \
-    && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) gd pdo_mysql zip pcntl
-
+ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /var/www/html
 
-# Copy project files from context
+# system deps needed for composer/php extensions + build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl unzip ca-certificates \
+    build-essential pkg-config autoconf libtool \
+    libpng-dev libjpeg62-turbo-dev libfreetype-dev libwebp-dev libxpm-dev \
+    libzip-dev libxml2-dev libpq-dev libonig-dev \
+  && rm -rf /var/lib/apt/lists/*
+
+# install composer (from official image)
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Install Node (20.x) for frontend build
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+  && apt-get update && apt-get install -y nodejs \
+  && rm -rf /var/lib/apt/lists/*
+
+# Copy dependency manifests (cache these layers)
+COPY composer.json composer.lock package.json package-lock.json* ./
+
+# Disable DB usage during composer installs (avoid artisan running)
+ENV APP_ENV=production \
+    DB_CONNECTION=null \
+    CACHE_DRIVER=array \
+    SESSION_DRIVER=array \
+    QUEUE_CONNECTION=sync \
+    COMPOSER_ALLOW_SUPERUSER=1
+
+# Prevent composer from running post-install scripts that call artisan
+RUN composer install --no-dev --prefer-dist --no-scripts --no-interaction --optimize-autoloader --ignore-platform-reqs
+
+# Install node deps
+RUN npm install --legacy-peer-deps
+
+# Copy app sources now (fresh files)
 COPY . .
-# Copy built artifacts from build stage
-COPY --from=build /app/vendor ./vendor
 
-RUN chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+# Fix git safe dir (if repo mounted during CI)
+RUN git config --global --add safe.directory /var/www/html || true
 
+# If you use wayfinder, disable it at build-time to avoid php artisan calls
+# Set VITE_WAYFINDER_DISABLE=true here or via build args when running docker build
+ARG VITE_WAYFINDER_DISABLE=true
+ENV VITE_WAYFINDER_DISABLE=${VITE_WAYFINDER_DISABLE}
+
+# Fake an in-memory DB so Wayfinder won't crash
+ENV DB_CONNECTION=sqlite \
+    DB_DATABASE=:memory:
+
+# Build frontend
+RUN npm run build
+
+# Generate optimized autoload (no scripts)
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --ignore-platform-reqs
+
+# Note: do NOT run php artisan commands that require DB here. Entrypoint will handle runtime tasks.
+
+# -------------------------------
+# Stage: php runtime (php-fpm)
+# -------------------------------
+FROM php:8.3-fpm AS php
+
+ENV DEBIAN_FRONTEND=noninteractive
+WORKDIR /var/www/html
+
+# Install runtime packages & extensions
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    locales \
+    libpng-dev libjpeg62-turbo-dev libfreetype-dev libwebp-dev libxpm-dev \
+    libzip-dev libxml2-dev libpq-dev libonig-dev \
+  && sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && \
+    echo "id_ID.UTF-8 UTF-8" >> /etc/locale.gen && \
+    locale-gen \
+  && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+  && docker-php-ext-install pdo pdo_mysql mbstring zip gd \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV LANG=id_ID.UTF-8 \
+    LANGUAGE=id_ID:id \
+    LC_ALL=id_ID.UTF-8
+
+# copy built app from builder
+COPY --from=builder /var/www/html /var/www/html
+
+# copy entrypoint
 COPY docker/docker-entrypoint-php.sh /usr/local/bin/docker-entrypoint-php.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint-php.sh
 
+# use non-root user for runtime files permissions if you want (optional)
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
+
+EXPOSE 9000
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint-php.sh"]
+CMD ["php-fpm"]
 
-# ==========================================
-# Stage 3: Web Server (nginx target)
-# ==========================================
-FROM nginx:alpine AS nginx
+# -------------------------------
+# Stage: nginx (final webserver)
+# -------------------------------
+FROM nginx:1.25-alpine AS nginx
 
-WORKDIR /var/www/html
-
-COPY . .
+# copy nginx conf from repo
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
+# copy app (public assets + PHP files) from php stage
+COPY --from=php /var/www/html /var/www/html
+
+# create storage symlink
+RUN ln -s /var/www/html/storage/app/public /var/www/html/public/storage
+
 EXPOSE 8282
+CMD ["nginx", "-g", "daemon off;"]
