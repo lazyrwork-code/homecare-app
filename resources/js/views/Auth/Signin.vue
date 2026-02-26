@@ -224,6 +224,7 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
+import { startAutoLogout } from '@/utils/autoLogout'
 
 const router = useRouter();
 const email = ref('')
@@ -237,23 +238,27 @@ const togglePasswordVisibility = () => {
   showPassword.value = !showPassword.value
 }
 
+const username = ref('')
+
 const handleLogin = async () => {
-    isLoading.value = true;
-    errorMessage.value = '';
+  isLoading.value = true;
+  errorMessage.value = '';
 
-    try {
-        const response = await axios.post('/api/login', {
-            username: username.value,
-            password: password.value,
-        });
+  try {
+    const response = await axios.post('/api/login', {
+      username: username.value,
+      password: password.value,
+    });
 
-        if (response.data.success) {
-            router.push('/dashboard');
-        }
-    } catch (error) {
-        errorMessage.value = error.response?.data?.message || 'Login gagal';
-    } finally {
-        isLoading.value = false;
+    if (response.data.success) {
+      localStorage.setItem('admin_user', JSON.stringify(response.data.user));
+      startAutoLogout() // ✅ mulai timer setelah login
+      router.push('/dashboard');
     }
+  } catch (error: any) {
+    errorMessage.value = error.response?.data?.message || 'Login gagal';
+  } finally {
+    isLoading.value = false;
+  }
 };
 </script>
