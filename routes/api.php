@@ -7,6 +7,7 @@ use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\PatientDataController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PingController;
 
 Route::prefix('user')->group(function () {
     // Rate limited auth endpoints
@@ -20,6 +21,7 @@ Route::prefix('user')->group(function () {
 
     Route::get('auth/google/redirect', [UserAuthController::class, 'redirectToGoogle']);
     Route::get('auth/google/callback', [UserAuthController::class, 'handleGoogleCallback']);
+    Route::get('/ping', [PingController::class, 'index']);
 
     Route::middleware('auth.user', 'sanitize')->group(function () {
         Route::post('logout', [UserAuthController::class, 'logout']);
