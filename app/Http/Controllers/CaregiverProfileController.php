@@ -12,6 +12,15 @@ use Illuminate\Support\Facades\Hash;
 
 class CaregiverProfileController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/api/caregiver/profile",
+     *     tags={"Caregiver - Profile"},
+     *     summary="Profil perawat yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function show(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -30,6 +39,15 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/admin/caregivers",
+     *     tags={"Admin - Caregivers"},
+     *     summary="Daftar caregiver",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function index(): JsonResponse
     {
         $profiles = CaregiverProfile::with('user')->get()->map(function (CaregiverProfile $profile) {
@@ -53,6 +71,29 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/caregiver/profile",
+     *     tags={"Caregiver - Profile"},
+     *     summary="Update profil perawat yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="nik", type="string"),
+     *             @OA\Property(property="birth_place", type="string"),
+     *             @OA\Property(property="birth_date", type="string", format="date"),
+     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
+     *             @OA\Property(property="description", type="string"),
+     *             @OA\Property(property="home_address", type="string"),
+     *             @OA\Property(property="work_address", type="string"),
+     *             @OA\Property(property="profession", type="string"),
+     *             @OA\Property(property="status", type="string", enum={"active","inactive"})
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function update(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -109,6 +150,25 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/profile/photo",
+     *     tags={"Caregiver - Profile"},
+     *     summary="Update foto profil perawat yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"photo_profile"},
+     *                 @OA\Property(property="photo_profile", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function updatePhoto(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -212,6 +272,17 @@ class CaregiverProfileController extends Controller
         ];
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/admin/caregivers/{id}",
+     *     tags={"Admin - Caregivers"},
+     *     summary="Detail caregiver (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not found")
+     * )
+     */
     public function showById($id): JsonResponse
     {
         $profile = CaregiverProfile::with('user')->findOrFail($id);
@@ -224,6 +295,15 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/caregiver/account",
+     *     tags={"Caregiver - Profile"},
+     *     summary="Hapus akun perawat yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function destroy(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -246,6 +326,16 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/admin/caregivers/{id}",
+     *     tags={"Admin - Caregivers"},
+     *     summary="Hapus caregiver (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function destroyById(int $id): JsonResponse
     {
         $profile = CaregiverProfile::with('user')->findOrFail($id);
@@ -272,6 +362,30 @@ class CaregiverProfileController extends Controller
         }
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/admin/caregivers/{id}",
+     *     tags={"Admin - Caregivers"},
+     *     summary="Update caregiver (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="nik", type="string"),
+     *             @OA\Property(property="birth_place", type="string"),
+     *             @OA\Property(property="birth_date", type="string", format="date"),
+     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
+     *             @OA\Property(property="description", type="string"),
+     *             @OA\Property(property="home_address", type="string"),
+     *             @OA\Property(property="work_address", type="string"),
+     *             @OA\Property(property="profession", type="string"),
+     *             @OA\Property(property="status", type="string", enum={"active","inactive"})
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function updateById(Request $request, int $id): JsonResponse
     {
         $profile = CaregiverProfile::findOrFail($id);

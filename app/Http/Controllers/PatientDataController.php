@@ -11,7 +11,14 @@ use Illuminate\Support\Facades\DB;
 class PatientDataController extends Controller
 {
     /**
-     * Get all patient data for the authenticated user.
+     * Duty: index patient data for user
+     * @OA\Get(
+     *     path="/api/user/patient-data",
+     *     tags={"User - Patient Data"},
+     *     summary="Daftar data pasien milik user login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function index(Request $request): JsonResponse
     {
@@ -38,7 +45,15 @@ class PatientDataController extends Controller
     }
 
     /**
-     * Get a specific patient data by ID.
+     * @OA\Get(
+     *     path="/api/user/patient-data/{patientData}",
+     *     tags={"User - Patient Data"},
+     *     summary="Detail data pasien milik user login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="patientData", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
      */
     public function show(Request $request, PatientData $patientData): JsonResponse
     {
@@ -65,7 +80,24 @@ class PatientDataController extends Controller
     }
 
     /**
-     * Create new patient data for the authenticated user.
+     * @OA\Post(
+     *     path="/api/user/patient-data",
+     *     tags={"User - Patient Data"},
+     *     summary="Tambah data pasien",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"nama","tanggal_lahir","jenis_kelamin","hubungan_pasien"},
+     *             @OA\Property(property="nama", type="string"),
+     *             @OA\Property(property="tanggal_lahir", type="string", format="date"),
+     *             @OA\Property(property="jenis_kelamin", type="string", enum={"laki-laki","perempuan"}),
+     *             @OA\Property(property="hubungan_pasien", type="string"),
+     *             @OA\Property(property="catatan_umum", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created")
+     * )
      */
     public function store(Request $request): JsonResponse
     {
@@ -110,7 +142,23 @@ class PatientDataController extends Controller
     }
 
     /**
-     * Update patient data.
+     * @OA\Put(
+     *     path="/api/user/patient-data/{patientData}",
+     *     tags={"User - Patient Data"},
+     *     summary="Perbarui data pasien",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="patientData", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="nama", type="string"),
+     *             @OA\Property(property="tanggal_lahir", type="string", format="date"),
+     *             @OA\Property(property="jenis_kelamin", type="string", enum={"laki-laki","perempuan"}),
+     *             @OA\Property(property="hubungan_pasien", type="string"),
+     *             @OA\Property(property="catatan_umum", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function update(Request $request, PatientData $patientData): JsonResponse
     {
@@ -155,7 +203,14 @@ class PatientDataController extends Controller
     }
 
     /**
-     * Delete patient data.
+     * @OA\Delete(
+     *     path="/api/user/patient-data/{patientData}",
+     *     tags={"User - Patient Data"},
+     *     summary="Hapus data pasien",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="patientData", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function destroy(Request $request, PatientData $patientData): JsonResponse
     {

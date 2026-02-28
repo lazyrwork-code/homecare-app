@@ -7,6 +7,23 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+    /**
+     * @OA\Post(
+     *     path="/api/login",
+     *     tags={"Auth (Admin)"},
+     *     summary="Login admin dengan username & password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"username","password"},
+     *             @OA\Property(property="username", type="string"),
+     *             @OA\Property(property="password", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Login berhasil"),
+     *     @OA\Response(response=401, description="Username atau password salah")
+     * )
+     */
     public function login(Request $request)
     {
         $request->validate([
@@ -34,6 +51,15 @@ class AuthController extends Controller
         ], 401);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/logout",
+     *     tags={"Auth (Admin)"},
+     *     summary="Logout admin",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="Logout berhasil")
+     * )
+     */
     public function logout(Request $request)
     {
         Auth::logout();
@@ -46,6 +72,15 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/me",
+     *     tags={"Auth (Admin)"},
+     *     summary="Profil admin saat ini",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function me()
     {
         return response()->json(Auth::user());

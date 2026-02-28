@@ -10,6 +10,15 @@ class SatuSehatController extends Controller
 {
     public function __construct(protected SatuSehatService $service) {}
 
+    /**
+     * @OA\Get(
+     *     path="/api/satusehat/provinsi",
+     *     tags={"SatuSehat"},
+     *     summary="Daftar provinsi (SatuSehat)",
+     *     @OA\Parameter(name="codes", in="query", description="Daftar kode provinsi, dipisah koma", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function provinsi(Request $request): JsonResponse
     {
         try {
@@ -40,6 +49,15 @@ class SatuSehatController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/satusehat/kabupaten/{kodeProvinsi}",
+     *     tags={"SatuSehat"},
+     *     summary="Daftar kabupaten/kota berdasarkan kode provinsi",
+     *     @OA\Parameter(name="kodeProvinsi", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function kabupaten(Request $request, string $kodeProvinsi): JsonResponse
     {
         try {
@@ -65,6 +83,15 @@ class SatuSehatController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/satusehat/kecamatan/{kodeKabupaten}",
+     *     tags={"SatuSehat"},
+     *     summary="Daftar kecamatan berdasarkan kode kabupaten/kota",
+     *     @OA\Parameter(name="kodeKabupaten", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function kecamatan(Request $request, string $kodeKabupaten): JsonResponse
     {
         try {
@@ -90,6 +117,15 @@ class SatuSehatController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/satusehat/kelurahan/{kodeKecamatan}",
+     *     tags={"SatuSehat"},
+     *     summary="Daftar kelurahan berdasarkan kode kecamatan",
+     *     @OA\Parameter(name="kodeKecamatan", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function kelurahan(Request $request, string $kodeKecamatan): JsonResponse
     {
         try {
@@ -115,6 +151,28 @@ class SatuSehatController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/satusehat/fasyankes",
+     *     tags={"SatuSehat"},
+     *     summary="Cari fasilitas layanan kesehatan",
+     *     @OA\Parameter(name="keyword", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="jenis_sarana", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kode_provinsi", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kode_kabkota", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kode_kecamatan", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kode_satusehat", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kode_sarana", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status_aktif", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status_sarana", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sumber_identifier", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="lower_bound_updated_at", in="query", required=false, @OA\Schema(type="string", format="date-time")),
+     *     @OA\Parameter(name="upper_bound_updated_at", in="query", required=false, @OA\Schema(type="string", format="date-time")),
+     *     @OA\Parameter(name="limit", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="page", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function fasyankes(Request $request): JsonResponse
     {
         try {

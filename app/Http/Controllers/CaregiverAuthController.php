@@ -15,6 +15,38 @@ use Illuminate\Support\Str;
 
 class CaregiverAuthController extends Controller
 {
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/register",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Registrasi perawat",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"name","nik","birth_place","birth_date","gender","document","photo_profile","ktp","email","password","password_confirmation","home_address","work_address","profession"},
+     *                 @OA\Property(property="name", type="string"),
+     *                 @OA\Property(property="nik", type="string"),
+     *                 @OA\Property(property="birth_place", type="string"),
+     *                 @OA\Property(property="birth_date", type="string", format="date"),
+     *                 @OA\Property(property="gender", type="string", enum={"male","female"}),
+     *                 @OA\Property(property="document", type="string", format="binary"),
+     *                 @OA\Property(property="photo_profile", type="string", format="binary"),
+     *                 @OA\Property(property="ktp", type="string", format="binary"),
+     *                 @OA\Property(property="description", type="string"),
+     *                 @OA\Property(property="home_address", type="string"),
+     *                 @OA\Property(property="work_address", type="string"),
+     *                 @OA\Property(property="profession", type="string"),
+     *                 @OA\Property(property="email", type="string", format="email"),
+     *                 @OA\Property(property="password", type="string"),
+     *                 @OA\Property(property="password_confirmation", type="string")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created")
+     * )
+     */
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -90,6 +122,23 @@ class CaregiverAuthController extends Controller
         ], 201);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/login",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Login perawat dengan email & password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","password"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="password", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized")
+     * )
+     */
     public function login(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -175,6 +224,23 @@ class CaregiverAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/login/google",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Login perawat menggunakan Google id_token",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"id_token"},
+     *             @OA\Property(property="id_token", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
+     */
     public function loginWithGoogle(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -275,6 +341,16 @@ class CaregiverAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/logout",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Logout perawat",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized")
+     * )
+     */
     public function logout(Request $request): JsonResponse
     {
         $authorization = $request->header('Authorization');
@@ -306,6 +382,22 @@ class CaregiverAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/forgot-password",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Kirim link reset password perawat",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email"},
+     *             @OA\Property(property="email", type="string", format="email")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=422, description="Gagal")
+     * )
+     */
     public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate([
@@ -327,6 +419,25 @@ class CaregiverAuthController extends Controller
         ], 422);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/reset-password",
+     *     tags={"Caregiver - Auth"},
+     *     summary="Reset password perawat",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","token","password","password_confirmation"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="token", type="string"),
+     *             @OA\Property(property="password", type="string"),
+     *             @OA\Property(property="password_confirmation", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
+     * )
+     */
     public function resetPassword(Request $request): JsonResponse
     {
         $request->validate([

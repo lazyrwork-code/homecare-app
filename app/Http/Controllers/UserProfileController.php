@@ -12,6 +12,15 @@ use Illuminate\Support\Facades\Hash;
 
 class UserProfileController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/api/user/profile",
+     *     tags={"User - Profile"},
+     *     summary="Profil user yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function show(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -30,6 +39,17 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/admin/users/{id}",
+     *     tags={"Admin - Users"},
+     *     summary="Detail user (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not found")
+     * )
+     */
     public function showById(int $id): JsonResponse
     {
         $user = User::findOrFail($id);
@@ -39,6 +59,16 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/admin/users/{id}",
+     *     tags={"Admin - Users"},
+     *     summary="Hapus user (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function destroyById(int $id): JsonResponse
     {
         $user = User::findOrFail($id);
@@ -58,6 +88,26 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/admin/users/{id}",
+     *     tags={"Admin - Users"},
+     *     summary="Update user (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="phone", type="string"),
+     *             @OA\Property(property="birth_place", type="string"),
+     *             @OA\Property(property="birth_date", type="string", format="date"),
+     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
+     *             @OA\Property(property="password", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function updateById(Request $request, int $id): JsonResponse
     {
         $user = User::findOrFail($id);
@@ -86,6 +136,26 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/admin/users/{id}/photo",
+     *     tags={"Admin - Users"},
+     *     summary="Update foto profil user (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"photo"},
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function updatePhotoById(Request $request, int $id): JsonResponse
     {
         $user = User::findOrFail($id);
@@ -109,6 +179,30 @@ class UserProfileController extends Controller
         ]);
     }
     
+    /**
+     * @OA\Post(
+     *     path="/api/admin/admins",
+     *     tags={"Admin - Admins"},
+     *     summary="Tambah admin baru",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name","email","username","password","password_confirmation"},
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="username", type="string"),
+     *             @OA\Property(property="password", type="string"),
+     *             @OA\Property(property="password_confirmation", type="string"),
+     *             @OA\Property(property="phone", type="string"),
+     *             @OA\Property(property="birth_place", type="string"),
+     *             @OA\Property(property="birth_date", type="string", format="date"),
+     *             @OA\Property(property="gender", type="string", enum={"male","female"})
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created")
+     * )
+     */
     public function storeAdmin(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -142,6 +236,15 @@ class UserProfileController extends Controller
         ], 201);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/admin/users",
+     *     tags={"Admin - Users"},
+     *     summary="Daftar user (role: user)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function index(): JsonResponse
     {
         $users = User::where('role', 'user')->get()->map(function (User $user) {
@@ -157,6 +260,15 @@ class UserProfileController extends Controller
         return response()->json(['users' => $users]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/admin/admins",
+     *     tags={"Admin - Admins"},
+     *     summary="Daftar admin",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function indexAdmins(): JsonResponse
     {
         $users = User::where('role', 'admin')->get()->map(function (User $user) {
@@ -172,6 +284,25 @@ class UserProfileController extends Controller
         return response()->json(['users' => $users]);
     }
 
+    /**
+     * @OA\Put(
+     *     path="/api/user/profile",
+     *     tags={"User - Profile"},
+     *     summary="Update profil user yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="phone", type="string"),
+     *             @OA\Property(property="birth_place", type="string"),
+     *             @OA\Property(property="birth_date", type="string", format="date"),
+     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
+     *             @OA\Property(property="status", type="string", enum={"active","inactive"})
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function update(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -208,6 +339,25 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/profile/photo",
+     *     tags={"User - Profile"},
+     *     summary="Update foto profil user yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"photo"},
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function updatePhoto(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
@@ -242,6 +392,15 @@ class UserProfileController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/api/user/account",
+     *     tags={"User - Profile"},
+     *     summary="Hapus akun user yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function destroy(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);

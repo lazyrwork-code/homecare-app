@@ -19,6 +19,24 @@ use Throwable;
 
 class UserAuthController extends Controller
 {
+    /**
+     * @OA\Post(
+     *     path="/api/user/register",
+     *     tags={"User - Auth"},
+     *     summary="Registrasi pasien",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","password","password_confirmation"},
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="password", type="string"),
+     *             @OA\Property(property="password_confirmation", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created")
+     * )
+     */
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -85,6 +103,14 @@ class UserAuthController extends Controller
         ], 201);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/user/auth/google/redirect",
+     *     tags={"User - Auth"},
+     *     summary="Redirect ke Google OAuth (stub)",
+     *     @OA\Response(response=501, description="Not Implemented")
+     * )
+     */
     public function redirectToGoogle(): JsonResponse
     {
         return response()->json([
@@ -92,6 +118,14 @@ class UserAuthController extends Controller
         ], 501);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/user/auth/google/callback",
+     *     tags={"User - Auth"},
+     *     summary="Callback Google OAuth (stub)",
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function handleGoogleCallback(): JsonResponse
     {
         return response()->json([
@@ -99,6 +133,24 @@ class UserAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/verify-otp",
+     *     tags={"User - Auth"},
+     *     summary="Verifikasi OTP registrasi",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","otp"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="otp", type="string", example="123456")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Email tidak ditemukan"),
+     *     @OA\Response(response=422, description="OTP invalid")
+     * )
+     */
     public function verifyOtp(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -152,6 +204,23 @@ class UserAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/login",
+     *     tags={"User - Auth"},
+     *     summary="Login pasien dengan email & password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","password"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="password", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized")
+     * )
+     */
     public function login(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -224,6 +293,23 @@ class UserAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/login/google",
+     *     tags={"User - Auth"},
+     *     summary="Login pasien menggunakan Google id_token",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"id_token"},
+     *             @OA\Property(property="id_token", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
+     */
     public function loginWithGoogle(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -331,6 +417,16 @@ class UserAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/logout",
+     *     tags={"User - Auth"},
+     *     summary="Logout pasien",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized")
+     * )
+     */
     public function logout(Request $request): JsonResponse
     {
         $authorization = $request->header('Authorization');
@@ -362,6 +458,14 @@ class UserAuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/user/terms",
+     *     tags={"User - Auth"},
+     *     summary="Ambil syarat dan ketentuan",
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function terms(): JsonResponse
     {
         $data = Cache::rememberForever('patient_terms', function () {
@@ -374,6 +478,22 @@ class UserAuthController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/forgot-password",
+     *     tags={"User - Auth"},
+     *     summary="Kirim link reset password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email"},
+     *             @OA\Property(property="email", type="string", format="email")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=422, description="Gagal")
+     * )
+     */
     public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate([
@@ -395,6 +515,25 @@ class UserAuthController extends Controller
         ], 422);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/user/reset-password",
+     *     tags={"User - Auth"},
+     *     summary="Reset password dengan token",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","token","password","password_confirmation"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="token", type="string"),
+     *             @OA\Property(property="password", type="string"),
+     *             @OA\Property(property="password_confirmation", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
+     * )
+     */
     public function resetPassword(Request $request): JsonResponse
     {
         $request->validate([

@@ -15,7 +15,13 @@ use Illuminate\Support\Facades\DB;
 class AddressController extends Controller
 {
     /**
-     * Get all addresses for the authenticated user/caregiver.
+     * @OA\Get(
+     *     path="/api/addresses",
+     *     tags={"Addresses"},
+     *     summary="Daftar alamat milik user/caregiver yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function index(Request $request): JsonResponse
     {
@@ -44,7 +50,15 @@ class AddressController extends Controller
     }
 
     /**
-     * Get a specific address by ID.
+     * @OA\Get(
+     *     path="/api/addresses/{address}",
+     *     tags={"Addresses"},
+     *     summary="Detail alamat milik user/caregiver yang login",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="address", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
      */
     public function show(Request $request, Address $address): JsonResponse
     {
@@ -72,7 +86,29 @@ class AddressController extends Controller
     }
 
     /**
-     * Create a new address for the authenticated user/caregiver.
+     * @OA\Post(
+     *     path="/api/addresses",
+     *     tags={"Addresses"},
+     *     summary="Tambah alamat baru",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"street_address","district","sub_district","city","province","postal_code"},
+     *             @OA\Property(property="label", type="string"),
+     *             @OA\Property(property="street_address", type="string"),
+     *             @OA\Property(property="district", type="string"),
+     *             @OA\Property(property="sub_district", type="string"),
+     *             @OA\Property(property="city", type="string"),
+     *             @OA\Property(property="province", type="string"),
+     *             @OA\Property(property="postal_code", type="string"),
+     *             @OA\Property(property="country", type="string"),
+     *             @OA\Property(property="notes", type="string"),
+     *             @OA\Property(property="is_primary", type="boolean")
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created")
+     * )
      */
     public function store(Request $request): JsonResponse
     {
@@ -134,7 +170,28 @@ class AddressController extends Controller
     }
 
     /**
-     * Update an existing address.
+     * @OA\Put(
+     *     path="/api/addresses/{address}",
+     *     tags={"Addresses"},
+     *     summary="Perbarui alamat",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="address", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="label", type="string"),
+     *             @OA\Property(property="street_address", type="string"),
+     *             @OA\Property(property="district", type="string"),
+     *             @OA\Property(property="sub_district", type="string"),
+     *             @OA\Property(property="city", type="string"),
+     *             @OA\Property(property="province", type="string"),
+     *             @OA\Property(property="postal_code", type="string"),
+     *             @OA\Property(property="country", type="string"),
+     *             @OA\Property(property="notes", type="string"),
+     *             @OA\Property(property="is_primary", type="boolean")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function update(Request $request, Address $address): JsonResponse
     {
@@ -197,7 +254,14 @@ class AddressController extends Controller
     }
 
     /**
-     * Delete an address.
+     * @OA\Delete(
+     *     path="/api/addresses/{address}",
+     *     tags={"Addresses"},
+     *     summary="Hapus alamat",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="address", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
      */
     public function destroy(Request $request, Address $address): JsonResponse
     {
