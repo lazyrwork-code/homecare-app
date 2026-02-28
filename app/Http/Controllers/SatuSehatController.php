@@ -14,90 +14,102 @@ class SatuSehatController extends Controller
     {
         try {
             $codes = $request->query('codes') ? explode(',', $request->query('codes')) : [];
+            $allData = [];
+            $next = null;
 
-            $data = $this->service->getProvinsi(
-                codes: $codes,
-                currentPage: (int) $request->query('current_page', 1),
-                next: $request->query('next'),
-                prev: $request->query('prev'),
-            );
+            do {
+                $response = $this->service->getProvinsi(
+                    codes: $codes,
+                    currentPage: 1,
+                    next: $next,
+                );
 
-            return response()->json($data);
+                $allData = array_merge($allData, $response['data'] ?? []);
+                $next = $response['meta']['cursors']['next'] ?? null; // 👈 fix ini
+
+            } while (!empty($next));
+
+            return response()->json([
+                'status'  => 200,
+                'error'   => false,
+                'message' => 'success',
+                'data'    => $allData,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
-    public function kabupaten(Request $request): JsonResponse
+    public function kabupaten(Request $request, string $kodeProvinsi): JsonResponse
     {
         try {
-            $provinceCodes = $request->query('province_codes')
-                ? explode(',', $request->query('province_codes'))
-                : [];
+            $allData = [];
+            $next = null;
 
-            $codes = $request->query('codes')
-                ? explode(',', $request->query('codes'))
-                : [];
+            do {
+                $response = $this->service->getKota(
+                    provinceCodes: [$kodeProvinsi], // 👈 dari route param
+                    currentPage: 1,
+                    next: $next,
+                );
+                $allData = array_merge($allData, $response['data'] ?? []);
+                $next = $response['meta']['cursors']['next'] ?? null;
+            } while (!empty($next));
 
-            $data = $this->service->getKota(
-                provinceCodes: $provinceCodes,
-                codes: $codes,
-                currentPage: (int) $request->query('current_page', 1),
-                next: $request->query('next'),
-                prev: $request->query('prev'),
-            );
-
-            return response()->json($data);
+            return response()->json([
+                'status' => 200, 'error' => false,
+                'message' => 'success', 'data' => $allData,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
-    public function kecamatan(Request $request): JsonResponse
+    public function kecamatan(Request $request, string $kodeKabupaten): JsonResponse
     {
         try {
-            $cityCodes = $request->query('city_codes')
-                ? explode(',', $request->query('city_codes'))
-                : [];
+            $allData = [];
+            $next = null;
 
-            $codes = $request->query('codes')
-                ? explode(',', $request->query('codes'))
-                : [];
+            do {
+                $response = $this->service->getKecamatan(
+                    cityCodes: [$kodeKabupaten], // 👈 dari route param
+                    currentPage: 1,
+                    next: $next,
+                );
+                $allData = array_merge($allData, $response['data'] ?? []);
+                $next = $response['meta']['cursors']['next'] ?? null;
+            } while (!empty($next));
 
-            $data = $this->service->getKecamatan(
-                cityCodes: $cityCodes,
-                codes: $codes,
-                currentPage: (int) $request->query('current_page', 1),
-                next: $request->query('next'),
-                prev: $request->query('prev'),
-            );
-
-            return response()->json($data);
+            return response()->json([
+                'status' => 200, 'error' => false,
+                'message' => 'success', 'data' => $allData,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
-    public function kelurahan(Request $request): JsonResponse
+    public function kelurahan(Request $request, string $kodeKecamatan): JsonResponse
     {
         try {
-            $districtCodes = $request->query('district_codes')
-                ? explode(',', $request->query('district_codes'))
-                : [];
+            $allData = [];
+            $next = null;
 
-            $codes = $request->query('codes')
-                ? explode(',', $request->query('codes'))
-                : [];
+            do {
+                $response = $this->service->getKelurahan(
+                    districtCodes: [$kodeKecamatan], // 👈 dari route param
+                    currentPage: 1,
+                    next: $next,
+                );
+                $allData = array_merge($allData, $response['data'] ?? []);
+                $next = $response['meta']['cursors']['next'] ?? null;
+            } while (!empty($next));
 
-            $data = $this->service->getKelurahan(
-                districtCodes: $districtCodes,
-                codes: $codes,
-                currentPage: (int) $request->query('current_page', 1),
-                next: $request->query('next'),
-                prev: $request->query('prev'),
-            );
-
-            return response()->json($data);
+            return response()->json([
+                'status' => 200, 'error' => false,
+                'message' => 'success', 'data' => $allData,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }

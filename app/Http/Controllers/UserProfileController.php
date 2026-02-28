@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Hash;
 
 class UserProfileController extends Controller
 {
@@ -107,9 +108,43 @@ class UserProfileController extends Controller
             'user'    => $this->formatProfile($user),
         ]);
     }
+    
+    public function storeAdmin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name'       => ['required', 'string', 'max:255'],
+            'email'      => ['required', 'email', 'unique:users,email'],
+            'username' => ['required','string','min:3','max:50','alpha_dash','unique:users,username'],
+            'password'   => ['required', 'string', 'min:8', 'confirmed'],
+            'phone'      => ['nullable', 'string', 'max:20'],
+            'birth_place'=> ['nullable', 'string', 'max:255'],
+            'birth_date' => ['nullable', 'date'],
+            'gender'     => ['nullable', 'in:male,female'],
+        ]);
+
+        $user = User::create([
+            'name'              => $validated['name'],
+            'email'             => $validated['email'],
+            'username'          => $validated['username'],
+            'password'          => Hash::make($validated['password']),
+            'role'              => 'admin',
+            'status'            => 'active',
+            'phone'             => $validated['phone'] ?? null,
+            'birth_place'       => $validated['birth_place'] ?? null,
+            'birth_date'        => $validated['birth_date'] ?? null,
+            'gender'            => $validated['gender'] ?? null,
+            'email_verified_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Admin berhasil ditambahkan',
+            'user'    => $this->formatProfile($user),
+        ], 201);
+    }
+
     public function index(): JsonResponse
     {
-        $users = User::query()->get()->map(function (User $user) {
+        $users = User::where('role', 'user')->get()->map(function (User $user) {
             $data = $this->formatProfile($user);
 
             if ($user->profile_photo_path) {
@@ -119,9 +154,22 @@ class UserProfileController extends Controller
             return $data;
         });
 
-        return response()->json([
-            'users' => $users,
-        ]);
+        return response()->json(['users' => $users]);
+    }
+
+    public function indexAdmins(): JsonResponse
+    {
+        $users = User::where('role', 'admin')->get()->map(function (User $user) {
+            $data = $this->formatProfile($user);
+
+            if ($user->profile_photo_path) {
+                $data['profile_photo_url'] = asset('storage/'.$user->profile_photo_path);
+            }
+
+            return $data;
+        });
+
+        return response()->json(['users' => $users]);
     }
 
     public function update(Request $request): JsonResponse

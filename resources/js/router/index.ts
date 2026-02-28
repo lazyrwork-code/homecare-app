@@ -60,6 +60,32 @@ const router = createRouter({
       component: () => import('../views/Tables/BasicTables.vue'),
       meta: { title: 'Basic Tables', requiresAuth: true },
     },
+    //Section: Admin Management
+    {
+      path: '/admins',
+      name: 'Admins',
+      component: () => import('../views/Tables/Admins.vue'),
+      meta: { title: 'Admin Management', requiresAuth: true },
+    },
+    {
+      path: '/admins/add',
+      name: 'AdminAdd',
+      component: () => import('../components/forms/Admin/AdminAdd.vue'),
+      meta: { title: 'Tambah Admin', requiresAuth: true },
+    },
+    {
+      path: '/admins/:id',
+      name: 'AdminDetail',
+      component: () => import('../components/forms/Admin/AdminDetail.vue'),
+      meta: { title: 'Admin Detail', requiresAuth: true },
+    },
+    {
+      path: '/admins/:id/edit',
+      name: 'AdminEdit',
+      component: () => import('../components/forms/Admin/AdminEdit.vue'),
+      meta: { title: 'Admin Edit', requiresAuth: true },
+    },
+    //Section: Caregiver Management
     {
       path: '/caregiver',
       name: 'Caregiver',
@@ -69,21 +95,22 @@ const router = createRouter({
     {
       path: '/caregiver/register',
       name: 'CaregiverRegister',
-      component: () => import('../components/forms/CaregiverRegister.vue'),
+      component: () => import('../components/forms/Caregiver/CaregiverRegister.vue'),
       meta: { title: 'Caregiver Register', requiresAuth: true },
     },
     {
       path: '/caregiver/:id',
       name: 'CaregiverDetail',
-      component: () => import('../components/forms/CaregiverDetail.vue'),
+      component: () => import('../components/forms/Caregiver/CaregiverDetail.vue'),
       meta: { title: 'Caregiver Detail', requiresAuth: true },
     },
     {
       path: '/caregiver/:id/edit',
       name: 'CaregiverEdit',
-      component: () => import('../components/forms/CaregiverEdit.vue'),
+      component: () => import('../components/forms/Caregiver/CaregiverEdit.vue'),
       meta: { title: 'Caregiver Edit', requiresAuth: true },
     },
+    //Section: User Management
     {
       path: '/user',
       name: 'User',
@@ -93,14 +120,64 @@ const router = createRouter({
     {
       path: '/user/:id',
       name: 'UserDetail',
-      component: () => import('../components/forms/UserDetail.vue'),
+      component: () => import('../components/forms/User/UserDetail.vue'),
       meta: { title: 'User Detail', requiresAuth: true },
     },
     {
       path: '/user/:id/edit',
       name: 'UserEdit',
-      component: () => import('../components/forms/UserEdit.vue'),
+      component: () => import('../components/forms/User/UserEdit.vue'),
       meta: { title: 'User Edit', requiresAuth: true },
+    },
+    //Section: Patient Management
+    {
+      path: '/patient',
+      name: 'Patient',
+      component: () => import('../views/Tables/Patient.vue'),
+      meta: { title: 'Patient', requiresAuth: true },
+    },
+    {
+      path: '/patient/add',
+      name: 'PatientAdd',
+      component: () => import('../components/forms/Patient/PatientAdd.vue'),
+      meta: { title: 'Patient Add', requiresAuth: true },
+    },
+    {
+      path: '/patient/:id',
+      name: 'PatientDetail',
+      component: () => import('../components/forms/Patient/PatientDetail.vue'),
+      meta: { title: 'Patient Detail', requiresAuth: true },
+    },
+    {
+      path: '/patient/:id/edit',
+      name: 'PatientEdit',
+      component: () => import('../components/forms/Patient/PatientEdit.vue'),
+      meta: { title: 'Patient Edit', requiresAuth: true },
+    },
+    //Section: Address Management
+    {
+      path: '/address',
+      name: 'Address',
+      component: () => import('../views/Tables/Address.vue'),
+      meta: { title: 'Address', requiresAuth: true },
+    },
+    {
+      path: '/address/add',
+      name: 'AddressAdd',
+      component: () => import('../components/forms/Address/AddressAdd.vue'),
+      meta: { title: 'Address Add', requiresAuth: true },
+    },
+    {
+      path: '/address/:id',
+      name: 'AddressDetail',
+      component: () => import('../components/forms/Address/AddressDetail.vue'),
+      meta: { title: 'Address Detail', requiresAuth: true },
+    },
+    {
+      path: '/address/:id/edit',
+      name: 'AddressEdit',
+      component: () => import('../components/forms/Address/AddressEdit.vue'),
+      meta: { title: 'Address Edit', requiresAuth: true },
     },
     {
       path: '/line-chart',

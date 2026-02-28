@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash; 
 
 class DatabaseSeeder extends Seeder
 {
@@ -29,8 +30,21 @@ class DatabaseSeeder extends Seeder
                 'name'               => 'Admin',
                 'username'           => 'admin',
                 'email'              => 'admin@admin.com',
-                'password'           => 'admin', // otomatis di-hash karena cast 'hashed'
+                'password'           => Hash::make('admin'),
                 'role'               => 'admin',
+                'profile_photo_path' => null,
+                'email_verified_at'  => now(),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['username' => 'superadmin'],
+            [
+                'name'               => 'Super Admin',
+                'username'           => 'superadmin',
+                'email'              => 'superadmin@admin.com',
+                'password'           => Hash::make('superadmin'),
+                'role'               => 'superadmin',
                 'profile_photo_path' => null,
                 'email_verified_at'  => now(),
             ]

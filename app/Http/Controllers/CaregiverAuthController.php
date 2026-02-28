@@ -58,7 +58,7 @@ class CaregiverAuthController extends Controller
                 'email' => $validated['email'],
                 'role' => 'caregiver',
                 'status' => 'active',
-                'password' => $validated['password'],
+                'password' => Hash::make($validated['password']),
                 'birth_place' => $validated['birth_place'],
                 'birth_date' => $validated['birth_date'],
                 'gender' => $validated['gender'],

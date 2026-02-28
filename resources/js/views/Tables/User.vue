@@ -13,7 +13,7 @@ const users = ref([]);
 
 onMounted(async () => {
   try {
-    const res = await axios.get("/api/user/profiles");
+    const res = await axios.get("/api/admin/users");
     users.value = res.data.users || [];
   } catch (e) {
     console.error("Failed to load users", e);
@@ -30,7 +30,7 @@ const handleEdit = (u) => {
 
 const handleDelete = async (u) => {
   try {
-    await axios.delete(`/api/user/profiles/${u.id}`);
+    await axios.delete(`/api/admin/users/${u.id}`);
     users.value = users.value.filter((x) => x.id !== u.id);
   } catch (e) {
     console.error("Failed to delete user", e);

@@ -44,10 +44,18 @@ class MenuSeeder extends Seeder
 
         MenuItem::create([
             'menu_group_id' => $master->id,
-            'name'          => 'Users',
-            'path'          => '/user',
+            'name'          => 'Admin',
+            'path'          => '/admins',
             'icon'          => 'TableIcon',
             'order'         => 1,
+        ]);
+
+        MenuItem::create([
+            'menu_group_id' => $master->id,
+            'name'          => 'Pengguna',
+            'path'          => '/user',
+            'icon'          => 'TableIcon',
+            'order'         => 2,
         ]);
 
         MenuItem::create([
@@ -55,31 +63,31 @@ class MenuSeeder extends Seeder
             'name'          => 'Caregivers',
             'path'          => '/caregiver',
             'icon'          => 'TableIcon',
-            'order'         => 2,
-        ]);
-
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Patients',
-            'path'          => '/patient',
-            'icon'          => 'TableIcon',
             'order'         => 3,
         ]);
 
         MenuItem::create([
             'menu_group_id' => $master->id,
-            'name'          => 'Addresses',
-            'path'          => '/address',
+            'name'          => 'Pasien',
+            'path'          => '/patient',
             'icon'          => 'TableIcon',
             'order'         => 4,
         ]);
 
         MenuItem::create([
             'menu_group_id' => $master->id,
+            'name'          => 'Alamat Pengguna',
+            'path'          => '/address',
+            'icon'          => 'TableIcon',
+            'order'         => 5,
+        ]);
+
+        MenuItem::create([
+            'menu_group_id' => $master->id,
             'name'          => 'Calendar',
             'path'          => '/calendar',
-            'icon'          => 'CalendarIcon',
-            'order'         => 5,
+            'icon'          => 'CalenderIcon',
+            'order'         => 6,
         ]);
 
         MenuItem::create([
@@ -87,14 +95,14 @@ class MenuSeeder extends Seeder
             'name'          => 'User Profile',
             'path'          => '/profile',
             'icon'          => 'UserCircleIcon',
-            'order'         => 6,
+            'order'         => 7,
         ]);
 
         $forms = MenuItem::create([
             'menu_group_id' => $master->id,
             'name'          => 'Forms',
             'icon'          => 'ListIcon',
-            'order'         => 7,
+            'order'         => 8,
         ]);
 
         MenuItem::create([

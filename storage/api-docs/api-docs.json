@@ -1,0 +1,30 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Admin Homecare API",
+        "description": "API Documentation for Admin Homecare",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/api/ping": {
+            "get": {
+                "tags": [
+                    "Ping"
+                ],
+                "summary": "Ping API",
+                "operationId": "d04491f54d8029a76494fbc96231de85",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Ping",
+            "description": "Ping Test API"
+        }
+    ]
+}

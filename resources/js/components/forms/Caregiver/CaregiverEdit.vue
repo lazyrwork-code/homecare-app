@@ -399,7 +399,7 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/api/caregiver/profiles/${route.params.id}`)
+    const res  = await axios.get(`/api/admin/caregivers/${route.params.id}`)
     const data = res.data.profile || res.data
 
     form.value.name                = data.name                || ''
@@ -486,14 +486,14 @@ const handleFile = (field, event) => {
 }
 
 const handleSubmit = async () => {
-  if (!form.value.work_fasyankes_id) errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+  if (!form.value.work_address) errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
   if (Object.keys(errors.value).length > 0) return
 
   submitLoading.value = true
   generalError.value  = ''
 
   const fd = new FormData()
-  // fd.append('_method', 'PUT')
+  fd.append('_method', 'PUT')
   ;['name','nik','birth_place','birth_date','gender','profession','status','home_address','work_address','work_fasyankes_id','work_fasyankes_name','work_fasyankes_type','description']
     .forEach((k) => { if (form.value[k] !== null && form.value[k] !== '') fd.append(k, form.value[k]) })
   if (form.value.password) { fd.append('password', form.value.password); fd.append('password_confirmation', form.value.password_confirmation) }
@@ -502,7 +502,7 @@ const handleSubmit = async () => {
   if (form.value.document)      fd.append('document', form.value.document)
 
   try {
-    await axios.post(`/api/caregiver/profiles/${route.params.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    await axios.post(`/api/admin/caregivers/${route.params.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
     router.push(`/caregiver/${route.params.id}`)
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

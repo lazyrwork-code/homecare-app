@@ -75,7 +75,7 @@
                 Hapus
               </button>
               <button
-                @click="$router.back()"
+                @click="$router.push('/caregiver')"
                 class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
               >
                 Kembali
@@ -314,7 +314,7 @@ const confirmDelete = async () => {
   deleteLoading.value = true
   deleteError.value   = ''
   try {
-    await axios.delete(`/api/caregiver/profiles/${route.params.id}`)
+    await axios.delete(`/api/admin/caregivers/${route.params.id}`)
     router.push('/caregiver')
   } catch (err) {
     deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver, coba lagi.'
@@ -325,7 +325,7 @@ const confirmDelete = async () => {
 
 onMounted(async () => {
   try {
-    const res = await axios.get(`/api/caregiver/profiles/${route.params.id}`)
+    const res = await axios.get(`/api/admin/caregivers/${route.params.id}`)
     caregiver.value = res.data.profile || res.data
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal memuat data caregiver.'
