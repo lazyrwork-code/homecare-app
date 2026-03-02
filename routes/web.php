@@ -9,6 +9,10 @@ use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminAddressController;
 use App\Http\Controllers\AdminPatientDataController;
+use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\ServiceOptionController;
+use App\Http\Controllers\Admin\CaregiverServicePriceController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
@@ -36,6 +40,8 @@ Route::get('/test-token', function () {
 });
 
 Route::prefix('api/admin')->group(function () {
+    Route::get('me', [UserProfileController::class, 'showMe'])->middleware('auth');
+    
     //Admin
     Route::post('/admins', [UserProfileController::class, 'storeAdmin']);
     Route::get('/admins', [UserProfileController::class, 'indexAdmins']);
@@ -77,6 +83,32 @@ Route::prefix('api/admin')->group(function () {
     Route::put('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
     Route::patch('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
     Route::delete('/patient-data/{patientData}', [AdminPatientDataController::class, 'destroy']);
+
+    // Services
+    Route::get('/layanan', [ServiceController::class, 'index']);
+    Route::post('/layanan', [ServiceController::class, 'store']);
+    Route::get('/layanan/{service}', [ServiceController::class, 'show']);
+    Route::put('/layanan/{service}', [ServiceController::class, 'update']);
+    Route::delete('/layanan/{service}', [ServiceController::class, 'destroy']);
+
+    // Service Options (nested under services)
+    Route::get('/layanan/{service}/options', [ServiceOptionController::class, 'index']);
+    Route::post('/layanan/{service}/options', [ServiceOptionController::class, 'store']);
+    Route::get('/layanan/{service}/options/{option}', [ServiceOptionController::class, 'show']);
+    Route::put('/layanan/{service}/options/{option}', [ServiceOptionController::class, 'update']);
+    Route::delete('/layanan/{service}/options/{option}', [ServiceOptionController::class, 'destroy']);
+
+    // Harga Khusus per Caregiver
+    Route::get('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'index']);
+    Route::post('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'store']);
+    Route::put('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'update']);
+    Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
+});
+
+Route::prefix('api/caregiver')->group(function () {
+    // Pilih layanan yang dikuasai
+    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
+    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
 });
 
 Route::get('/{any}', function () {

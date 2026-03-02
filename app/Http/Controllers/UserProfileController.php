@@ -59,6 +59,19 @@ class UserProfileController extends Controller
         ]);
     }
 
+    public function showMe(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        return response()->json([
+            'user' => $this->formatProfile($user),
+        ]);
+    }
+
     /**
      * @OA\Delete(
      *     path="/api/admin/users/{id}",

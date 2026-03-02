@@ -179,6 +179,31 @@ const router = createRouter({
       component: () => import('../components/forms/Address/AddressEdit.vue'),
       meta: { title: 'Address Edit', requiresAuth: true },
     },
+    //Section: Address Management
+    {
+      path: '/layanan',
+      name: 'Layanan',
+      component: () => import('../views/Tables/Service.vue'),
+      meta: { title: 'Layanan', requiresAuth: true },
+    },
+    {
+      path: '/layanan/add',
+      name: 'LayananAdd',
+      component: () => import('../components/forms/Service/ServiceAdd.vue'),
+      meta: { title: 'Layanan Add', requiresAuth: true },
+    },
+    {
+      path: '/layanan/:id',
+      name: 'LayananDetail',
+      component: () => import('../components/forms/Service/ServiceDetail.vue'),
+      meta: { title: 'Layanan Detail', requiresAuth: true },
+    },
+    {
+      path: '/layanan/:id/edit',
+      name: 'LayananEdit',
+      component: () => import('../components/forms/Service/ServiceEdit.vue'),
+      meta: { title: 'Layanan Edit', requiresAuth: true },
+    },
     {
       path: '/line-chart',
       name: 'Line Chart',

@@ -62,4 +62,18 @@ class User extends Authenticatable
     {
         return $this->morphMany(Address::class, 'addressable');
     }
+
+    // Layanan yang dikuasai caregiver
+    public function services()
+    {
+        return $this->belongsToMany(Service::class, 'caregiver_services', 'caregiver_id', 'service_id')
+                    ->withPivot('is_active')
+                    ->withTimestamps();
+    }
+
+    // Harga khusus caregiver
+    public function caregiverPrices()
+    {
+        return $this->hasMany(CaregiverServicePrice::class, 'caregiver_id');
+    }
 }

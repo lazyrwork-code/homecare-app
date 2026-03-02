@@ -5,11 +5,13 @@
       @click.prevent="toggleDropdown"
     >
       <span class="mr-3 overflow-hidden rounded-full h-11 w-11">
-        <img src="/images/user/owner.jpg" alt="User" />
+        <img
+          :src="user?.profile_photo_url || '/images/user/default.jpg'"
+          :alt="user?.name || 'User'"
+          class="w-full h-full object-cover"
+        />
       </span>
-
-      <span class="block mr-1 font-medium text-theme-sm">Musharof </span>
-
+      <span class="block mr-1 font-medium text-theme-sm">{{ user?.name || 'User' }}</span>
       <ChevronDownIcon :class="{ 'rotate-180': dropdownOpen }" />
     </button>
 
@@ -20,10 +22,10 @@
     >
       <div>
         <span class="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
-          Musharof Chowdhury
+          {{ user?.name || '-' }}
         </span>
         <span class="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">
-          randomuser@pimjo.com
+          {{ user?.email || '-' }}
         </span>
       </div>
 
@@ -58,15 +60,27 @@
 
 <script setup lang="ts">
 import { ChevronDownIcon, InfoCircleIcon, LogoutIcon, SettingsIcon, UserCircleIcon } from '@/icons'
-import { onMounted, onUnmounted, ref } from 'vue'
-// import { RouterLink } from 'vue-router'
+import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { stopAutoLogout } from '@/utils/autoLogout'
-import axios from 'axios';
+import axios from 'axios'
 
-const router = useRouter();
+const router = useRouter()
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
+
+// Ambil data user dari localStorage
+const user = computed(() => {
+  const data = localStorage.getItem('admin_user')
+  if (!data) return null
+  const u = JSON.parse(data)
+  return {
+    ...u,
+    profile_photo_url: u.profile_photo_path
+      ? `/storage/${u.profile_photo_path}`
+      : null
+  }
+})
 
 const menuItems = [
   { href: '/profile', icon: UserCircleIcon, text: 'Edit profile' },
@@ -84,14 +98,14 @@ const closeDropdown = () => {
 
 const signOut = async () => {
   try {
-    await axios.post('/api/logout');
+    await axios.post('/api/logout')
   } catch (e) {
-    console.error('Logout error', e);
+    console.error('Logout error', e)
   } finally {
-    stopAutoLogout() // ✅ stop timer
-    localStorage.removeItem('admin_user');
-    closeDropdown();
-    router.push('/signin');
+    stopAutoLogout()
+    localStorage.removeItem('admin_user')
+    closeDropdown()
+    router.push('/signin')
   }
 }
 
@@ -101,11 +115,6 @@ const handleClickOutside = (event: Event) => {
   }
 }
 
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
+onMounted(() => document.addEventListener('click', handleClickOutside))
+onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 </script>
