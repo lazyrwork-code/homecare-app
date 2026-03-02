@@ -1825,7 +1825,6 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "email",
                                     "password",
                                     "password_confirmation"
                                 ],
@@ -1836,6 +1835,9 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
                                     },
                                     "password": {
                                         "type": "string"
@@ -1897,13 +1899,15 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "email",
                                     "otp"
                                 ],
                                 "properties": {
                                     "email": {
                                         "type": "string",
                                         "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
                                     },
                                     "otp": {
                                         "type": "string",
@@ -1920,7 +1924,7 @@
                         "description": "OK"
                     },
                     "404": {
-                        "description": "Email tidak ditemukan"
+                        "description": "Akun tidak ditemukan"
                     },
                     "422": {
                         "description": "OTP invalid"
@@ -1933,7 +1937,7 @@
                 "tags": [
                     "User - Auth"
                 ],
-                "summary": "Login pasien dengan email & password",
+                "summary": "Login pasien dengan email/phone & password",
                 "operationId": "deccf6d637db99d784656b2969d346db",
                 "requestBody": {
                     "required": true,
@@ -1941,13 +1945,15 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "email",
                                     "password"
                                 ],
                                 "properties": {
                                     "email": {
                                         "type": "string",
                                         "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
                                     },
                                     "password": {
                                         "type": "string"

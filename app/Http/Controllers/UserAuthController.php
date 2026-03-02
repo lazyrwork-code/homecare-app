@@ -27,9 +27,10 @@ class UserAuthController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email","password","password_confirmation"},
+     *             required={"password","password_confirmation"},
      *             @OA\Property(property="name", type="string"),
      *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="phone", type="string"),
      *             @OA\Property(property="password", type="string"),
      *             @OA\Property(property="password_confirmation", type="string")
      *         )
@@ -39,68 +40,99 @@ class UserAuthController extends Controller
      */
     public function register(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $rules = [
             'name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'email:rfc,dns', 'unique:users,email'],
+            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns', 'unique:users,email'],
+            'phone' => ['sometimes', 'required_without:email', 'string', 'max:20', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ], [
-            'email.required' => 'Email wajib diisi',
+        ];
+        $messages = [
+            'email.required_without' => 'Email atau nomor HP wajib diisi',
             'email.email' => 'Format email tidak valid',
             'email.unique' => 'Email sudah terdaftar',
+            'phone.required_without' => 'Email atau nomor HP wajib diisi',
+            'phone.unique' => 'Nomor HP sudah terdaftar',
             'password.required' => 'Password wajib diisi',
             'password.min' => 'Password minimal 8 karakter',
             'password.confirmed' => 'Konfirmasi password tidak sama',
             'name.max' => 'Nama yang kamu masukkan terlalu panjang. Maksimal 255 karakter.',
-        ]);
+        ];
+        $validated = $request->validate($rules, $messages);
 
         $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        $user = DB::transaction(function () use ($request, $validated, $otpCode) {
+        $byEmail = !empty($validated['email']);
+        $user = DB::transaction(function () use ($request, $validated, $otpCode, $byEmail) {
             $user = User::create([
                 'name' => $validated['name'] ?? 'Pasien',
-                'email' => $validated['email'],
+                'email' => $validated['email'] ?? $this->placeholderEmailFromPhone($validated['phone']),
+                'phone' => $validated['phone'] ?? null,
                 'role' => 'user',
                 'status' => 'active',
                 'password' => $validated['password'],
             ]);
 
-            EmailVerification::where('user_id', $user->id)
-                ->whereNull('used_at')
-                ->update(['used_at' => now()]);
-
-            EmailVerification::create([
-                'user_id' => $user->id,
-                'otp_code' => $otpCode,
-                'expires_at' => now()->addMinutes(10),
-            ]);
+            if ($byEmail) {
+                EmailVerification::where('user_id', $user->id)
+                    ->whereNull('used_at')
+                    ->update(['used_at' => now()]);
+                EmailVerification::create([
+                    'user_id' => $user->id,
+                    'otp_code' => $otpCode,
+                    'expires_at' => now()->addMinutes(10),
+                ]);
+            } else {
+                \App\Models\PhoneVerification::where('user_id', $user->id)
+                    ->whereNull('used_at')
+                    ->update(['used_at' => now()]);
+                \App\Models\PhoneVerification::create([
+                    'user_id' => $user->id,
+                    'otp_code' => $otpCode,
+                    'expires_at' => now()->addMinutes(10),
+                ]);
+            }
 
             return $user;
         });
 
-        $subject = 'Kode OTP Verifikasi Akun Pasien';
-        $body = 'Kode OTP verifikasi Anda: '.$otpCode.' (berlaku 10 menit).';
-
-        try {
-            Mail::raw($body, function ($message) use ($user, $subject) {
-                $message->to($user->email)
-                    ->subject($subject);
-            });
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP pasien', [
+        if (!empty($validated['email'])) {
+            $subject = 'Kode OTP Verifikasi Akun Pasien';
+            $body = 'Kode OTP verifikasi Anda: '.$otpCode.' (berlaku 10 menit).';
+            try {
+                Mail::raw($body, function ($message) use ($user, $subject) {
+                    $message->to($user->email)
+                        ->subject($subject);
+                });
+            } catch (Throwable $e) {
+                Log::error('Gagal mengirim email OTP pasien', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+            return response()->json([
+                'message' => 'Registrasi pasien berhasil, cek email untuk OTP verifikasi',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ],
+            ], 201);
+        } else {
+            Log::info('Kirim OTP via SMS', [
                 'user_id' => $user->id,
-                'email' => $user->email,
-                'error' => $e->getMessage(),
+                'phone' => $user->phone,
+                'otp' => $otpCode,
             ]);
+            return response()->json([
+                'message' => 'Registrasi pasien berhasil, OTP dikirim ke nomor HP terdaftar',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                ],
+            ], 201);
         }
-
-        return response()->json([
-            'message' => 'Registrasi pasien berhasil, cek email untuk OTP verifikasi',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-        ], 201);
     }
 
     /**
@@ -141,79 +173,113 @@ class UserAuthController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email","otp"},
+     *             required={"otp"},
      *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="phone", type="string"),
      *             @OA\Property(property="otp", type="string", example="123456")
      *         )
      *     ),
      *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=404, description="Email tidak ditemukan"),
+     *     @OA\Response(response=404, description="Akun tidak ditemukan"),
      *     @OA\Response(response=422, description="OTP invalid")
      * )
      */
     public function verifyOtp(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'email' => ['required', 'email:rfc,dns'],
+        $rules = [
+            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
+            'phone' => ['sometimes', 'required_without:email', 'string'],
             'otp' => ['required', 'digits:6'],
-        ], [
-            'email.required' => 'Email wajib diisi',
+        ];
+        $messages = [
+            'email.required_without' => 'Email atau nomor HP wajib diisi',
             'email.email' => 'Format email tidak valid',
+            'phone.required_without' => 'Email atau nomor HP wajib diisi',
             'otp.required' => 'Kode OTP wajib diisi',
             'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
-        ]);
+        ];
+        $validated = $request->validate($rules, $messages);
 
-        $user = User::where('email', $validated['email'])->first();
-
-        if (! $user) {
-            return response()->json([
-                'message' => 'Email yang kamu masukkan tidak terdaftar di sistem. Pastikan email yang digunakan sama dengan saat pendaftaran.',
-            ], 404);
-        }
-
-        $record = EmailVerification::where('user_id', $user->id)
-            ->where('otp_code', $validated['otp'])
-            ->whereNull('used_at')
-            ->orderByDesc('id')
-            ->first();
-
-        if (! $record) {
-            return response()->json([
-                'message' => 'Kode OTP yang kamu masukkan salah atau sudah pernah digunakan sebelumnya. Silakan cek ulang kode di emailmu.',
-            ], 422);
-        }
-
-        if ($record->expires_at->isPast()) {
-            return response()->json([
-                'message' => 'Kode OTP sudah tidak berlaku karena melewati batas waktu. Silakan minta kode OTP baru.',
-            ], 422);
-        }
-
-        DB::transaction(function () use ($user, $record) {
-            $record->used_at = now();
-            $record->save();
-
-            if (! $user->email_verified_at) {
-                $user->email_verified_at = now();
-                $user->save();
+        if (!empty($validated['email'])) {
+            $user = User::where('email', $validated['email'])->first();
+            if (! $user) {
+                return response()->json([
+                    'message' => 'Akun tidak ditemukan',
+                ], 404);
             }
-        });
-
-        return response()->json([
-            'message' => 'Email kamu berhasil diverifikasi. Sekarang kamu sudah bisa masuk ke aplikasi.',
-        ]);
+            $record = EmailVerification::where('user_id', $user->id)
+                ->where('otp_code', $validated['otp'])
+                ->whereNull('used_at')
+                ->orderByDesc('id')
+                ->first();
+            if (! $record) {
+                return response()->json([
+                    'message' => 'Kode OTP tidak valid atau sudah digunakan',
+                ], 422);
+            }
+            if ($record->expires_at->isPast()) {
+                return response()->json([
+                    'message' => 'Kode OTP sudah kedaluwarsa',
+                ], 422);
+            }
+            DB::transaction(function () use ($user, $record) {
+                $record->used_at = now();
+                $record->save();
+                if (! $user->email_verified_at) {
+                    $user->email_verified_at = now();
+                    $user->save();
+                }
+            });
+            return response()->json([
+                'message' => 'Email berhasil diverifikasi',
+            ]);
+        } else {
+            $user = User::where('phone', $validated['phone'])->first();
+            if (! $user) {
+                return response()->json([
+                    'message' => 'Akun tidak ditemukan',
+                ], 404);
+            }
+            $record = \App\Models\PhoneVerification::where('user_id', $user->id)
+                ->where('otp_code', $validated['otp'])
+                ->whereNull('used_at')
+                ->orderByDesc('id')
+                ->first();
+            if (! $record) {
+                return response()->json([
+                    'message' => 'Kode OTP tidak valid atau sudah digunakan',
+                ], 422);
+            }
+            if ($record->expires_at->isPast()) {
+                return response()->json([
+                    'message' => 'Kode OTP sudah kedaluwarsa',
+                ], 422);
+            }
+            DB::transaction(function () use ($user, $record) {
+                $record->used_at = now();
+                $record->save();
+                if (! $user->phone_verified_at) {
+                    $user->phone_verified_at = now();
+                    $user->save();
+                }
+            });
+            return response()->json([
+                'message' => 'Nomor HP berhasil diverifikasi',
+            ]);
+        }
     }
 
     /**
      * @OA\Post(
      *     path="/api/user/login",
      *     tags={"User - Auth"},
-     *     summary="Login pasien dengan email & password",
+     *     summary="Login pasien dengan email/phone & password",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email","password"},
+     *             required={"password"},
      *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="phone", type="string"),
      *             @OA\Property(property="password", type="string")
      *         )
      *     ),
@@ -224,24 +290,30 @@ class UserAuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => ['required', 'email:rfc,dns'],
+            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
+            'phone' => ['sometimes', 'required_without:email', 'string'],
             'password' => ['required', 'string'],
         ]);
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Pastikan email dan password sudah diisi dengan benar sebelum melanjutkan.',
+                'message' => 'Pastikan email atau nomor HP dan password sudah diisi dengan benar.',
                 'errors' => $validator->errors(),
             ], 422);
         }
 
         $validated = $validator->validated();
 
-        $user = User::where('email', $validated['email'])->first();
+        $user = null;
+        if (!empty($validated['email'])) {
+            $user = User::where('email', $validated['email'])->first();
+        } else {
+            $user = User::where('phone', $validated['phone'])->first();
+        }
 
         if (! $user) {
             return response()->json([
-                'message' => 'Email yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
+                'message' => 'Akun tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
             ], 401);
         }
 
@@ -256,10 +328,18 @@ class UserAuthController extends Controller
             }
         }
 
-        if (! $user->email_verified_at) {
-            return response()->json([
-                'message' => 'Akunmu belum diverifikasi. Silakan cek emailmu dan selesaikan proses verifikasi terlebih dahulu.',
-            ], 403);
+        if (!empty($validated['email'])) {
+            if (! $user->email_verified_at) {
+                return response()->json([
+                    'message' => 'Akunmu belum diverifikasi melalui email.',
+                ], 403);
+            }
+        } else {
+            if (! $user->phone_verified_at) {
+                return response()->json([
+                    'message' => 'Akunmu belum diverifikasi melalui nomor HP.',
+                ], 403);
+            }
         }
 
         if ($user->status && $user->status !== 'active') {
@@ -289,6 +369,7 @@ class UserAuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'phone' => $user->phone,
             ],
         ]);
     }
@@ -560,5 +641,11 @@ class UserAuthController extends Controller
         return response()->json([
             'message' => 'Token reset password tidak valid atau kedaluwarsa',
         ], 422);
+    }
+
+    private function placeholderEmailFromPhone(?string $phone): string
+    {
+        $digits = $phone ? preg_replace('/[^0-9]/', '', $phone) : Str::random(8);
+        return 'hp'.$digits.'@local.invalid';
     }
 }
