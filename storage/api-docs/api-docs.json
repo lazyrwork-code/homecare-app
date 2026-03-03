@@ -1379,10 +1379,10 @@
                 }
             }
         },
-        "/api/user/patient-data": {
+        "/api/pengguna/patient-data": {
             "get": {
                 "tags": [
-                    "User - Patient Data"
+                    "Pengguna - Patient Data"
                 ],
                 "summary": "Daftar data pasien milik user login",
                 "description": "Duty: index patient data for user",
@@ -1400,7 +1400,7 @@
             },
             "post": {
                 "tags": [
-                    "User - Patient Data"
+                    "Pengguna - Patient Data"
                 ],
                 "summary": "Tambah data pasien",
                 "operationId": "3047057d37258b37c54c96362214390e",
@@ -1454,10 +1454,10 @@
                 ]
             }
         },
-        "/api/user/patient-data/{patientData}": {
+        "/api/pengguna/patient-data/{patientData}": {
             "get": {
                 "tags": [
-                    "User - Patient Data"
+                    "Pengguna - Patient Data"
                 ],
                 "summary": "Detail data pasien milik user login",
                 "operationId": "0ff1e1cb547f5a0257a00a606ed1865c",
@@ -1487,7 +1487,7 @@
             },
             "put": {
                 "tags": [
-                    "User - Patient Data"
+                    "Pengguna - Patient Data"
                 ],
                 "summary": "Perbarui data pasien",
                 "operationId": "742f0f02c2259a7f1187604095bbc41d",
@@ -1545,7 +1545,7 @@
             },
             "delete": {
                 "tags": [
-                    "User - Patient Data"
+                    "Pengguna - Patient Data"
                 ],
                 "summary": "Hapus data pasien",
                 "operationId": "08bfc1aec39e7c45fd355cb13c76d327",
@@ -1812,10 +1812,10 @@
                 }
             }
         },
-        "/api/user/register": {
+        "/api/pengguna/register": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Registrasi pasien",
                 "operationId": "a8f31b685360ef5abd0a8ddfd8be0dc5",
@@ -1858,10 +1858,10 @@
                 }
             }
         },
-        "/api/user/auth/google/redirect": {
+        "/api/pengguna/auth/google/redirect": {
             "get": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Redirect ke Google OAuth (stub)",
                 "operationId": "bd9365436ad88a6e1cc5c12ba7d393c8",
@@ -1872,10 +1872,10 @@
                 }
             }
         },
-        "/api/user/auth/google/callback": {
+        "/api/pengguna/auth/google/callback": {
             "get": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Callback Google OAuth (stub)",
                 "operationId": "0c6cc578fdf7ed29a95b4e9959a67a0b",
@@ -1886,10 +1886,10 @@
                 }
             }
         },
-        "/api/user/verify-otp": {
+        "/api/pengguna/verify-otp": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Verifikasi OTP registrasi",
                 "operationId": "3014dd1a33d50812c69e72d298697acc",
@@ -1932,10 +1932,10 @@
                 }
             }
         },
-        "/api/user/login": {
+        "/api/pengguna/login": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Login pasien dengan email/phone & password",
                 "operationId": "deccf6d637db99d784656b2969d346db",
@@ -1974,10 +1974,10 @@
                 }
             }
         },
-        "/api/user/login/google": {
+        "/api/pengguna/login/google": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Login pasien menggunakan Google id_token",
                 "operationId": "f3b76f88849c5f3763c102ed33adc14f",
@@ -2012,10 +2012,10 @@
                 }
             }
         },
-        "/api/user/logout": {
+        "/api/pengguna/logout": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Logout pasien",
                 "operationId": "9777707c4228d5113a8f542cec8c8b61",
@@ -2034,10 +2034,10 @@
                 ]
             }
         },
-        "/api/user/terms": {
+        "/api/pengguna/terms": {
             "get": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Ambil syarat dan ketentuan",
                 "operationId": "113430861e42c593214d4e0716e85ad0",
@@ -2048,10 +2048,10 @@
                 }
             }
         },
-        "/api/user/forgot-password": {
+        "/api/pengguna/forgot-password": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Kirim link reset password",
                 "operationId": "b965224341815954c080ef3efe5888a5",
@@ -2084,10 +2084,10 @@
                 }
             }
         },
-        "/api/user/reset-password": {
+        "/api/pengguna/reset-password": {
             "post": {
                 "tags": [
-                    "User - Auth"
+                    "Pengguna - Auth"
                 ],
                 "summary": "Reset password dengan token",
                 "operationId": "e07c4b1f0b0de94a5c8d0f1b6c8f0d75",
@@ -2132,10 +2132,10 @@
                 }
             }
         },
-        "/api/user/profile": {
+        "/api/pengguna/profile": {
             "get": {
                 "tags": [
-                    "User - Profile"
+                    "Pengguna - Profile"
                 ],
                 "summary": "Profil user yang login",
                 "operationId": "73759b403e05547e07d5d50acd297d73",
@@ -2152,7 +2152,7 @@
             },
             "put": {
                 "tags": [
-                    "User - Profile"
+                    "Pengguna - Profile"
                 ],
                 "summary": "Update profil user yang login",
                 "operationId": "1c617858f7647c4e5aa5dbd1af84c11c",
@@ -2481,10 +2481,10 @@
                 ]
             }
         },
-        "/api/user/profile/photo": {
+        "/api/pengguna/profile/photo": {
             "post": {
                 "tags": [
-                    "User - Profile"
+                    "Pengguna - Profile"
                 ],
                 "summary": "Update foto profil user yang login",
                 "operationId": "0bcea1a17efc89d121da6a8f142c710b",
@@ -2519,10 +2519,10 @@
                 ]
             }
         },
-        "/api/user/account": {
+        "/api/pengguna/account": {
             "delete": {
                 "tags": [
-                    "User - Profile"
+                    "Pengguna - Profile"
                 ],
                 "summary": "Hapus akun user yang login",
                 "operationId": "a2f8fc472e94fa9ebca44610e03967d5",
@@ -2590,20 +2590,20 @@
             "description": "Menus"
         },
         {
-            "name": "User - Patient Data",
-            "description": "User - Patient Data"
+            "name": "Pengguna - Patient Data",
+            "description": "Pengguna - Patient Data"
         },
         {
             "name": "SatuSehat",
             "description": "SatuSehat"
         },
         {
-            "name": "User - Auth",
-            "description": "User - Auth"
+            "name": "Pengguna - Auth",
+            "description": "Pengguna - Auth"
         },
         {
-            "name": "User - Profile",
-            "description": "User - Profile"
+            "name": "Pengguna - Profile",
+            "description": "Pengguna - Profile"
         },
         {
             "name": "Admin - Admins",

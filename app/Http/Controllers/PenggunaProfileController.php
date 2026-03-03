@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 
 
-class UserProfileController extends Controller
+class PenggunaProfileController extends Controller
 {
     /**
      * @OA\Get(
-     *     path="/api/user/profile",
+     *     path="/api/pengguna/profile",
      *     tags={"User - Profile"},
      *     summary="Profil user yang login",
      *     security={{"bearerAuth":{}}},
@@ -262,7 +262,7 @@ class UserProfileController extends Controller
      */
     public function index(): JsonResponse
     {
-        $users = User::where('role', 'user')->get()->map(function (User $user) {
+        $users = User::where('role', 'pengguna')->get()->map(function (User $user) {
             $data = $this->formatProfile($user);
 
             if ($user->profile_photo_path) {
@@ -301,7 +301,7 @@ class UserProfileController extends Controller
 
     /**
      * @OA\Put(
-     *     path="/api/user/profile",
+     *     path="/api/pengguna/profile",
      *     tags={"User - Profile"},
      *     summary="Update profil user yang login",
      *     security={{"bearerAuth":{}}},
@@ -356,7 +356,7 @@ class UserProfileController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/profile/photo",
+     *     path="/api/pengguna/profile/photo",
      *     tags={"User - Profile"},
      *     summary="Update foto profil user yang login",
      *     security={{"bearerAuth":{}}},
@@ -409,7 +409,7 @@ class UserProfileController extends Controller
 
     /**
      * @OA\Delete(
-     *     path="/api/user/account",
+     *     path="/api/pengguna/account",
      *     tags={"User - Profile"},
      *     summary="Hapus akun user yang login",
      *     security={{"bearerAuth":{}}},
@@ -481,7 +481,7 @@ class UserProfileController extends Controller
 
         if ($user->role === 'caregiver') {
             $profile = \App\Models\CaregiverProfile::where('user_id', $user->id)->first();
-            if ($profile?->profile_photo_path) {
+            if ($profile && $profile->profile_photo_path) {
                 $photoUrl = asset('storage/'.$profile->profile_photo_path);
             }
         } else {

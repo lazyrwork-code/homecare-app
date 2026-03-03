@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
 
-class UserAuthController extends Controller
+class PenggunaAuthController extends Controller
 {
     /**
      * @OA\Post(
-     *     path="/api/user/register",
+     *     path="/api/pengguna/register",
      *     tags={"User - Auth"},
      *     summary="Registrasi pasien",
      *     @OA\RequestBody(
@@ -67,7 +67,7 @@ class UserAuthController extends Controller
                 'name' => $validated['name'] ?? 'Pasien',
                 'email' => $validated['email'] ?? $this->placeholderEmailFromPhone($validated['phone']),
                 'phone' => $validated['phone'] ?? null,
-                'role' => 'user',
+                'role' => 'pengguna',
                 'status' => 'active',
                 'password' => $validated['password'],
             ]);
@@ -141,7 +141,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/user/auth/google/redirect",
+     *     path="/api/pengguna/auth/google/redirect",
      *     tags={"User - Auth"},
      *     summary="Redirect ke Google OAuth (stub)",
      *     @OA\Response(response=501, description="Not Implemented")
@@ -156,7 +156,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/user/auth/google/callback",
+     *     path="/api/pengguna/auth/google/callback",
      *     tags={"User - Auth"},
      *     summary="Callback Google OAuth (stub)",
      *     @OA\Response(response=200, description="OK")
@@ -171,7 +171,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/verify-otp",
+     *     path="/api/pengguna/verify-otp",
      *     tags={"User - Auth"},
      *     summary="Verifikasi OTP registrasi",
      *     @OA\RequestBody(
@@ -275,7 +275,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/login",
+     *     path="/api/pengguna/login",
      *     tags={"User - Auth"},
      *     summary="Login pasien dengan email/phone & password",
      *     @OA\RequestBody(
@@ -380,7 +380,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/login/google",
+     *     path="/api/pengguna/login/google",
      *     tags={"User - Auth"},
      *     summary="Login pasien menggunakan Google id_token",
      *     @OA\RequestBody(
@@ -441,7 +441,7 @@ class UserAuthController extends Controller
         $user = User::where('email', $email)->first();
 
         if ($user) {
-            if ($user->role && $user->role !== 'user') {
+            if ($user->role && $user->role !== 'pengguna') {
                 return response()->json([
                     'message' => 'Akun ini terdaftar sebagai '.$user->role.', tidak dapat digunakan untuk login pasien',
                 ], 403);
@@ -452,7 +452,7 @@ class UserAuthController extends Controller
             }
 
             if (! $user->role) {
-                $user->role = 'user';
+                $user->role = 'pengguna';
             }
 
             if (! $user->status) {
@@ -464,7 +464,7 @@ class UserAuthController extends Controller
             $user = User::create([
                 'name' => $name,
                 'email' => $email,
-                'role' => 'user',
+                'role' => 'pengguna',
                 'status' => 'active',
                 'password' => Str::random(32),
                 'email_verified_at' => now(),
@@ -473,7 +473,7 @@ class UserAuthController extends Controller
 
         if ($user->status && $user->status !== 'active') {
             return response()->json([
-                'message' => 'Akun user tidak aktif',
+                'message' => 'Akun pengguna tidak aktif',
             ], 403);
         }
 
@@ -504,7 +504,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/logout",
+     *     path="/api/pengguna/logout",
      *     tags={"User - Auth"},
      *     summary="Logout pasien",
      *     security={{"bearerAuth":{}}},
@@ -545,7 +545,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/user/terms",
+     *     path="/api/pengguna/terms",
      *     tags={"User - Auth"},
      *     summary="Ambil syarat dan ketentuan",
      *     @OA\Response(response=200, description="OK")
@@ -565,7 +565,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/forgot-password",
+     *     path="/api/pengguna/forgot-password",
      *     tags={"User - Auth"},
      *     summary="Kirim link reset password",
      *     @OA\RequestBody(
@@ -602,7 +602,7 @@ class UserAuthController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/reset-password",
+     *     path="/api/pengguna/reset-password",
      *     tags={"User - Auth"},
      *     summary="Reset password dengan token",
      *     @OA\RequestBody(

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "7d2c508a-077e-4d99-8b61-f2ce45cfc122",
     "name": "SOMA Homecare API - Complete Collection",
-    "description": "Complete API collection untuk testing User (Pasien) dan Caregiver (Perawat) SOMA Homecare dengan Address Management yang polymorphic",
+    "description": "Complete API collection untuk testing Pengguna (Pasien) dan Caregiver (Perawat) SOMA Homecare dengan Address Management yang polymorphic",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "12778605"
   },
@@ -30,10 +30,10 @@
       ]
     },
     {
-      "name": "User - Authentication",
+      "name": "Pengguna - Authentication",
       "item": [
         {
-          "name": "User Register",
+          "name": "Pengguna Register",
           "request": {
             "method": "POST",
             "header": [
@@ -47,7 +47,7 @@
               "raw": "{\n  \"name\": \"Pasien Test\",\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/register",
+              "raw": "{{base_url}}/api/pengguna/register",
               "host": [
                 "{{base_url}}"
               ],
@@ -61,7 +61,7 @@
           "response": []
         },
         {
-          "name": "User Verify OTP",
+          "name": "Pengguna Verify OTP",
           "request": {
             "method": "POST",
             "header": [
@@ -75,7 +75,7 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"otp\": \"123456\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/verify-otp",
+              "raw": "{{base_url}}/api/pengguna/verify-otp",
               "host": [
                 "{{base_url}}"
               ],
@@ -89,7 +89,7 @@
           "response": []
         },
         {
-          "name": "User Login",
+          "name": "Pengguna Login",
           "request": {
             "method": "POST",
             "header": [
@@ -103,7 +103,7 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/login",
+              "raw": "{{base_url}}/api/pengguna/login",
               "host": [
                 "{{base_url}}"
               ],
@@ -117,7 +117,7 @@
           "response": []
         },
         {
-          "name": "User Login with Google",
+          "name": "Pengguna Login with Google",
           "request": {
             "method": "POST",
             "header": [
@@ -131,7 +131,7 @@
               "raw": "{\n  \"id_token\": \"GOOGLE_ID_TOKEN\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/login/google",
+              "raw": "{{base_url}}/api/pengguna/login/google",
               "host": [
                 "{{base_url}}"
               ],
@@ -146,12 +146,12 @@
           "response": []
         },
         {
-          "name": "User Get Terms",
+          "name": "Pengguna Get Terms",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/user/terms",
+              "raw": "{{base_url}}/api/pengguna/terms",
               "host": [
                 "{{base_url}}"
               ],
@@ -165,7 +165,7 @@
           "response": []
         },
         {
-          "name": "User Forgot Password",
+          "name": "Pengguna Forgot Password",
           "request": {
             "method": "POST",
             "header": [
@@ -179,7 +179,7 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/forgot-password",
+              "raw": "{{base_url}}/api/pengguna/forgot-password",
               "host": [
                 "{{base_url}}"
               ],
@@ -193,7 +193,7 @@
           "response": []
         },
         {
-          "name": "User Reset Password",
+          "name": "Pengguna Reset Password",
           "request": {
             "method": "POST",
             "header": [
@@ -207,7 +207,7 @@
               "raw": "{\n  \"email\": \"pasien.test@example.com\",\n  \"token\": \"RESET_TOKEN\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/reset-password",
+              "raw": "{{base_url}}/api/pengguna/reset-password",
               "host": [
                 "{{base_url}}"
               ],
@@ -221,12 +221,12 @@
           "response": []
         },
         {
-          "name": "User Google Redirect",
+          "name": "Pengguna Google Redirect",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/user/auth/google/redirect",
+              "raw": "{{base_url}}/api/pengguna/auth/google/redirect",
               "host": [
                 "{{base_url}}"
               ],
@@ -242,12 +242,12 @@
           "response": []
         },
         {
-          "name": "User Google Callback",
+          "name": "Pengguna Google Callback",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/user/auth/google/callback",
+              "raw": "{{base_url}}/api/pengguna/auth/google/callback",
               "host": [
                 "{{base_url}}"
               ],
@@ -263,7 +263,7 @@
           "response": []
         },
         {
-          "name": "User Register by Phone",
+          "name": "Pengguna Register by Phone",
           "request": {
             "method": "POST",
             "header": [
@@ -277,7 +277,7 @@
               "raw": "{\n  \"name\": \"Pasien Test\",\n  \"phone\": \"081234567890\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/register",
+              "raw": "{{base_url}}/api/pengguna/register",
               "host": [
                 "{{base_url}}"
               ],
@@ -291,7 +291,7 @@
           "response": []
         },
         {
-          "name": "User Verify OTP (Phone)",
+          "name": "Pengguna Verify OTP (Phone)",
           "request": {
             "method": "POST",
             "header": [
@@ -305,7 +305,7 @@
               "raw": "{\n  \"phone\": \"081234567890\",\n  \"otp\": \"123456\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/verify-otp",
+              "raw": "{{base_url}}/api/pengguna/verify-otp",
               "host": [
                 "{{base_url}}"
               ],
@@ -319,7 +319,7 @@
           "response": []
         },
         {
-          "name": "User Login by Phone",
+          "name": "Pengguna Login by Phone",
           "request": {
             "method": "POST",
             "header": [
@@ -333,7 +333,7 @@
               "raw": "{\n  \"phone\": \"081234567890\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/login",
+              "raw": "{{base_url}}/api/pengguna/login",
               "host": [
                 "{{base_url}}"
               ],
@@ -349,10 +349,10 @@
       ]
     },
     {
-      "name": "User - Profile Management",
+      "name": "Pengguna - Profile Management",
       "item": [
         {
-          "name": "Get User Profile",
+          "name": "Get Pengguna Profile",
           "request": {
             "method": "GET",
             "header": [
@@ -363,7 +363,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/profile",
+              "raw": "{{base_url}}/api/pengguna/profile",
               "host": [
                 "{{base_url}}"
               ],
@@ -377,7 +377,7 @@
           "response": []
         },
         {
-          "name": "Update User Profile",
+          "name": "Update Pengguna Profile",
           "request": {
             "method": "PUT",
             "header": [
@@ -396,7 +396,7 @@
               "raw": "{\n  \"name\": \"Pasien Test Updated\",\n  \"phone\": \"08123456789\",\n  \"birth_place\": \"Jakarta\",\n  \"birth_date\": \"2000-01-01\",\n  \"gender\": \"male\",\n  \"status\": \"active\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/profile",
+              "raw": "{{base_url}}/api/pengguna/profile",
               "host": [
                 "{{base_url}}"
               ],
@@ -410,7 +410,7 @@
           "response": []
         },
         {
-          "name": "Update User Profile Photo",
+          "name": "Update Pengguna Profile Photo",
           "request": {
             "method": "POST",
             "header": [
@@ -431,7 +431,7 @@
               ]
             },
             "url": {
-              "raw": "{{base_url}}/api/user/profile/photo",
+              "raw": "{{base_url}}/api/pengguna/profile/photo",
               "host": [
                 "{{base_url}}"
               ],
@@ -446,7 +446,7 @@
           "response": []
         },
         {
-          "name": "User Logout",
+          "name": "Pengguna Logout",
           "request": {
             "method": "POST",
             "header": [
@@ -457,7 +457,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/logout",
+              "raw": "{{base_url}}/api/pengguna/logout",
               "host": [
                 "{{base_url}}"
               ],
@@ -471,7 +471,7 @@
           "response": []
         },
         {
-          "name": "Delete User Account",
+          "name": "Delete Pengguna Account",
           "request": {
             "method": "DELETE",
             "header": [
@@ -482,7 +482,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/account",
+              "raw": "{{base_url}}/api/pengguna/account",
               "host": [
                 "{{base_url}}"
               ],
@@ -1009,7 +1009,7 @@
       ]
     },
     {
-      "name": "User - Patient Data Management",
+      "name": "Pengguna - Patient Data Management",
       "item": [
         {
           "name": "List All Patient Data",
@@ -1023,7 +1023,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/patient-data",
+              "raw": "{{base_url}}/api/pengguna/patient-data",
               "host": [
                 "{{base_url}}"
               ],
@@ -1048,7 +1048,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/patient-data/1",
+              "raw": "{{base_url}}/api/pengguna/patient-data/1",
               "host": [
                 "{{base_url}}"
               ],
@@ -1082,7 +1082,7 @@
               "raw": "{\n  \"nama\": \"Ayah Pasien\",\n  \"tanggal_lahir\": \"1960-05-15\",\n  \"jenis_kelamin\": \"laki-laki\",\n  \"hubungan_pasien\": \"orang tua\",\n  \"catatan_umum\": \"Pasien memiliki riwayat hipertensi dan diabetes\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/patient-data",
+              "raw": "{{base_url}}/api/pengguna/patient-data",
               "host": [
                 "{{base_url}}"
               ],
@@ -1115,7 +1115,7 @@
               "raw": "{\n  \"nama\": \"Ayah Pasien - Updated\",\n  \"catatan_umum\": \"Pasien memiliki riwayat hipertensi, diabetes, dan asma bronkitis\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/user/patient-data/1",
+              "raw": "{{base_url}}/api/pengguna/patient-data/1",
               "host": [
                 "{{base_url}}"
               ],
@@ -1141,7 +1141,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/user/patient-data/1",
+              "raw": "{{base_url}}/api/pengguna/patient-data/1",
               "host": [
                 "{{base_url}}"
               ],

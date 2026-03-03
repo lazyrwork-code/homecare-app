@@ -1,34 +1,46 @@
 <?php
 
-use App\Http\Controllers\UserAuthController;
-use App\Http\Controllers\UserProfileController;
+use App\Http\Controllers\PenggunaAuthController;
+use App\Http\Controllers\PenggunaProfileController;
 use App\Http\Controllers\CaregiverAuthController;
 use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\PatientDataController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
+use App\Http\Controllers\InformationController;
+use App\Http\Controllers\OrderController;
 
-Route::prefix('user')->group(function () {
+// Public Information endpoints (no authentication required)
+Route::prefix('information')->group(function () {
+    Route::get('layanan', [InformationController::class, 'services']);
+    Route::get('berita', [InformationController::class, 'articles']);
+    Route::get('kebijakan-privasi', [InformationController::class, 'privacyPolicy']);
+    Route::get('faq', [InformationController::class, 'faqs']);
+    Route::get('metode-pembayaran', [InformationController::class, 'paymentMethods']);
+    Route::get('syarat-ketentuan', [InformationController::class, 'termsConditions']);
+});
+
+Route::prefix('pengguna')->group(function () {
     // Rate limited auth endpoints
-    Route::post('register', [UserAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize'); // 5 attempts per 1 minute
-    Route::post('verify-otp', [UserAuthController::class, 'verifyOtp'])->middleware('throttle:10,1'); // 10 attempts per 1 minute
-    Route::post('login', [UserAuthController::class, 'login'])->middleware('throttle:10,1'); // 10 attempts per 1 minute
-    Route::post('login/google', [UserAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
-    Route::get('terms', [UserAuthController::class, 'terms']);
-    Route::post('forgot-password', [UserAuthController::class, 'forgotPassword'])->middleware('throttle:5,1'); // 5 attempts per 1 minute
-    Route::post('reset-password', [UserAuthController::class, 'resetPassword'])->middleware('throttle:5,1'); // 5 attempts per 1 minute
+    Route::post('register', [PenggunaAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize'); // 5 attempts per 1 minute
+    Route::post('verify-otp', [PenggunaAuthController::class, 'verifyOtp'])->middleware('throttle:10,1'); // 10 attempts per 1 minute
+    Route::post('login', [PenggunaAuthController::class, 'login'])->middleware('throttle:10,1'); // 10 attempts per 1 minute
+    Route::post('login/google', [PenggunaAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
+    Route::get('terms', [PenggunaAuthController::class, 'terms']);
+    Route::post('forgot-password', [PenggunaAuthController::class, 'forgotPassword'])->middleware('throttle:5,1'); // 5 attempts per 1 minute
+    Route::post('reset-password', [PenggunaAuthController::class, 'resetPassword'])->middleware('throttle:5,1'); // 5 attempts per 1 minute
 
-    Route::get('auth/google/redirect', [UserAuthController::class, 'redirectToGoogle']);
-    Route::get('auth/google/callback', [UserAuthController::class, 'handleGoogleCallback']);
+    Route::get('auth/google/redirect', [PenggunaAuthController::class, 'redirectToGoogle']);
+    Route::get('auth/google/callback', [PenggunaAuthController::class, 'handleGoogleCallback']);
     Route::get('/ping', [PingController::class, 'index']);
 
-    Route::middleware('auth.user', 'sanitize')->group(function () {
-        Route::post('logout', [UserAuthController::class, 'logout']);
-        Route::get('profile', [UserProfileController::class, 'show']);
-        Route::put('profile', [UserProfileController::class, 'update']);
-        Route::post('profile/photo', [UserProfileController::class, 'updatePhoto']);
-        Route::delete('account', [UserProfileController::class, 'destroy']);
+    Route::middleware('auth.pengguna', 'sanitize')->group(function () {
+        Route::post('logout', [PenggunaAuthController::class, 'logout']);
+        Route::get('profile', [PenggunaProfileController::class, 'show']);
+        Route::put('profile', [PenggunaProfileController::class, 'update']);
+        Route::post('profile/photo', [PenggunaProfileController::class, 'updatePhoto']);
+        Route::delete('account', [PenggunaProfileController::class, 'destroy']);
 
         // Patient Data endpoints
         Route::get('patient-data', [PatientDataController::class, 'index']);
@@ -36,6 +48,14 @@ Route::prefix('user')->group(function () {
         Route::get('patient-data/{patientData}', [PatientDataController::class, 'show']);
         Route::put('patient-data/{patientData}', [PatientDataController::class, 'update']);
         Route::delete('patient-data/{patientData}', [PatientDataController::class, 'destroy']);
+
+        // Order endpoints
+        Route::get('orders', [OrderController::class, 'index']);
+        Route::post('orders', [OrderController::class, 'store']);
+        Route::get('orders/{id}', [OrderController::class, 'show']);
+        Route::get('orders/{id}/status', [OrderController::class, 'status']);
+        Route::put('orders/{id}', [OrderController::class, 'update']);
+        Route::post('orders/{id}/cancel', [OrderController::class, 'cancel']);
     });
 });
 

@@ -25,7 +25,7 @@ class AuthenticateUser
             ->where('expires_at', '>', now())
             ->first();
 
-        if (! $session || ! $session->user || $session->user->role !== 'user') {
+        if (! $session || ! $session->user || $session->user->role !== 'pengguna') {
             return response()->json([
                 'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
             ], 401);

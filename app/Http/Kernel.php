@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'auth.user' => \App\Http\Middleware\AuthenticateUser::class,
+        'auth.pengguna' => \App\Http\Middleware\AuthenticateUser::class,
         'auth.caregiver' => \App\Http\Middleware\AuthenticateCaregiver::class,
         'auth.any' => \App\Http\Middleware\AuthenticateAny::class,
         'sanitize' => \App\Http\Middleware\SanitizeInput::class,

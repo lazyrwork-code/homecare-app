@@ -13,7 +13,7 @@ class PatientDataController extends Controller
     /**
      * Duty: index patient data for user
      * @OA\Get(
-     *     path="/api/user/patient-data",
+     *     path="/api/pengguna/patient-data",
      *     tags={"User - Patient Data"},
      *     summary="Daftar data pasien milik user login",
      *     security={{"bearerAuth":{}}},
@@ -46,7 +46,7 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/user/patient-data/{patientData}",
+     *     path="/api/pengguna/patient-data/{patientData}",
      *     tags={"User - Patient Data"},
      *     summary="Detail data pasien milik user login",
      *     security={{"bearerAuth":{}}},
@@ -81,7 +81,7 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Post(
-     *     path="/api/user/patient-data",
+     *     path="/api/pengguna/patient-data",
      *     tags={"User - Patient Data"},
      *     summary="Tambah data pasien",
      *     security={{"bearerAuth":{}}},
@@ -143,7 +143,7 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Put(
-     *     path="/api/user/patient-data/{patientData}",
+     *     path="/api/pengguna/patient-data/{patientData}",
      *     tags={"User - Patient Data"},
      *     summary="Perbarui data pasien",
      *     security={{"bearerAuth":{}}},
@@ -204,7 +204,7 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Delete(
-     *     path="/api/user/patient-data/{patientData}",
+     *     path="/api/pengguna/patient-data/{patientData}",
      *     tags={"User - Patient Data"},
      *     summary="Hapus data pasien",
      *     security={{"bearerAuth":{}}},
