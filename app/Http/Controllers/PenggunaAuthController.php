@@ -119,22 +119,15 @@ class PenggunaAuthController extends Controller
                 ],
             ], 201);
         } else {
-            try {
-                (new \App\Services\WhatsAppService())->sendOtp($user->phone, $otpCode);
-            } catch (\Throwable $e) {
-                Log::error('Gagal trigger WhatsAppService', [
-                    'user_id' => $user->id,
-                    'phone' => $user->phone,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            // For phone registration - just return OTP in response (no WhatsApp integration)
             return response()->json([
-                'message' => 'Registrasi pasien berhasil, OTP dikirim ke nomor HP terdaftar',
+                'message' => 'Registrasi pasien berhasil, gunakan OTP berikut untuk verifikasi',
                 'user' => [
                     'id' => $user->id,
                     'name' => $user->name,
                     'phone' => $user->phone,
                 ],
+                'otp' => $otpCode, // OTP untuk verifikasi (development only)
             ], 201);
         }
     }
