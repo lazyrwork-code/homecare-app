@@ -20,32 +20,16 @@ return new class extends Migration
             $table->date('visit_date');
             $table->time('visit_time')->nullable();
             
-            // Tanda-tanda Vital (JSON)
-            $table->json('vital_signs')->nullable()->comment('JSON: blood_pressure_systolic, blood_pressure_diastolic, temperature, heart_rate, respiratory_rate, sp_o2, pain_scale');
+            // Keluhan Pasien
+            $table->text('complaint')->nullable();
             
-            // Asesmen Kondisi Pasien (JSON)
-            $table->json('assessment')->nullable()->comment('JSON: keluhan_utama, kesadaran, kondisi_fisik_umum');
-            
-            // Tindakan (JSON)
-            $table->json('actions')->nullable()->comment('JSON: routine_actions[], detail_tindakan');
-            
-            // Kesimpulan
-            $table->text('conclusion')->nullable();
+            // Hasil Pemeriksaan
+            $table->text('examination_result')->nullable();
             
             // Foto (path ke storage)
             $table->string('photo_path')->nullable();
             $table->string('photo_original_name')->nullable();
             
-            $table->timestamps();
-        });
-
-        // Tabel untuk obat-obat yang diberikan (one-to-many dengan visit_notes)
-        Schema::create('visit_note_medications', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('visit_note_id')->constrained('visit_notes')->onDelete('cascade');
-            $table->string('nama_obat')->nullable();
-            $table->string('dosis')->nullable();
-            $table->string('cara_pemberian')->nullable();
             $table->timestamps();
         });
     }
@@ -55,7 +39,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('visit_note_medications');
         Schema::dropIfExists('visit_notes');
     }
 };

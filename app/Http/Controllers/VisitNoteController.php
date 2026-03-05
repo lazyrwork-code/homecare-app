@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\VisitNote;
-use App\Models\VisitNoteMedication;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +32,7 @@ class VisitNoteController extends Controller
         }
 
         // Get visit notes for this order
-        $visitNotes = VisitNote::with(['medications', 'caregiver'])
+        $visitNotes = VisitNote::with(['caregiver'])
             ->where('order_id', $orderId)
             ->orderBy('visit_date', 'desc')
             ->get();
@@ -44,13 +43,9 @@ class VisitNoteController extends Controller
                 'id' => $note->id,
                 'visit_date' => $note->visit_date,
                 'visit_time' => $note->visit_time,
-                'vital_signs' => $note->vital_signs,
-                'vital_signs_formatted' => $note->getVitalSignsFormatted(),
-                'assessment' => $note->assessment,
-                'actions' => $note->actions,
-                'conclusion' => $note->conclusion,
+                'complaint' => $note->complaint,
+                'examination_result' => $note->examination_result,
                 'photo_url' => $note->photo_path ? asset('storage/' . $note->photo_path) : null,
-                'medications' => $note->medications,
                 'caregiver' => $note->caregiver ? [
                     'id' => $note->caregiver->id,
                     'name' => $note->caregiver->name,
@@ -94,7 +89,7 @@ class VisitNoteController extends Controller
     {
         $caregiver = Auth::user();
         
-        $query = VisitNote::with(['order.patientData', 'order.service', 'medications'])
+        $query = VisitNote::with(['order.patientData', 'order.service'])
             ->where('caregiver_id', $caregiver->id);
 
         // Filter by date range
@@ -123,7 +118,7 @@ class VisitNoteController extends Controller
     {
         $caregiver = Auth::user();
         
-        $visitNote = VisitNote::with(['order.patientData', 'order.service', 'medications'])
+        $visitNote = VisitNote::with(['order.patientData', 'order.service'])
             ->where('id', $id)
             ->where('caregiver_id', $caregiver->id)
             ->first();
@@ -148,13 +143,9 @@ class VisitNoteController extends Controller
                 'service' => $visitNote->order->service ? $visitNote->order->service->name : null,
                 'visit_date' => $visitNote->visit_date,
                 'visit_time' => $visitNote->visit_time,
-                'vital_signs' => $visitNote->vital_signs,
-                'vital_signs_formatted' => $visitNote->getVitalSignsFormatted(),
-                'assessment' => $visitNote->assessment,
-                'actions' => $visitNote->actions,
-                'conclusion' => $visitNote->conclusion,
+                'complaint' => $visitNote->complaint,
+                'examination_result' => $visitNote->examination_result,
                 'photo_url' => $visitNote->photo_path ? asset('storage/' . $visitNote->photo_path) : null,
-                'medications' => $visitNote->medications,
                 'can_edit' => $visitNote->canEdit(),
                 'created_at' => $visitNote->created_at,
                 'updated_at' => $visitNote->updated_at,
@@ -174,28 +165,9 @@ class VisitNoteController extends Controller
             'order_id' => 'required|exists:orders,id',
             'visit_date' => 'required|date',
             'visit_time' => 'nullable',
-            'vital_signs' => 'nullable|array',
-            'vital_signs.blood_pressure_systolic' => 'nullable|numeric|min:0|max:300',
-            'vital_signs.blood_pressure_diastolic' => 'nullable|numeric|min:0|max:200',
-            'vital_signs.temperature' => 'nullable|numeric|min:30|max:45',
-            'vital_signs.heart_rate' => 'nullable|numeric|min:0|max:250',
-            'vital_signs.respiratory_rate' => 'nullable|numeric|min:0|max:60',
-            'vital_signs.sp_o2' => 'nullable|numeric|min:0|max:100',
-            'vital_signs.pain_scale' => 'nullable|integer|min:1|max:10',
-            'assessment' => 'nullable|array',
-            'assessment.keluhan_utama' => 'nullable|string|max:1000',
-            'assessment.kesadaran' => 'nullable|string|in:Compos Mentis,Apatis,Somnolen,Stupor,Koma',
-            'assessment.kondisi_fisik_umum' => 'nullable|string|max:1000',
-            'actions' => 'nullable|array',
-            'actions.routine_actions' => 'nullable|array',
-            'actions.routine_actions.*' => 'nullable|string|max:255',
-            'actions.detail_tindakan' => 'nullable|string|max:2000',
-            'conclusion' => 'nullable|string|max:2000',
+            'complaint' => 'nullable|string|max:5000',
+            'examination_result' => 'nullable|string|max:5000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'medications' => 'nullable|array',
-            'medications.*.nama_obat' => 'nullable|string|max:255',
-            'medications.*.dosis' => 'nullable|string|max:100',
-            'medications.*.cara_pemberian' => 'nullable|string|max:100',
         ]);
 
         // Verify caregiver is assigned to this order
@@ -216,12 +188,12 @@ class VisitNoteController extends Controller
         if ($hoursDiff > 24) {
             return response()->json([
                 'success' => false,
-                'message' => 'Catatan kunjungan hanya dapat ditambahkan maksimal 24 jam setelah order dibuat. Waktu yang tersisa: ' . (24 - $hoursDiff) . ' jam yang lalu.',
+                'message' => 'Catatan kunjungan hanya dapat ditambahkan maksimal 24 jam setelah order dibuat.',
                 'hours_ago' => $hoursDiff
             ], 422);
         }
 
-        // Handle photo upload
+        // Handle photo upload (opsional)
         $photoPath = null;
         $photoOriginalName = null;
         if ($request->hasFile('photo')) {
@@ -235,30 +207,16 @@ class VisitNoteController extends Controller
             'caregiver_id' => $caregiver->id,
             'visit_date' => $validated['visit_date'],
             'visit_time' => $validated['visit_time'] ?? now()->format('H:i:s'),
-            'vital_signs' => $validated['vital_signs'] ?? null,
-            'assessment' => $validated['assessment'] ?? null,
-            'actions' => $validated['actions'] ?? null,
-            'conclusion' => $validated['conclusion'] ?? null,
+            'complaint' => $validated['complaint'] ?? null,
+            'examination_result' => $validated['examination_result'] ?? null,
             'photo_path' => $photoPath,
             'photo_original_name' => $photoOriginalName,
         ]);
 
-        // Create medications if provided
-        if (!empty($validated['medications'])) {
-            foreach ($validated['medications'] as $medication) {
-                VisitNoteMedication::create([
-                    'visit_note_id' => $visitNote->id,
-                    'nama_obat' => $medication['nama_obat'] ?? null,
-                    'dosis' => $medication['dosis'] ?? null,
-                    'cara_pemberian' => $medication['cara_pemberian'] ?? null,
-                ]);
-            }
-        }
-
         return response()->json([
             'success' => true,
             'message' => 'Catatan kunjungan berhasil ditambahkan',
-            'data' => $visitNote->load('medications')
+            'data' => $visitNote
         ], 201);
     }
 
@@ -291,28 +249,9 @@ class VisitNoteController extends Controller
         $validated = $request->validate([
             'visit_date' => 'sometimes|date',
             'visit_time' => 'nullable',
-            'vital_signs' => 'nullable|array',
-            'vital_signs.blood_pressure_systolic' => 'nullable|numeric|min:0|max:300',
-            'vital_signs.blood_pressure_diastolic' => 'nullable|numeric|min:0|max:200',
-            'vital_signs.temperature' => 'nullable|numeric|min:30|max:45',
-            'vital_signs.heart_rate' => 'nullable|numeric|min:0|max:250',
-            'vital_signs.respiratory_rate' => 'nullable|numeric|min:0|max:60',
-            'vital_signs.sp_o2' => 'nullable|numeric|min:0|max:100',
-            'vital_signs.pain_scale' => 'nullable|integer|min:1|max:10',
-            'assessment' => 'nullable|array',
-            'assessment.keluhan_utama' => 'nullable|string|max:1000',
-            'assessment.kesadaran' => 'nullable|string|in:Compos Mentis,Apatis,Somnolen,Stupor,Koma',
-            'assessment.kondisi_fisik_umum' => 'nullable|string|max:1000',
-            'actions' => 'nullable|array',
-            'actions.routine_actions' => 'nullable|array',
-            'actions.routine_actions.*' => 'nullable|string|max:255',
-            'actions.detail_tindakan' => 'nullable|string|max:2000',
-            'conclusion' => 'nullable|string|max:2000',
+            'complaint' => 'nullable|string|max:5000',
+            'examination_result' => 'nullable|string|max:5000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'medications' => 'nullable|array',
-            'medications.*.nama_obat' => 'nullable|string|max:255',
-            'medications.*.dosis' => 'nullable|string|max:100',
-            'medications.*.cara_pemberian' => 'nullable|string|max:100',
         ]);
 
         // Handle photo upload (replace old one)
@@ -329,26 +268,10 @@ class VisitNoteController extends Controller
         // Update visit note
         $visitNote->update($validated);
 
-        // Update medications if provided
-        if ($request->has('medications')) {
-            // Delete old medications
-            $visitNote->medications()->delete();
-            
-            // Create new medications
-            foreach ($validated['medications'] as $medication) {
-                VisitNoteMedication::create([
-                    'visit_note_id' => $visitNote->id,
-                    'nama_obat' => $medication['nama_obat'] ?? null,
-                    'dosis' => $medication['dosis'] ?? null,
-                    'cara_pemberian' => $medication['cara_pemberian'] ?? null,
-                ]);
-            }
-        }
-
         return response()->json([
             'success' => true,
             'message' => 'Catatan kunjungan berhasil diperbarui',
-            'data' => $visitNote->load('medications')
+            'data' => $visitNote
         ], 200);
     }
 
@@ -376,7 +299,8 @@ class VisitNoteController extends Controller
                 'message' => 'Unauthorized. Hanya admin yang dapat mengakses fitur ini.'
             ], 403);
         }
-        $query = VisitNote::with(['order.patientData', 'order.service', 'caregiver', 'medications']);
+
+        $query = VisitNote::with(['order.patientData', 'order.service', 'order.user', 'caregiver']);
 
         // Filter by date range
         if ($request->has('start_date') && $request->has('end_date')) {
@@ -422,7 +346,7 @@ class VisitNoteController extends Controller
             ], 403);
         }
 
-        $visitNote = VisitNote::with(['order.patientData', 'order.service', 'order.user', 'caregiver', 'medications'])
+        $visitNote = VisitNote::with(['order.patientData', 'order.service', 'order.user', 'caregiver'])
             ->find($id);
 
         if (!$visitNote) {
@@ -454,13 +378,9 @@ class VisitNoteController extends Controller
                 ] : null,
                 'visit_date' => $visitNote->visit_date,
                 'visit_time' => $visitNote->visit_time,
-                'vital_signs' => $visitNote->vital_signs,
-                'vital_signs_formatted' => $visitNote->getVitalSignsFormatted(),
-                'assessment' => $visitNote->assessment,
-                'actions' => $visitNote->actions,
-                'conclusion' => $visitNote->conclusion,
+                'complaint' => $visitNote->complaint,
+                'examination_result' => $visitNote->examination_result,
                 'photo_url' => $visitNote->photo_path ? asset('storage/' . $visitNote->photo_path) : null,
-                'medications' => $visitNote->medications,
                 'can_edit' => $visitNote->canEdit(),
                 'created_at' => $visitNote->created_at,
                 'updated_at' => $visitNote->updated_at,
@@ -485,27 +405,9 @@ class VisitNoteController extends Controller
             'caregiver_id' => 'required|exists:users,id',
             'visit_date' => 'required|date',
             'visit_time' => 'nullable',
-            'vital_signs' => 'nullable|array',
-            'vital_signs.blood_pressure_systolic' => 'nullable|numeric|min:0|max:300',
-            'vital_signs.blood_pressure_diastolic' => 'nullable|numeric|min:0|max:200',
-            'vital_signs.temperature' => 'nullable|numeric|min:30|max:45',
-            'vital_signs.heart_rate' => 'nullable|numeric|min:0|max:250',
-            'vital_signs.respiratory_rate' => 'nullable|numeric|min:0|max:60',
-            'vital_signs.sp_o2' => 'nullable|numeric|min:0|max:100',
-            'vital_signs.pain_scale' => 'nullable|integer|min:1|max:10',
-            'assessment' => 'nullable|array',
-            'assessment.keluhan_utama' => 'nullable|string|max:1000',
-            'assessment.kesadaran' => 'nullable|string|in:Compos Mentis,Apatis,Somnolen,Stupor,Koma',
-            'assessment.kondisi_fisik_umum' => 'nullable|string|max:1000',
-            'actions' => 'nullable|array',
-            'actions.routine_actions' => 'nullable|array',
-            'actions.detail_tindakan' => 'nullable|string|max:2000',
-            'conclusion' => 'nullable|string|max:2000',
+            'complaint' => 'nullable|string|max:5000',
+            'examination_result' => 'nullable|string|max:5000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'medications' => 'nullable|array',
-            'medications.*.nama_obat' => 'nullable|string|max:255',
-            'medications.*.dosis' => 'nullable|string|max:100',
-            'medications.*.cara_pemberian' => 'nullable|string|max:100',
         ]);
 
         // Handle photo upload
@@ -522,30 +424,16 @@ class VisitNoteController extends Controller
             'caregiver_id' => $validated['caregiver_id'],
             'visit_date' => $validated['visit_date'],
             'visit_time' => $validated['visit_time'] ?? now()->format('H:i:s'),
-            'vital_signs' => $validated['vital_signs'] ?? null,
-            'assessment' => $validated['assessment'] ?? null,
-            'actions' => $validated['actions'] ?? null,
-            'conclusion' => $validated['conclusion'] ?? null,
+            'complaint' => $validated['complaint'] ?? null,
+            'examination_result' => $validated['examination_result'] ?? null,
             'photo_path' => $photoPath,
             'photo_original_name' => $photoOriginalName,
         ]);
 
-        // Create medications if provided
-        if (!empty($validated['medications'])) {
-            foreach ($validated['medications'] as $medication) {
-                VisitNoteMedication::create([
-                    'visit_note_id' => $visitNote->id,
-                    'nama_obat' => $medication['nama_obat'] ?? null,
-                    'dosis' => $medication['dosis'] ?? null,
-                    'cara_pemberian' => $medication['cara_pemberian'] ?? null,
-                ]);
-            }
-        }
-
         return response()->json([
             'success' => true,
             'message' => 'Catatan kunjungan berhasil ditambahkan',
-            'data' => $visitNote->load('medications')
+            'data' => $visitNote
         ], 201);
     }
 
@@ -574,27 +462,9 @@ class VisitNoteController extends Controller
             'caregiver_id' => 'sometimes|exists:users,id',
             'visit_date' => 'sometimes|date',
             'visit_time' => 'nullable',
-            'vital_signs' => 'nullable|array',
-            'vital_signs.blood_pressure_systolic' => 'nullable|numeric|min:0|max:300',
-            'vital_signs.blood_pressure_diastolic' => 'nullable|numeric|min:0|max:200',
-            'vital_signs.temperature' => 'nullable|numeric|min:30|max:45',
-            'vital_signs.heart_rate' => 'nullable|numeric|min:0|max:250',
-            'vital_signs.respiratory_rate' => 'nullable|numeric|min:0|max:60',
-            'vital_signs.sp_o2' => 'nullable|numeric|min:0|max:100',
-            'vital_signs.pain_scale' => 'nullable|integer|min:1|max:10',
-            'assessment' => 'nullable|array',
-            'assessment.keluhan_utama' => 'nullable|string|max:1000',
-            'assessment.kesadaran' => 'nullable|string|in:Compos Mentis,Apatis,Somnolen,Stupor,Koma',
-            'assessment.kondisi_fisik_umum' => 'nullable|string|max:1000',
-            'actions' => 'nullable|array',
-            'actions.routine_actions' => 'nullable|array',
-            'actions.detail_tindakan' => 'nullable|string|max:2000',
-            'conclusion' => 'nullable|string|max:2000',
+            'complaint' => 'nullable|string|max:5000',
+            'examination_result' => 'nullable|string|max:5000',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
-            'medications' => 'nullable|array',
-            'medications.*.nama_obat' => 'nullable|string|max:255',
-            'medications.*.dosis' => 'nullable|string|max:100',
-            'medications.*.cara_pemberian' => 'nullable|string|max:100',
         ]);
 
         // Handle photo upload (replace old one)
@@ -611,26 +481,10 @@ class VisitNoteController extends Controller
         // Update visit note
         $visitNote->update($validated);
 
-        // Update medications if provided
-        if ($request->has('medications')) {
-            // Delete old medications
-            $visitNote->medications()->delete();
-            
-            // Create new medications
-            foreach ($validated['medications'] as $medication) {
-                VisitNoteMedication::create([
-                    'visit_note_id' => $visitNote->id,
-                    'nama_obat' => $medication['nama_obat'] ?? null,
-                    'dosis' => $medication['dosis'] ?? null,
-                    'cara_pemberian' => $medication['cara_pemberian'] ?? null,
-                ]);
-            }
-        }
-
         return response()->json([
             'success' => true,
             'message' => 'Catatan kunjungan berhasil diperbarui',
-            'data' => $visitNote->load('medications')
+            'data' => $visitNote
         ], 200);
     }
 
@@ -659,9 +513,6 @@ class VisitNoteController extends Controller
         if ($visitNote->photo_path) {
             Storage::disk('public')->delete($visitNote->photo_path);
         }
-
-        // Delete medications (cascade should handle this, but explicitly delete for safety)
-        $visitNote->medications()->delete();
 
         // Delete visit note
         $visitNote->delete();
