@@ -6,6 +6,7 @@ use App\Http\Controllers\CaregiverAuthController;
 use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\PatientDataController;
+use App\Http\Controllers\VisitNoteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
@@ -56,6 +57,9 @@ Route::prefix('pengguna')->group(function () {
         Route::get('orders/{id}/status', [OrderController::class, 'status']);
         Route::put('orders/{id}', [OrderController::class, 'update']);
         Route::post('orders/{id}/cancel', [OrderController::class, 'cancel']);
+        
+        // CK002 - Endpoint Catatan Kunjungan untuk Pasien
+        Route::get('orders/{orderId}/visit-notes', [VisitNoteController::class, 'getByOrder']);
     });
 });
 
@@ -72,6 +76,12 @@ Route::prefix('caregiver')->group(function () {
         Route::put('profile', [CaregiverProfileController::class, 'update']);
         Route::post('profile/photo', [CaregiverProfileController::class, 'updatePhoto']);
         Route::delete('account', [CaregiverProfileController::class, 'destroy']);
+        
+        // CK003 - Endpoint Catatan Kunjungan untuk Caregiver
+        Route::get('visit-notes', [VisitNoteController::class, 'caregiverIndex']);
+        Route::get('visit-notes/{id}', [VisitNoteController::class, 'caregiverShow']);
+        Route::post('visit-notes', [VisitNoteController::class, 'caregiverStore']);
+        Route::put('visit-notes/{id}', [VisitNoteController::class, 'caregiverUpdate']);
     });
 });
 
@@ -82,4 +92,14 @@ Route::middleware(['auth.any', 'sanitize'])->group(function () {
     Route::get('addresses/{address}', [AddressController::class, 'show']);
     Route::put('addresses/{address}', [AddressController::class, 'update']);
     Route::delete('addresses/{address}', [AddressController::class, 'destroy']);
+});
+
+// CK004 - Endpoint Admin untuk Manajemen Catatan Kunjungan
+// Menggunakan auth.any dengan pengecekan role di dalam controller
+Route::middleware(['auth.any', 'sanitize'])->prefix('admin')->group(function () {
+    Route::get('visit-notes', [VisitNoteController::class, 'adminIndex']);
+    Route::get('visit-notes/{id}', [VisitNoteController::class, 'adminShow']);
+    Route::post('visit-notes', [VisitNoteController::class, 'adminStore']);
+    Route::put('visit-notes/{id}', [VisitNoteController::class, 'adminUpdate']);
+    Route::delete('visit-notes/{id}', [VisitNoteController::class, 'adminDestroy']);
 });
