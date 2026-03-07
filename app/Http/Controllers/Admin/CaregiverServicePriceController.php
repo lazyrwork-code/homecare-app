@@ -3,23 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CaregiverProfile;
 use App\Models\CaregiverServicePrice;
 use App\Models\ServiceOption;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class CaregiverServicePriceController extends Controller
 {
     // GET /api/admin/caregivers/{caregiver}/prices
-    public function index(User $caregiver)
+    public function index(int $caregiver)
     {
-        $prices = $caregiver->caregiverPrices()->with('serviceOption')->get();
+        $profile = CaregiverProfile::findOrFail($caregiver);
+        $prices  = $profile->user->caregiverPrices()->with('serviceOption.service')->get();
         return response()->json($prices);
     }
 
     // POST /api/admin/caregivers/{caregiver}/prices
-    public function store(Request $request, User $caregiver)
+    public function store(Request $request, int $caregiver)
     {
+        $profile = CaregiverProfile::findOrFail($caregiver);
+        $user    = $profile->user;
+
         $option = ServiceOption::findOrFail($request->service_option_id);
 
         $request->validate([
@@ -29,7 +33,7 @@ class CaregiverServicePriceController extends Controller
 
         $price = CaregiverServicePrice::updateOrCreate(
             [
-                'caregiver_id'      => $caregiver->id,
+                'caregiver_id'      => $user->id,
                 'service_option_id' => $request->service_option_id,
             ],
             [
@@ -41,7 +45,7 @@ class CaregiverServicePriceController extends Controller
     }
 
     // PUT /api/admin/caregivers/{caregiver}/prices/{price}
-    public function update(Request $request, User $caregiver, CaregiverServicePrice $price)
+    public function update(Request $request, int $caregiver, CaregiverServicePrice $price)
     {
         $option = ServiceOption::findOrFail($price->service_option_id);
 
@@ -51,11 +55,11 @@ class CaregiverServicePriceController extends Controller
 
         $price->update(['custom_price' => $request->custom_price]);
 
-        return response()->json($price);
+        return response()->json($price->load('serviceOption.service'));
     }
 
     // DELETE /api/admin/caregivers/{caregiver}/prices/{price}
-    public function destroy(User $caregiver, CaregiverServicePrice $price)
+    public function destroy(int $caregiver, CaregiverServicePrice $price)
     {
         $price->delete();
         return response()->json(['message' => 'Harga khusus berhasil dihapus.']);
