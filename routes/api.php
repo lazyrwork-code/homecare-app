@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 // Public Information endpoints (no authentication required)
 Route::prefix('information')->group(function () {
@@ -74,6 +75,13 @@ Route::prefix('caregiver')->group(function () {
         Route::delete('account', [CaregiverProfileController::class, 'destroy']);
     });
 });
+
+Route::prefix('api/caregiver')->group(function () {
+    // Pilih layanan yang dikuasai
+    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
+    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
+});
+
 
 // Generic/Universal Address endpoints (accessible by all authenticated roles)
 Route::middleware(['auth.any', 'sanitize'])->group(function () {
