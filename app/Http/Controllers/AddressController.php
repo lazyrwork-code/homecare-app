@@ -38,9 +38,7 @@ class AddressController extends Controller
             ->orderBy('is_primary', 'desc')
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($address) {
-                return $this->formatAddress($address);
-            });
+            ->map(fn ($address) => $this->formatAddress($address));
 
         $session->last_used_at = now();
         $session->save();
