@@ -23,6 +23,14 @@ Route::prefix('information')->group(function () {
     Route::get('syarat-ketentuan', [InformationController::class, 'termsConditions']);
 });
 
+// Public Customer Service endpoints (no authentication required)
+Route::prefix('customer-service')->group(function () {
+    Route::get('/', [CustomerServiceController::class, 'index']);
+    Route::get('/active', [CustomerServiceController::class, 'active']);
+    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
+    Route::get('/{id}', [CustomerServiceController::class, 'show']);
+});
+
 Route::prefix('pengguna')->group(function () {
     // Rate limited auth endpoints
     Route::post('register', [PenggunaAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize'); // 5 attempts per 1 minute

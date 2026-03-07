@@ -33,7 +33,9 @@ class PatientDataController extends Controller
         $patientDataList = PatientData::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(fn ($data) => $this->formatPatientData($data));
+            ->map(function ($data) {
+                return $this->formatPatientData($data);
+            });
 
         $session->last_used_at = now();
         $session->save();
