@@ -97,4 +97,11 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Customer Service Configuration
+    |--------------------------------------------------------------------------
+    */
+    'cs_default_message' => env('CS_DEFAULT_MESSAGE', 'Halo {name}, saya butuh bantuan terkait layanan homecare.'),
+
 ];

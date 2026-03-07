@@ -6,6 +6,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\AdminAddressController;
 use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -21,7 +22,6 @@ Route::post('/api/login', [AuthController::class, 'login']);
 Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/me', [AuthController::class, 'me'])->middleware('auth');
 Route::get('/api/menus', [MenuController::class, 'index']);
-
 
 Route::prefix('api/satusehat')->group(function () {
     Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
@@ -108,12 +108,6 @@ Route::prefix('api/admin')->group(function () {
     Route::post('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'store']);
     Route::put('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'update']);
     Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
-});
-
-Route::prefix('api/caregiver')->group(function () {
-    // Pilih layanan yang dikuasai
-    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
-    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
 });
 
 Route::get('/{any}', function () {
