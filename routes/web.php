@@ -106,12 +106,6 @@ Route::prefix('api/admin')->group(function () {
     Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
 });
 
-Route::prefix('api/caregiver')->group(function () {
-    // Pilih layanan yang dikuasai
-    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
-    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
-});
-
 Route::get('/{any}', function () {
     return view('app');
 })->where('any', '.*');
