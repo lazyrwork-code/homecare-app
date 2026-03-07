@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\CustomerServiceController;
+use App\Http\Controllers\RatingController;
 
 // Public Information endpoints (no authentication required)
 Route::prefix('information')->group(function () {
@@ -69,7 +71,18 @@ Route::prefix('pengguna')->group(function () {
         
         // CK002 - Endpoint Catatan Kunjungan untuk Pasien
         Route::get('orders/{orderId}/visit-notes', [VisitNoteController::class, 'getByOrder']);
+
+        // Rating - User rates Caregiver
+        Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeUserToCaregiver']);
     });
+});
+
+// Customer Service - Public endpoints
+Route::prefix('customer-service')->group(function () {
+    Route::get('/', [CustomerServiceController::class, 'index']);
+    Route::get('/active', [CustomerServiceController::class, 'active']);
+    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
+    Route::get('/{id}', [CustomerServiceController::class, 'show']);
 });
 
 Route::prefix('caregiver')->group(function () {
@@ -91,8 +104,18 @@ Route::prefix('caregiver')->group(function () {
         Route::get('visit-notes/{id}', [VisitNoteController::class, 'caregiverShow']);
         Route::post('visit-notes', [VisitNoteController::class, 'caregiverStore']);
         Route::put('visit-notes/{id}', [VisitNoteController::class, 'caregiverUpdate']);
+
+        // Rating - Caregiver rates User
+        Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
     });
 });
+
+Route::prefix('api/caregiver')->group(function () {
+    // Pilih layanan yang dikuasai
+    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
+    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
+});
+
 
 // Generic/Universal Address endpoints (accessible by all authenticated roles)
 Route::middleware(['auth.any', 'sanitize'])->group(function () {

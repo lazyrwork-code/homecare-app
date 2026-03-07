@@ -21,7 +21,6 @@ Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/me', [AuthController::class, 'me'])->middleware('auth');
 Route::get('/api/menus', [MenuController::class, 'index']);
 
-
 Route::prefix('api/satusehat')->group(function () {
     Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
     Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
