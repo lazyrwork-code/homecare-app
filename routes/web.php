@@ -13,7 +13,6 @@ use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
-use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
