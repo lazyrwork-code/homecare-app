@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -19,8 +20,17 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
+        'role',
+        'role_id',
+        'status',
         'password',
+        'phone',
+        'birth_place',
+        'birth_date',
+        'gender',
+        'profile_photo_path',
     ];
 
     /**
@@ -44,5 +54,27 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Get all addresses for this user.
+     */
+    public function addresses(): MorphMany
+    {
+        return $this->morphMany(Address::class, 'addressable');
+    }
+
+    // Layanan yang dikuasai caregiver
+    public function services()
+    {
+        return $this->belongsToMany(Service::class, 'caregiver_services', 'caregiver_id', 'service_id')
+                    ->withPivot('is_active')
+                    ->withTimestamps();
+    }
+
+    // Harga khusus caregiver
+    public function caregiverPrices()
+    {
+        return $this->hasMany(CaregiverServicePrice::class, 'caregiver_id');
     }
 }

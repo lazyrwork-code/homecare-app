@@ -1,0 +1,285 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory('/'),
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { left: 0, top: 0 }
+  },
+  routes: [
+    {
+      path: '/',
+      name: 'Home',
+      component: () => import('../views/Auth/Signin.vue'),
+      meta: { title: 'Signin' },
+    },
+    {
+      path: '/signin',
+      name: 'Signin',
+      component: () => import('../views/Auth/Signin.vue'),
+      meta: { title: 'Signin' },
+    },
+    {
+      path: '/signup',
+      name: 'Signup',
+      component: () => import('../views/Auth/Signup.vue'),
+      meta: { title: 'Signup' },
+    },
+    {
+      path: '/dashboard',
+      name: 'Dashboard',
+      component: () => import('../views/Dashboard.vue'),
+      meta: { title: 'Dashboard', requiresAuth: true },
+    },
+    {
+      path: '/calendar',
+      name: 'Calendar',
+      component: () => import('../views/Others/Calendar.vue'),
+      meta: { title: 'Calendar', requiresAuth: true },
+    },
+    {
+      path: '/profile',
+      name: 'Profile',
+      component: () => import('../views/Others/UserProfile.vue'),
+      meta: { title: 'Profile', requiresAuth: true },
+    },
+    {
+      path: '/setting',
+      name: 'Setting',
+      component: () => import('../views/Pages/Setting.vue'),
+      meta: { title: 'Setting', requiresAuth: true },
+    },
+    {
+      path: '/form-elements',
+      name: 'Form Elements',
+      component: () => import('../views/Forms/FormElements.vue'),
+      meta: { title: 'Form Elements', requiresAuth: true },
+    },
+    {
+      path: '/basic-tables',
+      name: 'Basic Tables',
+      component: () => import('../views/Tables/BasicTables.vue'),
+      meta: { title: 'Basic Tables', requiresAuth: true },
+    },
+    //Section: Admin Management
+    {
+      path: '/admins',
+      name: 'Admins',
+      component: () => import('../views/Tables/Admins.vue'),
+      meta: { title: 'Admin Management', requiresAuth: true },
+    },
+    {
+      path: '/admins/add',
+      name: 'AdminAdd',
+      component: () => import('../components/forms/Admin/AdminAdd.vue'),
+      meta: { title: 'Tambah Admin', requiresAuth: true },
+    },
+    {
+      path: '/admins/:id',
+      name: 'AdminDetail',
+      component: () => import('../components/forms/Admin/AdminDetail.vue'),
+      meta: { title: 'Admin Detail', requiresAuth: true },
+    },
+    {
+      path: '/admins/:id/edit',
+      name: 'AdminEdit',
+      component: () => import('../components/forms/Admin/AdminEdit.vue'),
+      meta: { title: 'Admin Edit', requiresAuth: true },
+    },
+    //Section: Caregiver Management
+    {
+      path: '/caregiver',
+      name: 'Caregiver',
+      component: () => import('../views/Tables/Caregiver.vue'),
+      meta: { title: 'Caregiver', requiresAuth: true },
+    },
+    {
+      path: '/caregiver/register',
+      name: 'CaregiverRegister',
+      component: () => import('../components/forms/Caregiver/CaregiverRegister.vue'),
+      meta: { title: 'Caregiver Register', requiresAuth: true },
+    },
+    {
+      path: '/caregiver/:id',
+      name: 'CaregiverDetail',
+      component: () => import('../components/forms/Caregiver/CaregiverDetail.vue'),
+      meta: { title: 'Caregiver Detail', requiresAuth: true },
+    },
+    {
+      path: '/caregiver/:id/edit',
+      name: 'CaregiverEdit',
+      component: () => import('../components/forms/Caregiver/CaregiverEdit.vue'),
+      meta: { title: 'Caregiver Edit', requiresAuth: true },
+    },
+    //Section: User Management
+    {
+      path: '/user',
+      name: 'User',
+      component: () => import('../views/Tables/User.vue'),
+      meta: { title: 'User', requiresAuth: true },
+    },
+    {
+      path: '/user/:id',
+      name: 'UserDetail',
+      component: () => import('../components/forms/User/UserDetail.vue'),
+      meta: { title: 'User Detail', requiresAuth: true },
+    },
+    {
+      path: '/user/:id/edit',
+      name: 'UserEdit',
+      component: () => import('../components/forms/User/UserEdit.vue'),
+      meta: { title: 'User Edit', requiresAuth: true },
+    },
+    //Section: Patient Management
+    {
+      path: '/patient',
+      name: 'Patient',
+      component: () => import('../views/Tables/Patient.vue'),
+      meta: { title: 'Patient', requiresAuth: true },
+    },
+    {
+      path: '/patient/add',
+      name: 'PatientAdd',
+      component: () => import('../components/forms/Patient/PatientAdd.vue'),
+      meta: { title: 'Patient Add', requiresAuth: true },
+    },
+    {
+      path: '/patient/:id',
+      name: 'PatientDetail',
+      component: () => import('../components/forms/Patient/PatientDetail.vue'),
+      meta: { title: 'Patient Detail', requiresAuth: true },
+    },
+    {
+      path: '/patient/:id/edit',
+      name: 'PatientEdit',
+      component: () => import('../components/forms/Patient/PatientEdit.vue'),
+      meta: { title: 'Patient Edit', requiresAuth: true },
+    },
+    //Section: Address Management
+    {
+      path: '/address',
+      name: 'Address',
+      component: () => import('../views/Tables/Address.vue'),
+      meta: { title: 'Address', requiresAuth: true },
+    },
+    {
+      path: '/address/add',
+      name: 'AddressAdd',
+      component: () => import('../components/forms/Address/AddressAdd.vue'),
+      meta: { title: 'Address Add', requiresAuth: true },
+    },
+    {
+      path: '/address/:id',
+      name: 'AddressDetail',
+      component: () => import('../components/forms/Address/AddressDetail.vue'),
+      meta: { title: 'Address Detail', requiresAuth: true },
+    },
+    {
+      path: '/address/:id/edit',
+      name: 'AddressEdit',
+      component: () => import('../components/forms/Address/AddressEdit.vue'),
+      meta: { title: 'Address Edit', requiresAuth: true },
+    },
+    //Section: Address Management
+    {
+      path: '/layanan',
+      name: 'Layanan',
+      component: () => import('../views/Tables/Service.vue'),
+      meta: { title: 'Layanan', requiresAuth: true },
+    },
+    {
+      path: '/layanan/add',
+      name: 'LayananAdd',
+      component: () => import('../components/forms/Service/ServiceAdd.vue'),
+      meta: { title: 'Layanan Add', requiresAuth: true },
+    },
+    {
+      path: '/layanan/:id',
+      name: 'LayananDetail',
+      component: () => import('../components/forms/Service/ServiceDetail.vue'),
+      meta: { title: 'Layanan Detail', requiresAuth: true },
+    },
+    {
+      path: '/layanan/:id/edit',
+      name: 'LayananEdit',
+      component: () => import('../components/forms/Service/ServiceEdit.vue'),
+      meta: { title: 'Layanan Edit', requiresAuth: true },
+    },
+    {
+      path: '/line-chart',
+      name: 'Line Chart',
+      component: () => import('../views/Chart/LineChart/LineChart.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bar-chart',
+      name: 'Bar Chart',
+      component: () => import('../views/Chart/BarChart/BarChart.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/alerts',
+      name: 'Alerts',
+      component: () => import('../views/UiElements/Alerts.vue'),
+      meta: { title: 'Alerts', requiresAuth: true },
+    },
+    {
+      path: '/avatars',
+      name: 'Avatars',
+      component: () => import('../views/UiElements/Avatars.vue'),
+      meta: { title: 'Avatars', requiresAuth: true },
+    },
+    {
+      path: '/badge',
+      name: 'Badge',
+      component: () => import('../views/UiElements/Badges.vue'),
+      meta: { title: 'Badge', requiresAuth: true },
+    },
+    {
+      path: '/buttons',
+      name: 'Buttons',
+      component: () => import('../views/UiElements/Buttons.vue'),
+      meta: { title: 'Buttons', requiresAuth: true },
+    },
+    {
+      path: '/images',
+      name: 'Images',
+      component: () => import('../views/UiElements/Images.vue'),
+      meta: { title: 'Images', requiresAuth: true },
+    },
+    {
+      path: '/videos',
+      name: 'Videos',
+      component: () => import('../views/UiElements/Videos.vue'),
+      meta: { title: 'Videos', requiresAuth: true },
+    },
+    {
+      path: '/blank',
+      name: 'Blank',
+      component: () => import('../views/Pages/BlankPage.vue'),
+      meta: { title: 'Blank', requiresAuth: true },
+    },
+    {
+      path: '/error-404',
+      name: '404 Error',
+      component: () => import('../views/Errors/FourZeroFour.vue'),
+      meta: { title: '404 Error' },
+    },
+  ],
+})
+
+router.beforeEach((to, from) => {
+  document.title = `${to.meta.title ?? 'Admin'} | Homecare-GO Admin`
+
+  const user = localStorage.getItem('admin_user')
+  const isAuthPage = ['Signin', 'Signup', 'Home'].includes(to.name as string)
+
+  if (to.meta.requiresAuth && !user) {
+    return { name: 'Signin' }
+  }
+
+  if (isAuthPage && user) {
+    return { name: 'Dashboard' }
+  }
+})
+
+export default router
