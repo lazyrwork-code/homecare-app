@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 
 // Public Information endpoints (no authentication required)
@@ -73,6 +74,14 @@ Route::prefix('pengguna')->group(function () {
         // Rating - User rates Caregiver
         Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeUserToCaregiver']);
     });
+});
+
+// Customer Service - Public endpoints
+Route::prefix('customer-service')->group(function () {
+    Route::get('/', [CustomerServiceController::class, 'index']);
+    Route::get('/active', [CustomerServiceController::class, 'active']);
+    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
+    Route::get('/{id}', [CustomerServiceController::class, 'show']);
 });
 
 Route::prefix('caregiver')->group(function () {
