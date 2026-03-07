@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 
@@ -108,6 +109,13 @@ Route::prefix('caregiver')->group(function () {
         Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
     });
 });
+
+Route::prefix('api/caregiver')->group(function () {
+    // Pilih layanan yang dikuasai
+    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
+    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
+});
+
 
 // Generic/Universal Address endpoints (accessible by all authenticated roles)
 Route::middleware(['auth.any', 'sanitize'])->group(function () {
