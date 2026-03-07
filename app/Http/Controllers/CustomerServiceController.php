@@ -9,6 +9,15 @@ use Illuminate\Http\Request;
 class CustomerServiceController extends Controller
 {
     /**
+     * @OA\Get(
+     *     path="/api/customer-service",
+     *     tags={"Customer Service"},
+     *     summary="Daftar customer service aktif",
+     *     @OA\Parameter(name="custom_message", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
+    /**
      * Get all active customer services.
      *
      * @param Request $request
@@ -29,6 +38,16 @@ class CustomerServiceController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/customer-service/active",
+     *     tags={"Customer Service"},
+     *     summary="Ambil satu customer service aktif",
+     *     @OA\Parameter(name="custom_message", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
+     */
     /**
      * Get active customer service (single CS for direct contact).
      *
@@ -55,6 +74,17 @@ class CustomerServiceController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/customer-service/{id}",
+     *     tags={"Customer Service"},
+     *     summary="Detail customer service berdasarkan ID",
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="custom_message", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
+     */
+    /**
      * Get CS by ID.
      *
      * @param int $id
@@ -80,6 +110,16 @@ class CustomerServiceController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/customer-service/whatsapp",
+     *     tags={"Customer Service"},
+     *     summary="Generate URL redirect WhatsApp",
+     *     @OA\Parameter(name="message", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
+     */
     /**
      * Generate WhatsApp redirect URL.
      *

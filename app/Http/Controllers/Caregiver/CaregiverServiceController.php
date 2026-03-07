@@ -9,7 +9,15 @@ use Illuminate\Support\Facades\Auth;
 
 class CaregiverServiceController extends Controller
 {
-    // GET /api/caregiver/services
+    /**
+     * @OA\Get(
+     *     path="/api/api/caregiver/layanan",
+     *     tags={"Caregiver - Layanan"},
+     *     summary="Daftar layanan yang tersedia dan terpilih (caregiver)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function index()
     {
         $services = Service::where('is_active', true)->get();
@@ -21,7 +29,20 @@ class CaregiverServiceController extends Controller
         ]);
     }
 
-    // PUT /api/caregiver/services
+    /**
+     * @OA\Put(
+     *     path="/api/api/caregiver/layanan",
+     *     tags={"Caregiver - Layanan"},
+     *     summary="Perbarui layanan yang dipilih caregiver",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="service_ids", type="array", @OA\Items(type="integer"))
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function update(Request $request)
     {
         $request->validate([

@@ -11,6 +11,28 @@ use Illuminate\Support\Facades\Validator;
 class RatingController extends Controller
 {
     /**
+     * @OA\Post(
+     *     path="/api/pengguna/orders/{orderId}/ratings",
+     *     tags={"User - Ratings"},
+     *     summary="User memberi rating ke Caregiver untuk sebuah order",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="orderId", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"rating"},
+     *             @OA\Property(property="rating", type="integer", minimum=1, maximum=5),
+     *             @OA\Property(property="review", type="string", maxLength=1000)
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created"),
+     *     @OA\Response(response=400, description="Bad Request"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=404, description="Not Found"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
+     */
+    /**
      * Store a rating from User to Caregiver.
      * Endpoint: POST /api/pengguna/orders/{orderId}/ratings
      *
@@ -111,6 +133,28 @@ class RatingController extends Controller
         ], 201);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/orders/{orderId}/ratings",
+     *     tags={"Caregiver - Ratings"},
+     *     summary="Caregiver memberi rating ke User untuk sebuah order",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="orderId", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"rating"},
+     *             @OA\Property(property="rating", type="integer", minimum=1, maximum=5),
+     *             @OA\Property(property="review", type="string", maxLength=1000)
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created"),
+     *     @OA\Response(response=400, description="Bad Request"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=404, description="Not Found"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
+     */
     /**
      * Store a rating from Caregiver to User.
      * Endpoint: POST /api/caregiver/orders/{orderId}/ratings

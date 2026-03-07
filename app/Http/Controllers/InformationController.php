@@ -24,7 +24,7 @@ class InformationController extends Controller
      *     path="/api/information/layanan",
      *     tags={"Information"},
      *     summary="Ambil daftar layanan homecare",
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Service")))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function services(Request $request): JsonResponse
@@ -47,7 +47,7 @@ class InformationController extends Controller
      *     summary="Ambil daftar berita",
      *     @OA\Parameter(name="category", in="query", @OA\Schema(type="string"), description="Filter by category"),
      *     @OA\Parameter(name="limit", in="query", @OA\Schema(type="integer"), description="Limit number of results"),
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Article")))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function articles(Request $request): JsonResponse
@@ -73,7 +73,7 @@ class InformationController extends Controller
      *     path="/api/information/kebijakan-privasi",
      *     tags={"Information"},
      *     summary="Ambil kebijakan privasi",
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(ref="#/components/schemas/PrivacyPolicy"))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function privacyPolicy(): JsonResponse
@@ -102,7 +102,7 @@ class InformationController extends Controller
      *     tags={"Information"},
      *     summary="Ambil daftar FAQ",
      *     @OA\Parameter(name="category", in="query", @OA\Schema(type="string"), description="Filter by category"),
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Faq")))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function faqs(Request $request): JsonResponse
@@ -124,7 +124,7 @@ class InformationController extends Controller
      *     path="/api/information/metode-pembayaran",
      *     tags={"Information"},
      *     summary="Ambil metode pembayaran",
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/PaymentMethod")))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function paymentMethods(): JsonResponse
@@ -142,7 +142,7 @@ class InformationController extends Controller
      *     path="/api/information/syarat-ketentuan",
      *     tags={"Information"},
      *     summary="Ambil syarat dan ketentuan",
-     *     @OA\Response(response=200, description="Success", @OA\JsonContent(ref="#/components/schemas/TermsCondition"))
+     *     @OA\Response(response=200, description="Success")
      * )
      */
     public function termsConditions(): JsonResponse
