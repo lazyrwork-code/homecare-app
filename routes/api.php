@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerServiceController;
 
 // Public Information endpoints (no authentication required)
 Route::prefix('information')->group(function () {
@@ -20,6 +21,14 @@ Route::prefix('information')->group(function () {
     Route::get('faq', [InformationController::class, 'faqs']);
     Route::get('metode-pembayaran', [InformationController::class, 'paymentMethods']);
     Route::get('syarat-ketentuan', [InformationController::class, 'termsConditions']);
+});
+
+// Public Customer Service endpoints (no authentication required)
+Route::prefix('customer-service')->group(function () {
+    Route::get('/', [CustomerServiceController::class, 'index']);
+    Route::get('/active', [CustomerServiceController::class, 'active']);
+    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
+    Route::get('/{id}', [CustomerServiceController::class, 'show']);
 });
 
 Route::prefix('pengguna')->group(function () {

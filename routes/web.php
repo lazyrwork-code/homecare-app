@@ -7,6 +7,7 @@ use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\AdminAddressController;
 use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -19,14 +20,6 @@ Route::post('/api/login', [AuthController::class, 'login']);
 Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/me', [AuthController::class, 'me'])->middleware('auth');
 Route::get('/api/menus', [MenuController::class, 'index']);
-
-// Customer Service - Public endpoints
-Route::prefix('api/customer-service')->group(function () {
-    Route::get('/', [CustomerServiceController::class, 'index']);
-    Route::get('/active', [CustomerServiceController::class, 'active']);
-    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
-    Route::get('/{id}', [CustomerServiceController::class, 'show']);
-});
 
 
 Route::prefix('api/satusehat')->group(function () {
