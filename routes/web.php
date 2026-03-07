@@ -20,15 +20,6 @@ Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/me', [AuthController::class, 'me'])->middleware('auth');
 Route::get('/api/menus', [MenuController::class, 'index']);
 
-// Customer Service - Public endpoints
-Route::prefix('api/customer-service')->group(function () {
-    Route::get('/', [CustomerServiceController::class, 'index']);
-    Route::get('/active', [CustomerServiceController::class, 'active']);
-    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
-    Route::get('/{id}', [CustomerServiceController::class, 'show']);
-});
-
-
 Route::prefix('api/satusehat')->group(function () {
     Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
     Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);

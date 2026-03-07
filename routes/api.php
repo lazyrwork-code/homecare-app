@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerServiceController;
 
 // Public Information endpoints (no authentication required)
 Route::prefix('information')->group(function () {
@@ -61,6 +62,14 @@ Route::prefix('pengguna')->group(function () {
         // CK002 - Endpoint Catatan Kunjungan untuk Pasien
         Route::get('orders/{orderId}/visit-notes', [VisitNoteController::class, 'getByOrder']);
     });
+});
+
+// Customer Service - Public endpoints
+Route::prefix('customer-service')->group(function () {
+    Route::get('/', [CustomerServiceController::class, 'index']);
+    Route::get('/active', [CustomerServiceController::class, 'active']);
+    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
+    Route::get('/{id}', [CustomerServiceController::class, 'show']);
 });
 
 Route::prefix('caregiver')->group(function () {
