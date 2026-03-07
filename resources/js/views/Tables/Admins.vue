@@ -14,8 +14,7 @@ const users = ref([]);
 onMounted(async () => {
   try {
     const res = await axios.get("/api/admin/admins");
-    users.value = res.data.users || [];
-    console.log('users:', users.value)
+    users.value = res.data.admins || [];
   } catch (e) {
     console.error("Failed to load admins", e);
   }

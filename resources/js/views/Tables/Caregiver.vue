@@ -143,7 +143,7 @@ const confirmDelete = async () => {
 onMounted(async () => {
   try {
     const res = await axios.get('/api/admin/caregivers')
-    caregivers.value = res.data.profiles || []
+    caregivers.value = res.data.caregivers || []
   } catch (e) {
     console.error('Failed to load caregivers', e)
   }
