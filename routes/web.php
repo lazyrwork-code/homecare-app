@@ -16,6 +16,7 @@ use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
 use App\Http\Controllers\PenggunaWebProfileController;
+use App\Http\Controllers\AdminChatWebController;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
@@ -109,6 +110,9 @@ Route::prefix('admin')->group(function () {
     Route::post('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'store']);
     Route::put('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'update']);
     Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
+
+    // Admin restore chat clearance
+    Route::post('/chat/conversations/{id}/restore', [AdminChatWebController::class, 'restore']);
 });
 
 Route::get('/{any}', function () {
