@@ -41,7 +41,7 @@ onMounted(async () => {
   if (!userId.value) return
   pageLoading.value = true
   try {
-    const res = await axios.get(`/api/admin/users/${userId.value}`)
+    const res = await axios.get(`/admin/users/${userId.value}`)
     selectedUser.value = res.data?.user || null
     if (!selectedUser.value) pageError.value = 'User tidak ditemukan.'
   } catch (err) {
@@ -69,7 +69,7 @@ const onUserSearchBlur = () => {
 const searchUsers = async () => {
   userSearch.value.loading = true
   try {
-    const res = await axios.get('/api/admin/users/search', {
+    const res = await axios.get('/admin/users/search', {
       params: { search: userSearch.value.keyword, limit: 10 },
     })
     userSearch.value.results = res.data?.users ?? []
@@ -147,7 +147,7 @@ const handleSubmit = async () => {
   submitLoading.value = true
   generalError.value = ''
   try {
-    await axios.post(`/api/admin/users/${userId.value}/patient-data`, form.value)
+    await axios.post(`/admin/users/${userId.value}/patient-data`, form.value)
     router.push({ name: 'Patient', query: { user_id: userId.value } })
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

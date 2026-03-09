@@ -181,8 +181,8 @@ onMounted(async () => {
   pageLoading.value = true
   try {
     const [addressRes, userRes] = await Promise.all([
-      axios.get(`/api/admin/addresses/${route.params.id}`),
-      axios.get(`/api/admin/users/${route.query.user_id}`),
+      axios.get(`/admin/addresses/${route.params.id}`),
+      axios.get(`/admin/users/${route.query.user_id}`),
     ])
     address.value = addressRes.data?.address
     user.value = userRes.data?.user
@@ -267,7 +267,7 @@ const handleSubmit = async () => {
   submitLoading.value = true
   generalError.value = ''
   try {
-    await axios.put(`/api/admin/addresses/${route.params.id}`, form.value)
+    await axios.put(`/admin/addresses/${route.params.id}`, form.value)
     router.push({ name: 'Address', query: { user_id: route.query.user_id } })
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

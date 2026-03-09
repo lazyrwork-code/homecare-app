@@ -16,143 +16,59 @@ class MenuSeeder extends Seeder
         MenuGroup::truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-        // ==========================================
-        // Group 1: Menu
-        // ==========================================
-        $menu = MenuGroup::create(['title' => 'Menu', 'order' => 1]);
+        $this->seedMenu();
+        $this->seedManajemen();
+        $this->seedMasterData();
+    }
 
-        MenuItem::create([
-            'menu_group_id' => $menu->id,
-            'name'          => 'Dashboard',
-            'path'          => '/dashboard',
-            'icon'          => 'GridIcon',
-            'order'         => 1,
-        ]);
+    private function seedMenu(): void
+    {
+        $group = MenuGroup::create(['title' => 'Menu', 'order' => 1]);
 
-        MenuItem::create([
-            'menu_group_id' => $menu->id,
-            'name'          => 'Setting',
-            'path'          => '/setting',
-            'icon'          => 'SettingsIcon',
-            'order'         => 2,
-        ]);
+        $this->createItem($group->id, 'Dashboard', '/dashboard', 'GridIcon', 1);
+    }
 
-        // ==========================================
-        // Group 2: Master Data
-        // ==========================================
-        $master = MenuGroup::create(['title' => 'Master Data', 'order' => 2]);
+    private function seedManajemen(): void
+    {
+        $group = MenuGroup::create(['title' => 'Manajemen', 'order' => 2]);
 
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Admin',
-            'path'          => '/admins',
-            'icon'          => 'TableIcon',
-            'order'         => 1,
-        ]);
+        // Parent: Pengguna
+        $pengguna = $this->createItem($group->id, 'Pengguna', null, 'UserCircleIcon', 1);
+        $this->createItem($group->id, 'Admin',     '/admins',    'TableIcon', 1, $pengguna->id);
+        $this->createItem($group->id, 'Pengguna',  '/pengguna',  'TableIcon', 2, $pengguna->id);
+        $this->createItem($group->id, 'Caregiver', '/caregiver', 'TableIcon', 3, $pengguna->id);
 
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Pengguna',
-            'path'          => '/user',
-            'icon'          => 'TableIcon',
-            'order'         => 2,
-        ]);
+        // Parent: Data Pasien
+        $pasien = $this->createItem($group->id, 'Data Pasien', null, 'PageIcon', 2);
+        $this->createItem($group->id, 'Pasien',          '/patient', 'TableIcon', 1, $pasien->id);
+        $this->createItem($group->id, 'Alamat Pengguna', '/address', 'TableIcon', 2, $pasien->id);
+    }
 
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Caregivers',
-            'path'          => '/caregiver',
-            'icon'          => 'TableIcon',
-            'order'         => 3,
-        ]);
+    private function seedMasterData(): void
+    {
+        $group = MenuGroup::create(['title' => 'Master Data', 'order' => 3]);
 
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Pasien',
-            'path'          => '/patient',
-            'icon'          => 'TableIcon',
-            'order'         => 4,
-        ]);
+        $this->createItem($group->id, 'Layanan',           '/layanan',            'ListIcon',  1);
+        $this->createItem($group->id, 'FAQ',               '/faq',                'DocsIcon',  2);
+        $this->createItem($group->id, 'Berita',            '/berita',             'PageIcon',  3);
+        $this->createItem($group->id, 'Kebijakan Privasi', '/kebijakan-privasi',  'PageIcon',  4);
+    }
 
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Alamat Pengguna',
-            'path'          => '/address',
-            'icon'          => 'TableIcon',
-            'order'         => 5,
+    private function createItem(
+        int $groupId,
+        string $name,
+        ?string $path,
+        ?string $icon,
+        int $order,
+        ?int $parentId = null
+    ): MenuItem {
+        return MenuItem::create([
+            'menu_group_id' => $groupId,
+            'parent_id'     => $parentId,
+            'name'          => $name,
+            'path'          => $path,
+            'icon'          => $icon,
+            'order'         => $order,
         ]);
-
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Calendar',
-            'path'          => '/calendar',
-            'icon'          => 'CalenderIcon',
-            'order'         => 6,
-        ]);
-
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'User Profile',
-            'path'          => '/profile',
-            'icon'          => 'UserCircleIcon',
-            'order'         => 7,
-        ]);
-
-        $forms = MenuItem::create([
-            'menu_group_id' => $master->id,
-            'name'          => 'Forms',
-            'icon'          => 'ListIcon',
-            'order'         => 8,
-        ]);
-
-        MenuItem::create([
-            'menu_group_id' => $master->id,
-            'parent_id'     => $forms->id,
-            'name'          => 'Form Elements',
-            'path'          => '/form-elements',
-            'order'         => 1,
-        ]);
-
-        // ==========================================
-        // Group 3: Others
-        // ==========================================
-        $others = MenuGroup::create(['title' => 'Others', 'order' => 3]);
-
-        $charts = MenuItem::create([
-            'menu_group_id' => $others->id,
-            'name'          => 'Charts',
-            'icon'          => 'PieChartIcon',
-            'order'         => 1,
-        ]);
-        MenuItem::create([
-            'menu_group_id' => $others->id,
-            'parent_id'     => $charts->id,
-            'name'          => 'Line Chart',
-            'path'          => '/line-chart',
-            'order'         => 1,
-        ]);
-        MenuItem::create([
-            'menu_group_id' => $others->id,
-            'parent_id'     => $charts->id,
-            'name'          => 'Bar Chart',
-            'path'          => '/bar-chart',
-            'order'         => 2,
-        ]);
-
-        $ui = MenuItem::create([
-            'menu_group_id' => $others->id,
-            'name'          => 'Ui Elements',
-            'icon'          => 'BoxCubeIcon',
-            'order'         => 2,
-        ]);
-        foreach (['Alerts', 'Avatars', 'Badge', 'Buttons', 'Images', 'Videos'] as $i => $name) {
-            MenuItem::create([
-                'menu_group_id' => $others->id,
-                'parent_id'     => $ui->id,
-                'name'          => $name,
-                'path'          => '/' . strtolower($name),
-                'order'         => $i + 1,
-            ]);
-        }
     }
 }

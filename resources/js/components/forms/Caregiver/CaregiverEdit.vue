@@ -399,7 +399,7 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/api/admin/caregivers/${route.params.id}`)
+    const res  = await axios.get(`/admin/caregivers/${route.params.id}`)
     const data = res.data.caregiver  || res.data
 
     form.value.name                = data.name                || ''
@@ -502,7 +502,7 @@ const handleSubmit = async () => {
   if (form.value.document)      fd.append('document', form.value.document)
 
   try {
-    await axios.post(`/api/admin/caregivers/${route.params.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    await axios.post(`/admin/caregivers/${route.params.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
     router.push(`/caregiver/${route.params.id}`)
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

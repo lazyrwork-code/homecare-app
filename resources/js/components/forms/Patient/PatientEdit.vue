@@ -43,8 +43,8 @@ onMounted(async () => {
     const userId = route.query.user_id
 
     const [patientRes, userRes] = await Promise.all([
-      axios.get(`/api/admin/patient-data/${patientId}`),
-      userId ? axios.get(`/api/admin/users/${userId}`) : Promise.resolve(null),
+      axios.get(`/admin/patient-data/${patientId}`),
+      userId ? axios.get(`/admin/users/${userId}`) : Promise.resolve(null),
     ])
 
     patient.value = patientRes.data?.patient_data || null
@@ -109,7 +109,7 @@ const handleSubmit = async () => {
   submitLoading.value = true
   generalError.value = ''
   try {
-    await axios.put(`/api/admin/patient-data/${patient.value.id}`, form.value)
+    await axios.put(`/admin/patient-data/${patient.value.id}`, form.value)
     router.push({ path: `/patient/${patient.value.id}`, query: { user_id: route.query.user_id } })
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

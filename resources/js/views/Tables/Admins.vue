@@ -13,7 +13,7 @@ const users = ref([]);
 
 onMounted(async () => {
   try {
-    const res = await axios.get("/api/admin/admins");
+    const res = await axios.get("/admin/admins");
     users.value = res.data.admins || [];
   } catch (e) {
     console.error("Failed to load admins", e);
@@ -26,7 +26,7 @@ const handleEdit = (u) => router.push(`/admins/${u.id}/edit`);
 
 const handleDelete = async (u) => {
   try {
-    await axios.delete(`/api/admin/admins/${u.id}`);
+    await axios.delete(`/admin/admins/${u.id}`);
     users.value = users.value.filter((x) => x.id !== u.id);
   } catch (e) {
     console.error("Failed to delete admin", e);
@@ -41,6 +41,7 @@ const handleDelete = async (u) => {
       <ComponentCard title="Admin Management">
         <UserTable
           :items="users"
+          @add="handleAdd"
           @view="handleView"
           @edit="handleEdit"
           @delete="handleDelete"

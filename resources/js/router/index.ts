@@ -95,7 +95,7 @@ const router = createRouter({
     {
       path: '/caregiver/register',
       name: 'CaregiverRegister',
-      component: () => import('../components/forms/Caregiver/CaregiverRegisterauto.vue'),
+      component: () => import('../components/forms/Caregiver/CaregiverRegister.vue'),
       meta: { title: 'Caregiver Register', requiresAuth: true },
     },
     {

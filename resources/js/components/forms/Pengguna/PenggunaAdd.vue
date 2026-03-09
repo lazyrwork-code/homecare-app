@@ -51,7 +51,7 @@ const handleSubmit = async () => {
   generalError.value = ''
 
   try {
-    await axios.post('/api/admin/pengguna', {
+    await axios.post('/admin/pengguna', {
       ...form.value,
       role: 'pengguna',
       role_id: 3,
