@@ -609,7 +609,7 @@ const confirmDelete = async () => {
   deleteLoading.value = true
   deleteError.value   = ''
   try {
-    await axios.delete(`/api/admin/caregivers/${route.params.id}`)
+    await axios.delete(`/admin/caregivers/${route.params.id}`)
     router.push('/caregiver')
   } catch (err) {
     deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver, coba lagi.'
@@ -621,10 +621,10 @@ const confirmDelete = async () => {
 onMounted(async () => {
   try {
     const [caregiverRes, pricesRes, servicesRes, caregiverServicesRes] = await Promise.all([
-      axios.get(`/api/admin/caregivers/${route.params.id}`),
-      axios.get(`/api/admin/caregivers/${route.params.id}/prices`),
-      axios.get('/api/admin/layanan'),
-      axios.get(`/api/admin/caregivers/${route.params.id}/layanan`),
+      axios.get(`/admin/caregivers/${route.params.id}`),
+      axios.get(`/admin/caregivers/${route.params.id}/prices`),
+      axios.get('/admin/layanan'),
+      axios.get(`/admin/caregivers/${route.params.id}/layanan`),
     ])
     caregiver.value = caregiverRes.data.caregiver || caregiverRes.data
 
@@ -633,7 +633,7 @@ onMounted(async () => {
     // Ambil options per layanan
     const servicesWithOptions = await Promise.all(
       servicesRes.data.map(async (s) => {
-        const optRes = await axios.get(`/api/admin/layanan/${s.id}/options`)
+        const optRes = await axios.get(`/admin/layanan/${s.id}/options`)
         return { ...s, options: optRes.data || [] }
       })
     )
@@ -725,11 +725,11 @@ const submitPrice = async () => {
   try {
     const caregiverId = route.params.id
     if (priceModal.value.isEdit) {
-      const res = await axios.put(`/api/admin/caregivers/${caregiverId}/prices/${editingPriceId.value}`, priceForm.value)
+      const res = await axios.put(`/admin/caregivers/${caregiverId}/prices/${editingPriceId.value}`, priceForm.value)
       const idx = prices.value.findIndex((p) => p.id === editingPriceId.value)
       if (idx !== -1) prices.value[idx] = res.data
     } else {
-      const res = await axios.post(`/api/admin/caregivers/${caregiverId}/prices`, priceForm.value)
+      const res = await axios.post(`/admin/caregivers/${caregiverId}/prices`, priceForm.value)
       prices.value.push(res.data)
     }
     priceModal.value.show = false
@@ -761,7 +761,7 @@ const confirmDeletePrice = async () => {
   deletePriceModal.value.error   = ''
   try {
     const caregiverId = route.params.id
-    await axios.delete(`/api/admin/caregivers/${caregiverId}/prices/${deletePriceModal.value.price.id}`)
+    await axios.delete(`/admin/caregivers/${caregiverId}/prices/${deletePriceModal.value.price.id}`)
     prices.value = prices.value.filter((p) => p.id !== deletePriceModal.value.price.id)
     deletePriceModal.value.show = false
   } catch (err) {
@@ -789,7 +789,7 @@ const toggleService = async (id) => {
   serviceToggleLoading.value = true
   serviceToggleError.value = ''
   try {
-    await axios.put(`/api/admin/caregivers/${route.params.id}/layanan`, {
+    await axios.put(`/admin/caregivers/${route.params.id}/layanan`, {
       service_ids: selectedServiceIds.value
     })
   } catch (err) {
@@ -804,7 +804,7 @@ const saveServices = async () => {
   serviceToggleError.value   = ''
   try {
     await axios.put(
-      `/api/admin/caregivers/${route.params.id}/layanan`, {
+      `/admin/caregivers/${route.params.id}/layanan`, {
          service_ids: selectedServiceIds.value 
         })
   } catch (err) {

@@ -51,7 +51,7 @@ const handleSubmit = async () => {
   generalError.value = ''
 
   try {
-    await axios.post('/api/admin/admins', form.value)
+    await axios.post('/admin/admins', form.value)
     router.push('/admins')
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}

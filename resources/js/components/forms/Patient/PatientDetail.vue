@@ -23,8 +23,8 @@ onMounted(async () => {
     const userId = route.query.user_id
 
     const [patientRes, userRes] = await Promise.all([
-      axios.get(`/api/admin/patient-data/${patientId}`),
-      userId ? axios.get(`/api/admin/users/${userId}`) : Promise.resolve(null),
+      axios.get(`/admin/patient-data/${patientId}`),
+      userId ? axios.get(`/admin/users/${userId}`) : Promise.resolve(null),
     ])
 
     patient.value = patientRes.data?.patient_data || null

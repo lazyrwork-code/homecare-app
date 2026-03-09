@@ -178,7 +178,7 @@ const handleSubmit = async () => {
   if (form.value.photo) formData.append('photo', form.value.photo)
 
   try {
-    await axios.post('/api/admin/layanan', formData, {
+    await axios.post('/admin/layanan', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     router.push('/layanan')

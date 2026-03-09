@@ -500,11 +500,11 @@ const submitOption = async () => {
     const payload = { ...optionForm.value }
 
     if (optionModal.value.isEdit) {
-      const res = await axios.put(`/api/admin/layanan/${serviceId}/options/${editingOptionId.value}`, payload)
+      const res = await axios.put(`/admin/layanan/${serviceId}/options/${editingOptionId.value}`, payload)
       const idx = options.value.findIndex((o) => o.id === editingOptionId.value)
       if (idx !== -1) options.value[idx] = res.data
     } else {
-      const res = await axios.post(`/api/admin/layanan/${serviceId}/options`, payload)
+      const res = await axios.post(`/admin/layanan/${serviceId}/options`, payload)
       options.value.push(res.data)
     }
 
@@ -539,7 +539,7 @@ const confirmDeleteOption = async () => {
   deleteModal.value.error   = ''
   try {
     const serviceId = route.params.id
-    await axios.delete(`/api/admin/layanan/${serviceId}/options/${deleteModal.value.option.id}`)
+    await axios.delete(`/admin/layanan/${serviceId}/options/${deleteModal.value.option.id}`)
     options.value = options.value.filter((o) => o.id !== deleteModal.value.option.id)
     deleteModal.value.show = false
   } catch (err) {
@@ -557,8 +557,8 @@ onMounted(async () => {
   try {
     const serviceId = route.params.id
     const [serviceRes, optionsRes] = await Promise.all([
-      axios.get(`/api/admin/layanan/${serviceId}`),
-      axios.get(`/api/admin/layanan/${serviceId}/options`),
+      axios.get(`/admin/layanan/${serviceId}`),
+      axios.get(`/admin/layanan/${serviceId}/options`),
     ])
     service.value = serviceRes.data
     options.value = optionsRes.data || []

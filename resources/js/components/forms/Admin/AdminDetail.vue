@@ -19,7 +19,7 @@ const deleteError = ref('')
 
 onMounted(async () => {
   try {
-    const res = await axios.get(`/api/admin/admins/${route.params.id}`)
+    const res = await axios.get(`/admin/admins/${route.params.id}`)
     user.value = res.data.admin || res.data
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data admin.'
@@ -39,7 +39,7 @@ const confirmDelete = async () => {
   deleteLoading.value = true
   deleteError.value = ''
   try {
-    await axios.delete(`/api/admin/admins/${route.params.id}`)
+    await axios.delete(`/admin/admins/${route.params.id}`)
     router.push('/admins')
   } catch (err) {
     deleteError.value = err.response?.data?.message || 'Gagal menghapus admin.'

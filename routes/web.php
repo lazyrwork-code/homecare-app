@@ -41,7 +41,7 @@ Route::get('/test-token', function () {
     }
 });
 
-Route::prefix('api/admin')->group(function () {
+Route::prefix('admin')->group(function () {
     Route::get('me', [UserWebProfileController::class, 'showMe'])->middleware('auth');
     
     //Admin
@@ -70,6 +70,7 @@ Route::prefix('api/admin')->group(function () {
 
     // Alamat per user
     Route::get('/users/search', [AdminUserController::class, 'search']);
+    Route::get('/users/{id}', [AdminUserController::class, 'show']);
     Route::get('/users/{id}/addresses', [AdminAddressController::class, 'index']);
     Route::post('/users/{id}/addresses', [AdminAddressController::class, 'store']);
 

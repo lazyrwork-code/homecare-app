@@ -358,7 +358,7 @@ onMounted(async () => {
 
   // Load user info
   try {
-    const res = await axios.get(`/api/admin/users/${userId}`)
+    const res = await axios.get(`/admin/users/${userId}`)
     const user = res.data?.user
     if (user) {
       selectedUser.value = user
@@ -389,7 +389,7 @@ const onUserSearchBlur = () => {
 const searchUsers = async () => {
   userSearch.value.loading = true
   try {
-    const res = await axios.get('/api/admin/users/search', {
+    const res = await axios.get('/admin/users/search', {
       params: { search: userSearch.value.keyword, limit: 10 },
     })
     userSearch.value.results = res.data?.users ?? []
@@ -403,7 +403,7 @@ const searchUsers = async () => {
 // const searchUsers = async () => {
 //   userSearch.value.loading = true
 //   try {
-//     const res = await axios.get('/api/admin/users/search', {
+//     const res = await axios.get('/admin/users/search', {
 //       params: { search: userSearch.value.keyword, limit: 10 },
 //     })
 //     userSearch.value.results = res.data?.users ?? []
@@ -437,7 +437,7 @@ const fetchAddresses = async (userId) => {
   addressLoading.value = true
   addressError.value = ''
   try {
-    const res = await axios.get(`/api/admin/users/${userId}/addresses`)
+    const res = await axios.get(`/admin/users/${userId}/addresses`)
     addresses.value = res.data?.addresses ?? []
   } catch (err) {
     addressError.value = err.response?.data?.message || 'Gagal memuat alamat.'
@@ -459,7 +459,7 @@ const confirmDelete = (a) => {
 const handleDelete = async () => {
   actionLoading.value = true
   try {
-    await axios.delete(`/api/admin/addresses/${deleteTarget.value.id}`)
+    await axios.delete(`/admin/addresses/${deleteTarget.value.id}`)
     addresses.value = addresses.value.filter((x) => x.id !== deleteTarget.value.id)
     if (deleteTarget.value.is_primary && addresses.value.length > 0) {
       addresses.value[0].is_primary = true
@@ -485,7 +485,7 @@ const confirmSetPrimary = (a) => {
 const handleSetPrimary = async () => {
   actionLoading.value = true
   try {
-    await axios.patch(`/api/admin/addresses/${primaryTarget.value.id}`, { is_primary: true })
+    await axios.patch(`/admin/addresses/${primaryTarget.value.id}`, { is_primary: true })
     addresses.value = addresses.value.map((x) => ({
       ...x,
       is_primary: x.id === primaryTarget.value.id,

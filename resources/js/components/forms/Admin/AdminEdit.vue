@@ -37,7 +37,7 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/api/admin/admins/${route.params.id}`)
+    const res  = await axios.get(`/admin/admins/${route.params.id}`)
     const data = res.data.admin || res.data
 
     form.value.name        = data.name        || ''
@@ -80,7 +80,7 @@ const handleSubmit = async () => {
   generalError.value  = ''
 
   try {
-    await axios.put(`/api/admin/admins/${route.params.id}`, {
+    await axios.put(`/admin/admins/${route.params.id}`, {
       name:        form.value.name,
       phone:       form.value.phone,
       birth_place: form.value.birth_place,
@@ -95,7 +95,7 @@ const handleSubmit = async () => {
     if (form.value.photo) {
       const fd = new FormData()
       fd.append('photo', form.value.photo)
-      await axios.post(`/api/admin/admins/${route.params.id}/photo`, fd, {
+      await axios.post(`/admin/admins/${route.params.id}/photo`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
     }
