@@ -260,6 +260,10 @@
               <p v-if="allServices.length === 0" class="text-sm text-gray-400 text-center py-4">
                 Belum ada layanan tersedia.
               </p>
+
+              <div v-if="serviceToggleLoading" class="mt-3 text-xs text-gray-400 text-center animate-pulse">
+                Menyimpan...
+              </div>
             </div>
 
             <!-- Error -->
@@ -269,7 +273,7 @@
 
             <!-- Tombol Simpan -->
             <div class="flex justify-end mt-5">
-              <button
+              <!-- <button
                 @click="saveServices"
                 :disabled="serviceToggleLoading"
                 class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition"
@@ -279,7 +283,7 @@
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
                 </svg>
                 {{ serviceToggleLoading ? 'Menyimpan...' : 'Simpan Pilihan' }}
-              </button>
+              </button> -->
             </div>
           </ComponentCard>
 
@@ -620,9 +624,9 @@ onMounted(async () => {
       axios.get(`/api/admin/caregivers/${route.params.id}`),
       axios.get(`/api/admin/caregivers/${route.params.id}/prices`),
       axios.get('/api/admin/layanan'),
-      axios.get('/api/caregiver/layanan'),
+      axios.get(`/api/admin/caregivers/${route.params.id}/layanan`),
     ])
-    caregiver.value = caregiverRes.data.profile || caregiverRes.data
+    caregiver.value = caregiverRes.data.caregiver || caregiverRes.data
 
     prices.value = pricesRes.data || []
 
@@ -775,11 +779,23 @@ const selectedServiceIds = ref([])
 const serviceToggleLoading = ref(false)
 const serviceToggleError = ref('')
 
-const toggleService = (id) => {
+const toggleService = async (id) => {
   if (selectedServiceIds.value.includes(id)) {
     selectedServiceIds.value = selectedServiceIds.value.filter((s) => s !== id)
   } else {
     selectedServiceIds.value.push(id)
+  }
+
+  serviceToggleLoading.value = true
+  serviceToggleError.value = ''
+  try {
+    await axios.put(`/api/admin/caregivers/${route.params.id}/layanan`, {
+      service_ids: selectedServiceIds.value
+    })
+  } catch (err) {
+    serviceToggleError.value = err.response?.data?.message || 'Gagal menyimpan layanan, coba lagi.'
+  } finally {
+    serviceToggleLoading.value = false
   }
 }
 
@@ -787,9 +803,10 @@ const saveServices = async () => {
   serviceToggleLoading.value = true
   serviceToggleError.value   = ''
   try {
-    await axios.put(`/api/caregiver/layanan`, {
-      service_ids: selectedServiceIds.value,
-    })
+    await axios.put(
+      `/api/admin/caregivers/${route.params.id}/layanan`, {
+         service_ids: selectedServiceIds.value 
+        })
   } catch (err) {
     serviceToggleError.value = err.response?.data?.message || 'Gagal menyimpan layanan, coba lagi.'
   } finally {

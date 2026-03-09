@@ -52,6 +52,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -76,5 +77,15 @@ class User extends Authenticatable
     public function caregiverPrices()
     {
         return $this->hasMany(CaregiverServicePrice::class, 'caregiver_id');
+    }
+
+    public function scopeAdmins($query)
+    {
+        return $query->where('role', 'admin');
+    }
+
+    public function scopePengguna($query)
+    {
+        return $query->where('role', 'pengguna');
     }
 }

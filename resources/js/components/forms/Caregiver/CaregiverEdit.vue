@@ -400,7 +400,7 @@ const form = ref({
 onMounted(async () => {
   try {
     const res  = await axios.get(`/api/admin/caregivers/${route.params.id}`)
-    const data = res.data.profile || res.data
+    const data = res.data.caregiver  || res.data
 
     form.value.name                = data.name                || ''
     form.value.email               = data.email               || ''

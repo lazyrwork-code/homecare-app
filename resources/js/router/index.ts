@@ -95,7 +95,7 @@ const router = createRouter({
     {
       path: '/caregiver/register',
       name: 'CaregiverRegister',
-      component: () => import('../components/forms/Caregiver/CaregiverRegister.vue'),
+      component: () => import('../components/forms/Caregiver/CaregiverRegisterauto.vue'),
       meta: { title: 'Caregiver Register', requiresAuth: true },
     },
     {
@@ -110,24 +110,30 @@ const router = createRouter({
       component: () => import('../components/forms/Caregiver/CaregiverEdit.vue'),
       meta: { title: 'Caregiver Edit', requiresAuth: true },
     },
-    //Section: User Management
+    //Section: Pengguna Management
     {
-      path: '/user',
-      name: 'User',
-      component: () => import('../views/Tables/User.vue'),
-      meta: { title: 'User', requiresAuth: true },
+      path: '/pengguna',
+      name: 'Pengguna',
+      component: () => import('../views/Tables/Pengguna.vue'),
+      meta: { title: 'Pengguna', requiresAuth: true },
     },
     {
-      path: '/user/:id',
-      name: 'UserDetail',
-      component: () => import('../components/forms/User/UserDetail.vue'),
-      meta: { title: 'User Detail', requiresAuth: true },
+      path: '/pengguna/add',
+      name: 'PenggunaAdd',
+      component: () => import('../components/forms/Pengguna/PenggunaAdd.vue'),
+      meta: { title: 'Tambah Pengguna', requiresAuth: true },
     },
     {
-      path: '/user/:id/edit',
-      name: 'UserEdit',
-      component: () => import('../components/forms/User/UserEdit.vue'),
-      meta: { title: 'User Edit', requiresAuth: true },
+      path: '/pengguna/:id',
+      name: 'PenggunaDetail',
+      component: () => import('../components/forms/Pengguna/PenggunaDetail.vue'),
+      meta: { title: 'Pengguna Detail', requiresAuth: true },
+    },
+    {
+      path: '/pengguna/:id/edit',
+      name: 'PenggunaEdit',
+      component: () => import('../components/forms/Pengguna/PenggunaEdit.vue'),
+      meta: { title: 'Pengguna Edit', requiresAuth: true },
     },
     //Section: Patient Management
     {

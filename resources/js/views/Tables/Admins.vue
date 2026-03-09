@@ -5,7 +5,7 @@ import axios from "axios";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb.vue";
 import AdminLayout from "@/components/layout/AdminLayout.vue";
 import ComponentCard from "@/components/common/ComponentCard.vue";
-import UserTable from "@/components/tables/basic-tables/UserTable.vue";
+import UserTable from "@/components/tables/basic-tables/AdminTable.vue";
 
 const router = useRouter();
 const currentPageTitle = ref("Admin Management");
@@ -14,8 +14,7 @@ const users = ref([]);
 onMounted(async () => {
   try {
     const res = await axios.get("/api/admin/admins");
-    users.value = res.data.users || [];
-    console.log('users:', users.value)
+    users.value = res.data.admins || [];
   } catch (e) {
     console.error("Failed to load admins", e);
   }

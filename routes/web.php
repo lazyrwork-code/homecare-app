@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\CaregiverProfileController;
-use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CustomerServiceController;
@@ -13,6 +12,10 @@ use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
+use App\Http\Controllers\AdminWebProfileController;
+use App\Http\Controllers\CaregiverWebProfileController;
+use App\Http\Controllers\PenggunaWebProfileController;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
@@ -39,31 +42,34 @@ Route::get('/test-token', function () {
 });
 
 Route::prefix('api/admin')->group(function () {
-    Route::get('me', [UserProfileController::class, 'showMe'])->middleware('auth');
+    Route::get('me', [UserWebProfileController::class, 'showMe'])->middleware('auth');
     
     //Admin
-    Route::post('/admins', [UserProfileController::class, 'storeAdmin']);
-    Route::get('/admins', [UserProfileController::class, 'indexAdmins']);
-    Route::get('/admins/{id}', [UserProfileController::class, 'showById']);
-    Route::put('/admins/{id}', [UserProfileController::class, 'updateById']);
-    Route::post('/admins/{id}/photo', [UserProfileController::class, 'updatePhotoById']);
-    Route::delete('/admins/{id}', [UserProfileController::class, 'destroyById']);
+    Route::post('/admins',              [AdminWebProfileController::class, 'store']);
+    Route::get('/admins',               [AdminWebProfileController::class, 'index']);
+    Route::get('/admins/{id}',          [AdminWebProfileController::class, 'show']);
+    Route::put('/admins/{id}',          [AdminWebProfileController::class, 'update']);
+    Route::post('/admins/{id}/photo',   [AdminWebProfileController::class, 'updatePhoto']);
+    Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
 
     // Caregiver
-    Route::get('/caregivers', [CaregiverProfileController::class, 'index']);
-    Route::get('/caregivers/{id}', [CaregiverProfileController::class, 'showById']);
-    Route::put('/caregivers/{id}', [CaregiverProfileController::class, 'updateById']);
-    Route::delete('/caregivers/{id}', [CaregiverProfileController::class, 'destroyById']);
+    Route::get('/caregivers',           [CaregiverWebProfileController::class, 'index']);
+    Route::get('/caregivers/{id}',      [CaregiverWebProfileController::class, 'showById']);
+    Route::put('/caregivers/{id}',      [CaregiverWebProfileController::class, 'updateById']);
+    Route::delete('/caregivers/{id}',   [CaregiverWebProfileController::class, 'destroyById']);
+    Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
+    Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
     
-    // User
-    Route::get('/users/search', [AdminUserController::class, 'search']); // harus paling atas
-    Route::get('/users', [UserProfileController::class, 'index']);
-    Route::get('/users/{id}', [UserProfileController::class, 'showById']);
-    Route::put('/users/{id}', [UserProfileController::class, 'updateById']);
-    Route::post('/users/{id}/photo', [UserProfileController::class, 'updatePhotoById']); // tambah ini
-    Route::delete('/users/{id}', [UserProfileController::class, 'destroyById']);
+    // Users
+    Route::get('/pengguna',             [PenggunaWebProfileController::class, 'index']);
+    Route::post('/pengguna',            [PenggunaWebProfileController::class, 'store']);
+    Route::get('/pengguna/{id}',        [PenggunaWebProfileController::class, 'showById']);
+    Route::put('/pengguna/{id}',        [PenggunaWebProfileController::class, 'updateById']);
+    Route::post('/pengguna/{id}/photo', [PenggunaWebProfileController::class, 'updatePhotoById']);
+    Route::delete('/pengguna/{id}',     [PenggunaWebProfileController::class, 'destroyById']);
 
     // Alamat per user
+    Route::get('/users/search', [AdminUserController::class, 'search']);
     Route::get('/users/{id}/addresses', [AdminAddressController::class, 'index']);
     Route::post('/users/{id}/addresses', [AdminAddressController::class, 'store']);
 
