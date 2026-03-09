@@ -221,7 +221,7 @@ const handleSubmit = async () => {
   if (!existingPhoto.value && !newPhoto.value) formData.append('remove_photo', 1)
 
   try {
-    await axios.post(`/api/admin/services/${route.params.id}`, formData, {
+    await axios.post(`/admin/services/${route.params.id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     router.push('/services')
@@ -239,7 +239,7 @@ const handleSubmit = async () => {
 // Load data existing
 onMounted(async () => {
   try {
-    const res = await axios.get(`/api/admin/layanan/${route.params.id}`)
+    const res = await axios.get(`/admin/layanan/${route.params.id}`)
     const s = res.data
     form.value.name             = s.name
     form.value.description      = s.description || ''
