@@ -1,39 +1,18 @@
-// import { ref } from 'vue'
-
-// export function useSidebar() {
-//   const isMobileOpen = ref(false)
-//   const isDesktopOpen = ref(true)
-
-//   const toggleSidebar = () => {
-//     isDesktopOpen.value = !isDesktopOpen.value
-//   }
-
-//   const toggleMobileSidebar = () => {
-//     isMobileOpen.value = !isMobileOpen.value
-//   }
-
-//   return {
-//     isMobileOpen,
-//     isDesktopOpen,
-//     toggleSidebar,
-//     toggleMobileSidebar,
-//   }
-// }
-
 import { ref, computed, onMounted, onUnmounted, provide, inject } from 'vue'
-import type { Ref } from 'vue' //
+import type { Ref } from 'vue'
 
 interface SidebarContextType {
   isExpanded: Ref<boolean>
   isMobileOpen: Ref<boolean>
   isHovered: Ref<boolean>
   activeItem: Ref<string | null>
-  openSubmenu: Ref<string | null>
+  openSubmenu: Ref<string[]>
   toggleSidebar: () => void
   toggleMobileSidebar: () => void
   setIsHovered: (isHovered: boolean) => void
   setActiveItem: (item: string | null) => void
   toggleSubmenu: (item: string) => void
+  isSubmenuOpen: (item: string) => boolean
 }
 
 const SidebarSymbol = Symbol()
@@ -44,7 +23,7 @@ export function useSidebarProvider() {
   const isMobile = ref(false)
   const isHovered = ref(false)
   const activeItem = ref<string | null>(null)
-  const openSubmenu = ref<string | null>(null)
+  const openSubmenu = ref<string[]>([]) // ← array, bukan string | null
 
   const handleResize = () => {
     const mobile = window.innerWidth < 768
@@ -84,7 +63,16 @@ export function useSidebarProvider() {
   }
 
   const toggleSubmenu = (item: string) => {
-    openSubmenu.value = openSubmenu.value === item ? null : item
+    const idx = openSubmenu.value.indexOf(item)
+    if (idx === -1) {
+      openSubmenu.value.push(item)
+    } else {
+      openSubmenu.value.splice(idx, 1)
+    }
+  }
+
+  const isSubmenuOpen = (item: string) => {
+    return openSubmenu.value.includes(item)
   }
 
   const context: SidebarContextType = {
@@ -98,6 +86,7 @@ export function useSidebarProvider() {
     setIsHovered,
     setActiveItem,
     toggleSubmenu,
+    isSubmenuOpen,
   }
 
   provide(SidebarSymbol, context)

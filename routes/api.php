@@ -14,6 +14,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
+use App\Http\Controllers\ChatController;
 
 // Public Information endpoints (no authentication required)
 Route::prefix('information')->group(function () {
@@ -124,6 +125,16 @@ Route::middleware(['auth.any', 'sanitize'])->group(function () {
     Route::get('addresses/{address}', [AddressController::class, 'show']);
     Route::put('addresses/{address}', [AddressController::class, 'update']);
     Route::delete('addresses/{address}', [AddressController::class, 'destroy']);
+});
+
+// Chat endpoints (accessible by User dan Caregiver)
+Route::middleware(['auth.any', 'sanitize'])->prefix('chat')->group(function () {
+    Route::get('orders/{orderId}/conversation', [ChatController::class, 'getConversationByOrder']);
+    Route::get('conversations/{conversation}/messages', [ChatController::class, 'listMessages']);
+    Route::post('conversations/{conversation}/messages', [ChatController::class, 'sendMessage']);
+    Route::put('messages/{message}', [ChatController::class, 'updateMessage']);
+    Route::delete('messages/{message}', [ChatController::class, 'deleteMessage']);
+    Route::post('conversations/{conversation}/clear', [ChatController::class, 'clearConversationForSelf']);
 });
 
 // CK004 - Endpoint Admin untuk Manajemen Catatan Kunjungan

@@ -47,18 +47,15 @@
         </span>
       </router-link>
     </div>
-    <div
-      class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar"
-    >
+
+    <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
       <nav class="mb-6">
         <div class="flex flex-col gap-4">
           <div v-for="(menuGroup, groupIndex) in menuGroups" :key="groupIndex">
             <h2
               :class="[
                 'mb-4 text-xs uppercase flex leading-[20px] text-gray-400',
-                !isExpanded && !isHovered
-                  ? 'lg:justify-center'
-                  : 'justify-start',
+                !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start',
               ]"
             >
               <template v-if="isExpanded || isHovered || isMobileOpen">
@@ -66,25 +63,23 @@
               </template>
               <HorizontalDots v-else />
             </h2>
+
             <ul class="flex flex-col gap-4">
-              <li v-for="(item, index) in menuGroup.items" :key="item.name">
+              <li v-for="(item, itemIndex) in menuGroup.items" :key="itemIndex">
+
+                <!-- Parent dengan submenu -->
                 <button
                   v-if="item.subItems"
-                  @click="toggleSubmenu(groupIndex, index)"
+                  @click="toggleSubmenu(groupIndex, itemIndex)"
                   :class="[
                     'menu-item group w-full',
-                    {
-                      'menu-item-active': isSubmenuOpen(groupIndex, index),
-                      'menu-item-inactive': !isSubmenuOpen(groupIndex, index),
-                    },
-                    !isExpanded && !isHovered
-                      ? 'lg:justify-center'
-                      : 'lg:justify-start',
+                    isSubmenuOpen(groupIndex, itemIndex) ? 'menu-item-active' : 'menu-item-inactive',
+                    !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start',
                   ]"
                 >
                   <span
                     :class="[
-                      isSubmenuOpen(groupIndex, index)
+                      isSubmenuOpen(groupIndex, itemIndex)
                         ? 'menu-item-icon-active'
                         : 'menu-item-icon-inactive',
                     ]"
@@ -94,30 +89,25 @@
                   <span
                     v-if="isExpanded || isHovered || isMobileOpen"
                     class="menu-item-text"
-                    >{{ item.name }}</span
                   >
+                    {{ item.name }}
+                  </span>
                   <ChevronDownIcon
                     v-if="isExpanded || isHovered || isMobileOpen"
                     :class="[
                       'ml-auto w-5 h-5 transition-transform duration-200',
-                      {
-                        'rotate-180 text-brand-500': isSubmenuOpen(
-                          groupIndex,
-                          index
-                        ),
-                      },
+                      isSubmenuOpen(groupIndex, itemIndex) ? 'rotate-180 text-brand-500' : '',
                     ]"
                   />
                 </button>
+
+                <!-- Item biasa (link) -->
                 <router-link
                   v-else-if="item.path"
                   :to="item.path"
                   :class="[
                     'menu-item group',
-                    {
-                      'menu-item-active': isActive(item.path),
-                      'menu-item-inactive': !isActive(item.path),
-                    },
+                    isActive(item.path) ? 'menu-item-active' : 'menu-item-inactive',
                   ]"
                 >
                   <span
@@ -132,9 +122,12 @@
                   <span
                     v-if="isExpanded || isHovered || isMobileOpen"
                     class="menu-item-text"
-                    >{{ item.name }}</span
                   >
+                    {{ item.name }}
+                  </span>
                 </router-link>
+
+                <!-- Submenu -->
                 <transition
                   @enter="startTransition"
                   @after-enter="endTransition"
@@ -143,20 +136,19 @@
                 >
                   <div
                     v-show="
-                      isSubmenuOpen(groupIndex, index) &&
+                      isSubmenuOpen(groupIndex, itemIndex) &&
                       (isExpanded || isHovered || isMobileOpen)
                     "
                   >
                     <ul class="mt-2 space-y-1 ml-9">
-                      <li v-for="subItem in item.subItems" :key="subItem.name">
+                      <li v-for="(subItem, subIndex) in item.subItems" :key="subIndex">
                         <router-link
                           :to="subItem.path"
                           :class="[
                             'menu-dropdown-item',
-                            {
-                              'menu-dropdown-item-active': isActive(subItem.path),
-                              'menu-dropdown-item-inactive': !isActive(subItem.path),
-                            },
+                            isActive(subItem.path)
+                              ? 'menu-dropdown-item-active'
+                              : 'menu-dropdown-item-inactive',
                           ]"
                         >
                           {{ subItem.name }}
@@ -165,10 +157,9 @@
                               v-if="subItem.new"
                               :class="[
                                 'menu-dropdown-badge',
-                                {
-                                  'menu-dropdown-badge-active': isActive(subItem.path),
-                                  'menu-dropdown-badge-inactive': !isActive(subItem.path),
-                                },
+                                isActive(subItem.path)
+                                  ? 'menu-dropdown-badge-active'
+                                  : 'menu-dropdown-badge-inactive',
                               ]"
                             >
                               new
@@ -177,10 +168,9 @@
                               v-if="subItem.pro"
                               :class="[
                                 'menu-dropdown-badge',
-                                {
-                                  'menu-dropdown-badge-active': isActive(subItem.path),
-                                  'menu-dropdown-badge-inactive': !isActive(subItem.path),
-                                },
+                                isActive(subItem.path)
+                                  ? 'menu-dropdown-badge-active'
+                                  : 'menu-dropdown-badge-inactive',
                               ]"
                             >
                               pro
@@ -191,6 +181,7 @@
                     </ul>
                   </div>
                 </transition>
+
               </li>
             </ul>
           </div>
@@ -202,9 +193,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, markRaw } from "vue";
-import { useRoute } from "vue-router";
-import axios from "axios";
+import { ref, onMounted, markRaw } from 'vue'
+import { useRoute } from 'vue-router'
 
 import {
   GridIcon,
@@ -221,33 +211,34 @@ import {
   TableIcon,
   ListIcon,
   PlugInIcon,
-} from "../../icons";
-import SidebarWidget from "./SidebarWidget.vue";
-import BoxCubeIcon from "@/icons/BoxCubeIcon.vue";
-import { useSidebar } from "@/composables/useSidebar";
+} from '../../icons'
+import SidebarWidget from './SidebarWidget.vue'
+import BoxCubeIcon from '@/icons/BoxCubeIcon.vue'
+import { useSidebar } from '@/composables/useSidebar'
 
-const route = useRoute();
-const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar();
+const route = useRoute()
+const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar()
 
 const iconMap = {
-  GridIcon: markRaw(GridIcon),
-  SettingsIcon: markRaw(SettingsIcon),
-  CalenderIcon: markRaw(CalenderIcon),
-  UserCircleIcon: markRaw(UserCircleIcon),
-  PieChartIcon: markRaw(PieChartIcon),
-  PageIcon: markRaw(PageIcon),
-  TableIcon: markRaw(TableIcon),
-  ListIcon: markRaw(ListIcon),
-  PlugInIcon: markRaw(PlugInIcon),
-  BoxCubeIcon: markRaw(BoxCubeIcon),
-};
+  GridIcon:        markRaw(GridIcon),
+  SettingsIcon:    markRaw(SettingsIcon),
+  CalenderIcon:    markRaw(CalenderIcon),
+  UserCircleIcon:  markRaw(UserCircleIcon),
+  PieChartIcon:    markRaw(PieChartIcon),
+  PageIcon:        markRaw(PageIcon),
+  TableIcon:       markRaw(TableIcon),
+  ListIcon:        markRaw(ListIcon),
+  PlugInIcon:      markRaw(PlugInIcon),
+  BoxCubeIcon:     markRaw(BoxCubeIcon),
+  DocsIcon:        markRaw(DocsIcon),
+}
 
-const menuGroups = ref([]);
+const menuGroups = ref([])
 
 const fetchMenus = async () => {
   try {
-    const response = await fetch('/api/menus');
-    const data = await response.json();
+    const response = await fetch('/api/menus')
+    const data = await response.json()
     menuGroups.value = data.map(group => ({
       title: group.title,
       items: group.items.map(item => ({
@@ -263,50 +254,45 @@ const fetchMenus = async () => {
             }))
           : undefined,
       })),
-    }));
+    }))
   } catch (err) {
-    console.error('Gagal fetch menu:', err);
+    console.error('Gagal fetch menu:', err)
   }
-};
+}
 
-onMounted(() => fetchMenus());
+onMounted(() => fetchMenus())
 
-const isActive = (path) => route.path === path;
+const isActive = (path) => route.path === path
 
 const toggleSubmenu = (groupIndex, itemIndex) => {
-  const key = `${groupIndex}-${itemIndex}`;
-  openSubmenu.value = openSubmenu.value === key ? null : key;
-};
-
-const isAnySubmenuRouteActive = computed(() => {
-  return menuGroups.value.some((group) =>
-    group.items.some(
-      (item) =>
-        item.subItems && item.subItems.some((subItem) => isActive(subItem.path))
-    )
-  );
-});
+  const key = `${groupIndex}-${itemIndex}`
+  const idx = openSubmenu.value.indexOf(key)
+  if (idx === -1) {
+    openSubmenu.value.push(key)
+  } else {
+    openSubmenu.value.splice(idx, 1)
+  }
+}
 
 const isSubmenuOpen = (groupIndex, itemIndex) => {
-  const key = `${groupIndex}-${itemIndex}`;
+  const key = `${groupIndex}-${itemIndex}`
   return (
-    openSubmenu.value === key ||
-    (isAnySubmenuRouteActive.value &&
-      menuGroups.value[groupIndex].items[itemIndex].subItems?.some((subItem) =>
-        isActive(subItem.path)
-      ))
-  );
-};
+    openSubmenu.value.includes(key) ||
+    menuGroups.value[groupIndex]?.items[itemIndex]?.subItems?.some((subItem) =>
+      isActive(subItem.path)
+    )
+  )
+}
 
 const startTransition = (el) => {
-  el.style.height = "auto";
-  const height = el.scrollHeight;
-  el.style.height = "0px";
-  el.offsetHeight;
-  el.style.height = height + "px";
-};
+  el.style.height = 'auto'
+  const height = el.scrollHeight
+  el.style.height = '0px'
+  el.offsetHeight
+  el.style.height = height + 'px'
+}
 
 const endTransition = (el) => {
-  el.style.height = "";
-};
+  el.style.height = ''
+}
 </script>

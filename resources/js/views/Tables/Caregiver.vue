@@ -126,7 +126,7 @@ const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''
   try {
-    await axios.delete(`/api/admin/caregivers/${deleteModal.value.caregiver.id}`)
+    await axios.delete(`/admin/caregivers/${deleteModal.value.caregiver.id}`)
     // Hapus dari list lokal tanpa reload
     caregivers.value = caregivers.value.filter(
       (c) => c.id !== deleteModal.value.caregiver.id
@@ -142,7 +142,7 @@ const confirmDelete = async () => {
 // Load data
 onMounted(async () => {
   try {
-    const res = await axios.get('/api/admin/caregivers')
+    const res = await axios.get('/admin/caregivers')
     caregivers.value = res.data.caregivers || []
   } catch (e) {
     console.error('Failed to load caregivers', e)

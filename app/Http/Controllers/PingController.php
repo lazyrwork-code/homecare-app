@@ -21,6 +21,17 @@ class PingController extends Controller
      *     )
      * )
      */
+    /**
+     * @OA\Get(
+     *     path="/api/pengguna/ping",
+     *     summary="Ping API (dalam namespace pengguna)",
+     *     tags={"Ping"},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Success"
+     *     )
+     * )
+     */
     public function index()
     {
         return response()->json([
