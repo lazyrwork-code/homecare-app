@@ -19,7 +19,7 @@ class CaregiverRepository
 
     public function find(int $id): ?CaregiverProfile
     {
-        return CaregiverProfile::with('user')->find($id);
+        return CaregiverProfile::with('user')->where('user_id', $id)->first();
     }
 
     public function store(array $validated, array $files): CaregiverProfile
@@ -47,7 +47,7 @@ class CaregiverRepository
                 'profile_photo_path' => $files['photo_profile']->store('nurse-photos', 'public'),
                 'ktp_photo_path'     => $files['ktp']->store('nurse-ktp', 'public'),
                 'document_path'      => $files['document']->store('nurse-documents', 'public'),
-                'status'             => 'active',
+                'status'             => 'inactive',
             ]);
 
             return $profile->load('user');

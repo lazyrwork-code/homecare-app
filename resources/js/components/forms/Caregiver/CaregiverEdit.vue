@@ -400,7 +400,7 @@ const form = ref({
 onMounted(async () => {
   try {
     const res  = await axios.get(`/admin/caregivers/${route.params.id}`)
-    const data = res.data.caregiver  || res.data
+    const data = res.data.data  || res.data
 
     form.value.name                = data.name                || ''
     form.value.email               = data.email               || ''
@@ -427,9 +427,9 @@ onMounted(async () => {
       }
     }
 
-    currentPhotoUrl.value    = data.profile_photo_url || data.profile_photo_path || ''
-    currentKtpUrl.value      = data.ktp_photo_path    || ''
-    currentDocumentUrl.value = data.document_path     || ''
+    currentPhotoUrl.value    = data.photo_profile || ''
+    currentKtpUrl.value      = data.ktp           || ''
+    currentDocumentUrl.value = data.document      || ''
 
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data caregiver.'

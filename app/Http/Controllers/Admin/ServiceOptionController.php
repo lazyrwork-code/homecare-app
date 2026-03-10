@@ -3,63 +3,52 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Service\ServiceOptionRequest;
+use App\Http\Resources\ServiceOptionResource;
 use App\Models\Service;
 use App\Models\ServiceOption;
-use Illuminate\Http\Request;
+use App\Repositories\ServiceOptionRepository;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 
 class ServiceOptionController extends Controller
 {
-    // GET /api/admin/services/{service}/options
-    public function index(Service $service)
+    use ApiResponse;
+
+    public function __construct(
+        private readonly ServiceOptionRepository $repository
+    ) {}
+
+    public function index(Service $service): JsonResponse
     {
-        $options = $service->serviceOptions;
-        return response()->json($options);
+        $options = $this->repository->allByService($service);
+
+        return $this->success('Daftar opsi layanan berhasil diambil.', ServiceOptionResource::collection($options));
     }
 
-    // GET /api/admin/services/{service}/options/{option}
-    public function show(Service $service, ServiceOption $option)
+    public function show(Service $service, ServiceOption $option): JsonResponse
     {
-        return response()->json($option);
+        return $this->success('Detail opsi layanan berhasil diambil.', new ServiceOptionResource($option));
     }
 
-    // POST /api/admin/services/{service}/options
-    public function store(Request $request, Service $service)
+    public function store(ServiceOptionRequest $request, Service $service): JsonResponse
     {
-        $request->validate([
-            'option_name'   => 'required|string|max:255',
-            'type'          => 'required|in:flat,waktu',
-            'duration'      => 'nullable|numeric',
-            'duration_unit' => 'nullable|in:jam,hari',
-            'base_price'    => 'required|numeric|min:0',
-            'is_active'     => 'boolean',
-        ]);
+        $option = $this->repository->store($service, $request->validated());
 
-        $option = $service->serviceOptions()->create($request->all());
-
-        return response()->json($option, 201);
+        return $this->success('Opsi layanan berhasil ditambahkan.', new ServiceOptionResource($option), 201);
     }
 
-    // PUT /api/admin/services/{service}/options/{option}
-    public function update(Request $request, Service $service, ServiceOption $option)
+    public function update(ServiceOptionRequest $request, Service $service, ServiceOption $option): JsonResponse
     {
-        $request->validate([
-            'option_name'   => 'required|string|max:255',
-            'type'          => 'required|in:flat,waktu',
-            'duration'      => 'nullable|numeric',
-            'duration_unit' => 'nullable|in:jam,hari',
-            'base_price'    => 'required|numeric|min:0',
-            'is_active'     => 'boolean',
-        ]);
+        $updated = $this->repository->update($option, $request->validated());
 
-        $option->update($request->all());
-
-        return response()->json($option);
+        return $this->success('Opsi layanan berhasil diperbarui.', new ServiceOptionResource($updated));
     }
 
-    // DELETE /api/admin/services/{service}/options/{option}
-    public function destroy(Service $service, ServiceOption $option)
+    public function destroy(Service $service, ServiceOption $option): JsonResponse
     {
-        $option->delete();
-        return response()->json(['message' => 'Opsi berhasil dihapus.']);
+        $this->repository->destroy($option);
+
+        return $this->success('Opsi layanan berhasil dihapus.');
     }
 }

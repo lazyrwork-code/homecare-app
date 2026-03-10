@@ -24,20 +24,6 @@
                 />
                 <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
               </div>
-              <!-- Email -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
-                <input
-                  v-model="form.email"
-                  type="email"
-                  placeholder="email@example.com"
-                  @input="validateEmail"
-                  @blur="validateEmail"
-                  :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
-                <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
-              </div>
 
               <!-- Nomor Telepon -->
               <div>
@@ -663,24 +649,18 @@ const handleSubmit = async () => {
       }
     }
   })
-console.log('form.phone:', form.value.phone)
-console.log('phone yang akan dikirim:', '0' + form.value.phone)
 
-for (let [key, val] of formData.entries()) {
-  console.log(key, ':', val)
-}
-return false
   try {
-    await axios.post('/admin/caregivers', formData, {
+    const res = await axios.post('/admin/caregivers', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     showSuccessModal.value = true
-    setTimeout  (() => {
+    setTimeout(() => {
       showSuccessModal.value = false
-      router.push('/caregivers')
+      router.push(`/caregiver/${res.data.data.user_id}`)
     }, 2000)
   } catch (err) {
-  if (err.response?.status === 422) {
+    if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
     } else {
       showErrorModal.value = true

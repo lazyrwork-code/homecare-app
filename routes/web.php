@@ -54,7 +54,7 @@ Route::prefix('admin')->group(function () {
     Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
 
     // Caregiver
-    Route::post('/caregivers',               [CaregiverWebProfileController::class, 'store']);
+    Route::post('/caregivers',              [CaregiverWebProfileController::class, 'store']);
     Route::get('/caregivers',               [CaregiverWebProfileController::class, 'index']);
     Route::get('/caregivers/{id}',          [CaregiverWebProfileController::class, 'showById']);
     Route::put('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);

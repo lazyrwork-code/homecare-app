@@ -3,72 +3,58 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Service\ServiceRequest;
+use App\Http\Resources\ServiceResource;
 use App\Models\Service;
-use Illuminate\Http\Request;
+use App\Repositories\ServiceRepository;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 
 class ServiceController extends Controller
 {
-    // GET /api/admin/services
-    public function index()
+    use ApiResponse;
+
+    public function __construct(
+        private readonly ServiceRepository $repository
+    ) {}
+
+    public function index(): JsonResponse
     {
-        $services = Service::all();
-        return response()->json($services);
+        $services = $this->repository->all();
+
+        return $this->success('Daftar layanan berhasil diambil.', ServiceResource::collection($services));
     }
 
-    // GET /api/admin/services/{service}
-    public function show(Service $service)
+    public function show(Service $service): JsonResponse
     {
-        return response()->json($service);
+        return $this->success('Detail layanan berhasil diambil.', new ServiceResource($service));
     }
 
-    // POST /api/admin/services
-    public function store(Request $request)
+    public function store(ServiceRequest $request): JsonResponse
     {
-        $request->validate([
-            'name'             => 'required|string|max:255',
-            'description'      => 'nullable|string',
-            'is_status_active' => 'boolean',
-            'photo'            => 'nullable|image|max:2048',
-            'is_active'        => 'boolean',
-        ]);
+        $service = $this->repository->store(
+            $request->validated(),
+            $request->file('photo')
+        );
 
-        $data = $request->except('photo');
-
-        if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('services', 'public');
-        }
-
-        $service = Service::create($data);
-
-        return response()->json($service, 201);
+        return $this->success('Layanan berhasil ditambahkan.', new ServiceResource($service), 201);
     }
 
-    // PUT /api/admin/services/{service}
-    public function update(Request $request, Service $service)
+    public function update(ServiceRequest $request, Service $service): JsonResponse
     {
-        $request->validate([
-            'name'             => 'required|string|max:255',
-            'description'      => 'nullable|string',
-            'is_status_active' => 'boolean',
-            'photo'            => 'nullable|image|max:2048',
-            'is_active'        => 'boolean',
-        ]);
+        $updated = $this->repository->update(
+            $service,
+            $request->validated(),
+            $request->file('photo')
+        );
 
-        $data = $request->except('photo');
-
-        if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('services', 'public');
-        }
-
-        $service->update($data);
-
-        return response()->json($service);
+        return $this->success('Layanan berhasil diperbarui.', new ServiceResource($updated));
     }
 
-    // DELETE /api/admin/services/{service}
-    public function destroy(Service $service)
+    public function destroy(Service $service): JsonResponse
     {
-        $service->delete();
-        return response()->json(['message' => 'Layanan berhasil dihapus.']);
+        $this->repository->destroy($service);
+
+        return $this->success('Layanan berhasil dihapus.');
     }
 }

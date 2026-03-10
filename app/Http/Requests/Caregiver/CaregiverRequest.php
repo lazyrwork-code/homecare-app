@@ -22,14 +22,17 @@ class CaregiverRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('id');
-        $isStore = $this->isMethod('POST');
+        $id      = $this->route('id');
+        $isStore = is_null($id);
+
+        $userId    = $isStore ? null : $id;
+        $profileId = $isStore ? null : \App\Models\CaregiverProfile::where('user_id', $id)->value('id');
 
         return [
             'name'          => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
-            'nik'           => [$isStore ? 'required' : 'sometimes', 'string', 'max:50', 'unique:caregiver_profiles,nik,' . $id],
-            'email'         => [$isStore ? 'required' : 'sometimes', 'email:rfc,dns', 'unique:users,email,' . ($isStore ? 'NULL' : $id) . ',id'],
-            'phone'         => [$isStore ? 'required' : 'sometimes', 'string', 'max:20', 'unique:users,phone,' . ($isStore ? 'NULL' : $id) . ',id'],
+            'nik'           => [$isStore ? 'required' : 'sometimes', 'string', 'max:50', 'unique:caregiver_profiles,nik,' . $profileId],
+            'email'         => [$isStore ? 'required' : 'sometimes', 'email:rfc,dns', 'unique:users,email,' . $userId . ',id'],
+            'phone'         => [$isStore ? 'required' : 'sometimes', 'string', 'max:20', 'unique:users,phone,' . $userId . ',id'],
             'password'      => [$isStore ? 'required' : 'nullable', 'string', 'min:8', 'confirmed'],
             'birth_place'   => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
             'birth_date'    => [$isStore ? 'required' : 'sometimes', 'date'],
@@ -37,6 +40,7 @@ class CaregiverRequest extends FormRequest
             'profession'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
             'home_address'  => [$isStore ? 'required' : 'sometimes', 'string'],
             'work_address'  => [$isStore ? 'required' : 'sometimes', 'string'],
+            'status'        => ['sometimes', 'in:active,inactive'],
             'description'   => ['nullable', 'string'],
             'photo_profile' => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'ktp'           => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
