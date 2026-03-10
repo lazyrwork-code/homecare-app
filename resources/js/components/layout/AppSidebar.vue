@@ -16,33 +16,35 @@
     <div
       :class="[
         'py-8 flex',
-        !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start',
+        !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-center',
       ]"
     >
-      <router-link to="/">
+      <router-link to="/" class="flex items-center gap-2">
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="dark:hidden"
-          src="/images/logo/logo.svg"
+          class="dark:hidden h-16 w-auto"
+          src="/images/logo/logo.png"
           alt="Logo"
-          width="150"
-          height="40"
         />
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="hidden dark:block"
-          src="/images/logo/logo-dark.svg"
+          class="hidden dark:block h-16 w-auto"
+          src="/images/logo/logo-dark.png"
           alt="Logo"
-          width="150"
-          height="40"
         />
         <img
           v-else
-          src="/images/logo/logo-icon.svg"
+          class="h-16 w-16"
+          src="/images/logo/logo-icon.png"
           alt="Logo"
-          width="32"
-          height="32"
         />
+
+        <span
+          v-if="isExpanded || isHovered || isMobileOpen"
+          class="text-sm font-semibold text-gray-800 dark:text-white/90 whitespace-nowrap"
+        >
+          SOMA Homecare
+        </span>
       </router-link>
     </div>
     <div

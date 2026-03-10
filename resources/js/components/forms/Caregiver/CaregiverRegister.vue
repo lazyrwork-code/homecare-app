@@ -10,20 +10,41 @@
         <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Informasi Akun</h4>
         <div class="grid grid-cols-1 gap-5">
 
-            <!-- Email - full width -->
-            <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
-            <input
-                v-model="form.email"
-                type="email"
-                placeholder="email@example.com"
-                @input="validateEmail"
-                @blur="validateEmail"
-                :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-            />
-            <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
-            </div>
+              <!-- Email -->
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
+                <input
+                  v-model="form.email"
+                  type="email"
+                  placeholder="email@example.com"
+                  @input="validateEmail"
+                  @blur="validateEmail"
+                  :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                />
+                <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
+              </div>
+
+              <!-- Nomor Telepon -->
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nomor Telepon <span class="text-red-500">*</span></label>
+                <div class="relative">
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
+                    +62
+                  </span>
+                  <input
+                    v-model="form.phone"
+                    type="text"
+                    placeholder="8xxxxxxxxxx"
+                    maxlength="13"
+                    @input="validatePhone"
+                    @blur="validatePhone"
+                    :class="errors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent pl-12 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  />
+                </div>
+                <p v-if="errors.phone" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
+              </div>
 
             <!-- Password & Konfirmasi - 2 kolom -->
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -185,20 +206,30 @@
               <!-- Subsection: Profesi -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Profesi <span class="text-red-500">*</span></label>
-                <input
-                  v-model="form.profession"
-                  type="text"
-                  placeholder="Contoh: Perawat, Bidan"
-                  @input="validateProfession"
-                  @blur="validateProfession"
-                  :class="errors.profession ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
+                <div class="relative z-20 bg-transparent">
+                  <select
+                    v-model="form.profession"
+                    @change="validateProfession"
+                    :class="[
+                      errors.profession ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
+                      form.profession ? 'text-gray-800 dark:text-white/90' : ''
+                    ]"
+                    class="dark:bg-dark-900 h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-400 shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:placeholder:text-white/30"
+                  >
+                    <option value="" disabled>Pilih profesi</option>
+                    <option value="Caregiver" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Caregiver</option>
+                    <option value="Perawat" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perawat</option>
+                    <option value="Dokter" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Dokter</option>
+                    <option value="Bidan" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Bidan</option>
+                    <option value="Fisioterapis" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Fisioterapis</option>
+                  </select>
+                  <span class="absolute z-30 text-gray-700 -translate-y-1/2 pointer-events-none right-4 top-1/2 dark:text-gray-400">
+                    <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </div>
                 <p v-if="errors.profession" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
-                <p v-else class="text-theme-xs text-gray-400"></p>
-                <p :class="form.profession.length >= 100 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                {{ form.profession.length }}/100
-                </p>
               </div>
 
             </div>
@@ -337,6 +368,28 @@
         </form>
       </ComponentCard>
     </div>
+
+    <Modal v-if="showSuccessModal">
+      <template #body>
+        <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-gray-900 shadow-xl text-center">
+          <!-- Icon centang -->
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
+            <svg class="text-success-500" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Caregiver Berhasil Ditambahkan</h4>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Mengalihkan ke halaman caregiver...</p>
+          <!-- Loading dots -->
+          <div class="mt-4 flex items-center justify-center gap-1">
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.3s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce"></span>
+          </div>
+        </div>
+      </template>
+    </Modal>
+
   </AdminLayout>
 </template>
 
@@ -349,6 +402,7 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
+import Modal from '@/components/ui/Modal.vue'
 
 const router = useRouter()
 const currentPageTitle = ref('Tambah Caregiver')
@@ -357,6 +411,9 @@ const generalError = ref('')
 const errors = ref({})
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
+const showSuccessModal = ref(false)
+const showErrorModal = ref(false)
+
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
   altInput: true,
@@ -374,6 +431,7 @@ const form = ref({
   work_address: '',
   description: '',
   email: '',
+  phone: '',
   password: '',
   password_confirmation: '',
   photo_profile: null,
@@ -393,19 +451,36 @@ const handleSubmit = async () => {
   const formData = new FormData()
   Object.entries(form.value).forEach(([key, value]) => {
     if (value !== null && value !== '') {
-      formData.append(key, value)
+      if (key === 'phone') {
+        if (value !== null && value !== '') {
+          formData.append(key, '0' + value)
+        }
+      } else {
+        formData.append(key, value)
+      }
     }
   })
+console.log('form.phone:', form.value.phone)
+console.log('phone yang akan dikirim:', '0' + form.value.phone)
 
+for (let [key, val] of formData.entries()) {
+  console.log(key, ':', val)
+}
+return false
   try {
-    await axios.post('/api/caregiver/register', formData, {
+    await axios.post('/admin/caregivers', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    router.push('/caregiver')
+    showSuccessModal.value = true
+    setTimeout  (() => {
+      showSuccessModal.value = false
+      router.push('/caregivers')
+    }, 2000)
   } catch (err) {
-    if (err.response?.status === 422) {
+  if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
     } else {
+      showErrorModal.value = true
       generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
     }
   } finally {
@@ -414,12 +489,23 @@ const handleSubmit = async () => {
 }
 
 const validateEmail = () => {
-  if (!form.value.email) {
-    errors.value.email = 'Email wajib diisi.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) {
-    errors.value.email = 'Format email tidak valid.'
+  if (!form.value.email) errors.value.email = 'Email wajib diisi.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
+  else delete errors.value.email
+}
+
+const validatePhone = () => {
+  const val = form.value.phone
+  if (!val) {
+    errors.value.phone = 'Nomor telepon wajib diisi.'
+  } else if (!/^\d+$/.test(val)) {
+    errors.value.phone = 'Nomor telepon hanya boleh berisi angka.'
+  } else if (!val.startsWith('8')) {
+    errors.value.phone = 'Nomor telepon harus diawali angka 8.'
+  } else if (val.length < 9 || val.length > 13) {
+    errors.value.phone = 'Nomor telepon harus 9–13 digit (tanpa +62).'
   } else {
-    delete errors.value.email
+    delete errors.value.phone
   }
 }
 
@@ -515,24 +601,17 @@ const validateBirthDate = () => {
 }
 
 const validateGender = () => {
-  if (!form.value.gender) {
-    errors.value.gender = 'Jenis kelamin wajib dipilih.'
-  } else if (!['male', 'female'].includes(form.value.gender)) {
-    errors.value.gender = 'Jenis kelamin tidak valid.'
-  } else {
-    delete errors.value.gender
-  }
+  if (!form.value.gender) errors.value.gender = 'Jenis kelamin wajib dipilih.'
+  else if (!['male', 'female'].includes(form.value.gender)) errors.value.gender = 'Jenis kelamin tidak valid.'
+  else delete errors.value.gender
 }
 
+const profesiOptions = ['Caregiver', 'Perawat', 'Dokter', 'Bidan', 'Fisioterapis']
+
 const validateProfession = () => {
-  const val = form.value.profession
-  if (!val) {
-    errors.value.profession = 'Profesi wajib diisi.'
-  } else if (val.length > 100) {
-    errors.value.profession = 'Profesi maksimal 100 karakter.'
-  } else {
-    delete errors.value.profession
-  }
+  if (!form.value.profession) errors.value.profession = 'Profesi wajib dipilih.'
+  else if (!profesiOptions.includes(form.value.profession)) errors.value.profession = 'Profesi tidak valid.'
+  else delete errors.value.profession
 }
 
 const validateHomeAddress = () => {
