@@ -37,8 +37,8 @@
           </h4>
           <div class="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left">
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ user?.role || '-' }}</p>
-            <div class="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"></div>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ user?.email || '-' }}</p>
+            <!-- <div class="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"></div> -->
+            <!-- <p class="text-sm text-gray-500 dark:text-gray-400">{{ user?.email || '-' }}</p> -->
           </div>
         </div>
       </div>
@@ -52,23 +52,18 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref, computed } from 'vue'
 import axios from 'axios'
 
 const photoLoading = ref(false)
 const photoError   = ref('')
 const photoSuccess = ref(false)
 
-const user = computed(() => {
-  const data = localStorage.getItem('admin_user')
-  return data ? JSON.parse(data) : null
-})
+const user = ref(JSON.parse(localStorage.getItem('admin_user') || 'null'))
 
 const photoUrl = computed(() => {
   if (!user.value) return null
   const path = user.value.profile_photo_path
-  console.log('path:', path)
-  console.log('photoUrl result:', path?.startsWith('images/') ? `/${path}` : `/storage/${path}`)
   if (!path) return null
   if (path.startsWith('images/')) return `/${path}`
   return `/storage/${path}`
@@ -78,7 +73,6 @@ const handlePhotoChange = async (event) => {
   const file = event.target.files[0]
   if (!file) return
 
-  // Validasi frontend
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
     photoError.value   = 'Foto harus berformat JPG atau PNG.'
     photoSuccess.value = false
@@ -102,16 +96,14 @@ const handlePhotoChange = async (event) => {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
 
-    // Update localStorage dengan path foto baru
     const newPath = res.data?.data?.profile_photo_path
     if (newPath) {
       const updated = { ...user.value, profile_photo_path: newPath }
       localStorage.setItem('admin_user', JSON.stringify(updated))
+      user.value = updated
     }
 
     photoSuccess.value = true
-    // Reload halaman agar foto di navbar juga terupdate
-    setTimeout(() => window.location.reload(), 1000)
   } catch (err) {
     photoError.value = err.response?.data?.message || 'Gagal mengupload foto.'
   } finally {
