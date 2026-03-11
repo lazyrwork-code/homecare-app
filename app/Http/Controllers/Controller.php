@@ -9,8 +9,8 @@ namespace App\Http\Controllers;
  *     description="API Documentation for Admin Homecare"
  * )
  * @OA\Server(
- *     url="http://localhost:8000",
- *     description="Local Development"
+ *     url=L5_SWAGGER_CONST_HOST,
+ *     description="Server"
  * )
  * @OA\SecurityScheme(
  *     securityScheme="bearerAuth",
@@ -45,6 +45,7 @@ namespace App\Http\Controllers;
  * @OA\Tag(name="Admin - Visit Notes", description="Admin kelola catatan kunjungan.")
  * 
  * @OA\Tag(name="Menus", description="Endpoint daftar menu admin yang aktif.")
+ * @OA\Tag(name="Chat", description="Endpoint chat realtime antara user dan caregiver berdasarkan order.")
  * @OA\Tag(name="SatuSehat", description="Integrasi pendukung: provinsi/kabupaten/kecamatan/kelurahan/fasyankes.")
  */
 abstract class Controller
