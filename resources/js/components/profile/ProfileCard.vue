@@ -3,12 +3,31 @@
     <div class="flex flex-col items-center gap-5 xl:flex-row xl:items-center xl:justify-between">
       <div class="flex flex-col items-center w-full gap-6 xl:flex-row">
         <!-- Foto -->
-        <div class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800">
-          <img
-            :src="photoUrl || '/images/user/default.jpg'"
-            :alt="user?.name || 'User'"
-            class="w-full h-full object-cover"
-          />
+        <div class="relative w-20 h-20 group">
+          <div class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800">
+            <img
+              :src="photoUrl || '/images/user/default.png'"
+              :alt="user?.name || 'User'"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <!-- Overlay upload -->
+          <label
+            class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition cursor-pointer"
+            title="Ganti foto"
+          >
+            <svg class="text-white" width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <input type="file" accept="image/jpg,image/jpeg,image/png" class="hidden" @change="handlePhotoChange" />
+          </label>
+          <!-- Loading spinner -->
+          <div v-if="photoLoading" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
+            <svg class="animate-spin text-white" width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            </svg>
+          </div>
         </div>
 
         <!-- Info -->
@@ -23,22 +42,22 @@
           </div>
         </div>
       </div>
-
-      <!-- <button @click="router.push('/profile/edit')" class="edit-button">
-        <svg class="fill-current" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M15.0911 2.78206C14.2125 1.90338 12.7878 1.90338 11.9092 2.78206L4.57524 10.116C4.26682 10.4244 4.0547 10.8158 3.96468 11.2426L3.31231 14.3352C3.25997 14.5833 3.33653 14.841 3.51583 15.0203C3.69512 15.1996 3.95286 15.2761 4.20096 15.2238L7.29355 14.5714C7.72031 14.4814 8.11172 14.2693 8.42013 13.9609L15.7541 6.62695C16.6327 5.74827 16.6327 4.32365 15.7541 3.44497L15.0911 2.78206ZM12.9698 3.84272C13.2627 3.54982 13.7376 3.54982 14.0305 3.84272L14.6934 4.50563C14.9863 4.79852 14.9863 5.2734 14.6934 5.56629L14.044 6.21573L12.3204 4.49215L12.9698 3.84272ZM11.2597 5.55281L5.6359 11.1766C5.53309 11.2794 5.46238 11.4099 5.43238 11.5522L5.01758 13.5185L6.98394 13.1037C7.1262 13.0737 7.25666 13.003 7.35947 12.9002L12.9833 7.27639L11.2597 5.55281Z" fill="" />
-        </svg>
-        Edit
-      </button> -->
     </div>
+
+    <!-- Error foto -->
+    <p v-if="photoError" class="mt-3 text-xs text-red-500">{{ photoError }}</p>
+    <!-- Sukses foto -->
+    <p v-if="photoSuccess" class="mt-3 text-xs text-green-500">Foto profil berhasil diperbarui.</p>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import axios from 'axios'
 
-const router = useRouter()
+const photoLoading = ref(false)
+const photoError   = ref('')
+const photoSuccess = ref(false)
 
 const user = computed(() => {
   const data = localStorage.getItem('admin_user')
@@ -47,8 +66,57 @@ const user = computed(() => {
 
 const photoUrl = computed(() => {
   if (!user.value) return null
-  if (user.value.profile_photo_path) return `/storage/${user.value.profile_photo_path}`
-  if (user.value.profile_photo_url) return user.value.profile_photo_url
-  return null
+  const path = user.value.profile_photo_path
+  console.log('path:', path)
+  console.log('photoUrl result:', path?.startsWith('images/') ? `/${path}` : `/storage/${path}`)
+  if (!path) return null
+  if (path.startsWith('images/')) return `/${path}`
+  return `/storage/${path}`
 })
+
+const handlePhotoChange = async (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+
+  // Validasi frontend
+  if (!['image/jpeg', 'image/png'].includes(file.type)) {
+    photoError.value   = 'Foto harus berformat JPG atau PNG.'
+    photoSuccess.value = false
+    return
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    photoError.value   = 'Foto maksimal 2MB.'
+    photoSuccess.value = false
+    return
+  }
+
+  photoError.value   = ''
+  photoSuccess.value = false
+  photoLoading.value = true
+
+  const formData = new FormData()
+  formData.append('photo', file)
+
+  try {
+    const res = await axios.post(`/admin/admins/${user.value.id}/photo`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+
+    // Update localStorage dengan path foto baru
+    const newPath = res.data?.data?.profile_photo_path
+    if (newPath) {
+      const updated = { ...user.value, profile_photo_path: newPath }
+      localStorage.setItem('admin_user', JSON.stringify(updated))
+    }
+
+    photoSuccess.value = true
+    // Reload halaman agar foto di navbar juga terupdate
+    setTimeout(() => window.location.reload(), 1000)
+  } catch (err) {
+    photoError.value = err.response?.data?.message || 'Gagal mengupload foto.'
+  } finally {
+    photoLoading.value = false
+    event.target.value = ''
+  }
+}
 </script>

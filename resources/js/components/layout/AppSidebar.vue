@@ -237,23 +237,33 @@ const menuGroups = ref([])
 
 const fetchMenus = async () => {
   try {
+    const raw = localStorage.getItem('admin_user')
+    const user = raw ? JSON.parse(raw) : null
+
     const response = await fetch('/api/menus')
     const data = await response.json()
+
     menuGroups.value = data.map(group => ({
       title: group.title,
-      items: group.items.map(item => ({
-        name: item.name,
-        path: item.path ?? undefined,
-        icon: iconMap[item.icon] ?? GridIcon,
-        subItems: item.sub_items?.length
-          ? item.sub_items.map(sub => ({
-              name: sub.name,
-              path: sub.path,
-              new: sub.is_new,
-              pro: sub.is_pro,
-            }))
-          : undefined,
-      })),
+      items: group.items
+        .map(item => ({
+          name: item.name,
+          path: item.path ?? undefined,
+          icon: iconMap[item.icon] ?? GridIcon,
+          subItems: item.sub_items?.length
+            ? item.sub_items
+                .filter(sub => {
+                  if (sub.path?.startsWith('/admins') && user?.role_id !== 1) return false
+                  return true
+                })
+                .map(sub => ({
+                  name: sub.name,
+                  path: sub.path,
+                  new: sub.is_new,
+                  pro: sub.is_pro,
+                }))
+            : undefined,
+        })),
     }))
   } catch (err) {
     console.error('Gagal fetch menu:', err)

@@ -285,7 +285,7 @@ const form = ref({
 onMounted(async () => {
   try {
     const res  = await axios.get(`/admin/pengguna/${route.params.id}`)
-    const data = res.data.user || res.data
+    const data = res.data.data || res.data
 
     form.value.name        = data.name        || ''
     form.value.email       = data.email       || ''

@@ -91,7 +91,7 @@
 
                 <!-- Delete -->
                 <button
-                  @click="confirmDelete(u)"
+                  @click="$emit('delete', u)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
                   title="Delete"
                 >
@@ -153,20 +153,4 @@ const props = defineProps({
 const emit = defineEmits(['view', 'edit', 'delete'])
 
 const router = useRouter()
-
-const hasAdmin = computed(() => props.items.some(u => u.role === 'admin'))
-
-const showDeleteModal = ref(false)
-const deleteTarget    = ref(null)
-
-const confirmDelete = (u) => {
-  deleteTarget.value    = u
-  showDeleteModal.value = true
-}
-
-const handleDelete = () => {
-  emit('delete', deleteTarget.value)
-  showDeleteModal.value = false
-  deleteTarget.value    = null
-}
 </script>
