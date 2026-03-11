@@ -20,7 +20,7 @@ const deleteError = ref('')
 onMounted(async () => {
   try {
     const res = await axios.get(`/admin/admins/${route.params.id}`)
-    user.value = res.data.admin || res.data
+    user.value = res.data.data || res.data
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data admin.'
   } finally {

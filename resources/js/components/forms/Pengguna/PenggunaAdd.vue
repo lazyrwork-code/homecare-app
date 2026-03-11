@@ -10,10 +10,10 @@ import 'flatpickr/dist/flatpickr.css'
 
 const router = useRouter()
 const currentPageTitle = ref('Tambah Pengguna')
-const loading = ref(false)
-const generalError = ref('')
-const errors = ref({})
-const showPassword = ref(false)
+const loading          = ref(false)
+const generalError     = ref('')
+const errors           = ref({})
+const showPassword        = ref(false)
 const showPasswordConfirm = ref(false)
 
 const flatpickrConfig = {
@@ -24,20 +24,18 @@ const flatpickrConfig = {
 }
 
 const form = ref({
-  name: '',
-  username: '',
-  email: '',
-  phone: '',
-  password: '',
+  name:                  '',
+  email:                 '',
+  phone:                 '',
+  password:              '',
   password_confirmation: '',
-  birth_place: '',
-  birth_date: '',
-  gender: '',
+  birth_place:           '',
+  birth_date:            '',
+  gender:                '',
 })
 
 const handleSubmit = async () => {
   validateName()
-  validateUsername()
   validateEmail()
   validatePhone()
   validatePassword()
@@ -47,17 +45,11 @@ const handleSubmit = async () => {
   validateGender()
   if (Object.keys(errors.value).length > 0) return
 
-  loading.value = true
+  loading.value      = true
   generalError.value = ''
 
   try {
-    await axios.post('/admin/pengguna', {
-      ...form.value,
-      role: 'pengguna',
-      role_id: 3,
-      email_verified_at: new Date().toISOString(),
-      phone_verified_at: form.value.phone ? new Date().toISOString() : null,
-    })
+    await axios.post('/admin/pengguna', form.value)
     router.push('/pengguna')
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
@@ -75,29 +67,26 @@ const validateName = () => {
   else delete errors.value.name
 }
 
-const validateUsername = () => {
-  const v = form.value.username
-  if (!v)                                     errors.value.username = 'Username wajib diisi.'
-  else if (v.length < 3)                      errors.value.username = 'Minimal 3 karakter.'
-  else if (v.length > 50)                     errors.value.username = 'Maks 50 karakter.'
-  else if (!/^[a-zA-Z0-9_]+$/.test(v))       errors.value.username = 'Hanya huruf, angka, dan underscore.'
-  else delete errors.value.username
-}
-
 const validateEmail = () => {
   const v = form.value.email
-  if (!v)                                              errors.value.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))    errors.value.email = 'Format email tidak valid.'
+  if (!v) { delete errors.value.email; return }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors.value.email = 'Format email tidak valid.'
   else delete errors.value.email
 }
 
 const validatePhone = () => {
-  const v = form.value.phone
-  if (!v)                     errors.value.phone = 'No. Telp wajib diisi.'
-  else if (!/^\d+$/.test(v)) errors.value.phone = 'Hanya angka.'
-  else if (v.length < 9)     errors.value.phone = 'Minimal 9 digit.'
-  else if (v.length > 20)    errors.value.phone = 'Maks 20 digit.'
-  else delete errors.value.phone
+  const val = form.value.phone
+  if (!val) {
+    errors.value.phone = 'No. Telp wajib diisi.'
+  } else if (!/^\d+$/.test(val)) {
+    errors.value.phone = 'Hanya angka.'
+  } else if (!val.startsWith('8')) {
+    errors.value.phone = 'Nomor harus diawali angka 8.'
+  } else if (val.length < 9 || val.length > 13) {
+    errors.value.phone = 'Nomor harus 9–13 digit (tanpa +62).'
+  } else {
+    delete errors.value.phone
+  }
 }
 
 const validatePassword = () => {
@@ -150,7 +139,7 @@ const validateGender = () => {
 
               <!-- Email -->
               <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-gray-400 font-normal text-xs">(opsional)</span></label>
                 <input v-model="form.email" type="email" placeholder="email@example.com"
                   @input="validateEmail" @blur="validateEmail"
                   :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -158,23 +147,18 @@ const validateGender = () => {
                 <p v-if="errors.email" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
               </div>
 
-              <!-- Username -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Username <span class="text-red-500">*</span></label>
-                <input v-model="form.username" type="text" placeholder="username123"
-                  @input="validateUsername" @blur="validateUsername"
-                  :class="errors.username ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-                <p v-if="errors.username" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.username) ? errors.username[0] : errors.username }}</p>
-              </div>
-
               <!-- No. Telp -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. Telp <span class="text-red-500">*</span></label>
-                <input v-model="form.phone" type="text" placeholder="08xxxxxxxxxx" maxlength="20"
-                  @input="validatePhone" @blur="validatePhone"
-                  :class="errors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
+                <div class="relative">
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
+                    +62
+                  </span>
+                  <input v-model="form.phone" type="text" placeholder="8xxxxxxxxxx" maxlength="13"
+                    @input="validatePhone" @blur="validatePhone"
+                    :class="errors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="h-11 w-full rounded-lg border bg-transparent pl-12 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
+                </div>
                 <p v-if="errors.phone" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
               </div>
 

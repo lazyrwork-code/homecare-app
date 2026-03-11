@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -24,6 +26,7 @@ class AuthController extends Controller
      *     @OA\Response(response=401, description="Username atau password salah")
      * )
      */
+
     public function login(Request $request)
     {
         $request->validate([
@@ -31,26 +34,38 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $credentials = [
-            'username' => $request->username,
-            'password' => $request->password,
-        ];
+        // Cek username dulu
+        $user = User::where('username', $request->username)->first();
 
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
+        if (!$user) {
             return response()->json([
-                'success' => true,
-                'message' => 'Login berhasil',
-                'user' => Auth::user()
-            ]);
+                'success' => false,
+                'field' => 'username',
+                'message' => 'Username tidak terdaftar',
+            ], 401);
         }
 
+        // Cek password
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'field' => 'password',
+                'message' => 'Password salah',
+            ], 401);
+        }
+
+        // Login
+        Auth::login($user);
+        $request->session()->regenerate();
+
         return response()->json([
-            'success' => false,
-            'message' => 'Username atau password salah'
-        ], 401);
+            'success' => true,
+            'message' => 'Login berhasil',
+            'user' => $user,
+        ]);
     }
 
+    
     /**
      * @OA\Post(
      *     path="/api/logout",
@@ -59,7 +74,8 @@ class AuthController extends Controller
      *     security={{"bearerAuth":{}}},
      *     @OA\Response(response=200, description="Logout berhasil")
      * )
-     */
+    */
+    
     public function logout(Request $request)
     {
         Auth::logout();
@@ -71,7 +87,7 @@ class AuthController extends Controller
             'message' => 'Logout berhasil'
         ]);
     }
-
+    
     /**
      * @OA\Get(
      *     path="/api/me",

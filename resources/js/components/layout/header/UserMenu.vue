@@ -6,7 +6,7 @@
     >
       <span class="mr-3 overflow-hidden rounded-full h-11 w-11">
         <img
-          :src="user?.profile_photo_url || '/images/user/default.jpg'"
+          :src="user?.profile_photo_url || '/images/user/default.png'"
           :alt="user?.name || 'User'"
           class="w-full h-full object-cover"
         />
@@ -69,15 +69,15 @@ const router = useRouter()
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 
-// Ambil data user dari localStorage
 const user = computed(() => {
   const data = localStorage.getItem('admin_user')
   if (!data) return null
   const u = JSON.parse(data)
+  const path = u.profile_photo_path
   return {
     ...u,
-    profile_photo_url: u.profile_photo_path
-      ? `/storage/${u.profile_photo_path}`
+    profile_photo_url: path
+      ? path.startsWith('images/') ? `/${path}` : `/storage/${path}`
       : null
   }
 })

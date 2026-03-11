@@ -24,7 +24,7 @@
             <!-- Foto Profil -->
             <div class="shrink-0">
               <img
-                :src="caregiver.profile_photo_url || caregiver.profile_photo_path || '/images/user/default.jpg'"
+                :src="caregiver.photo_profile || '/images/user/default.jpg'"
                 :alt="caregiver.name"
                 class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
               />
@@ -46,7 +46,7 @@
                     ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
                     : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
                 ]">
-                  {{ caregiver.status === 'active' ? 'Aktif' : caregiver.status }}
+                  {{ caregiver.status === 'active' ? 'Aktif' : 'Tidak Aktif' }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                   {{ caregiver.gender === 'male' ? '♂ Laki-laki' : '♀ Perempuan' }}
@@ -56,7 +56,7 @@
             <!-- Tombol Aksi -->
             <div class="flex gap-2 shrink-0">
               <button
-                @click="$router.push(`/caregiver/${caregiver.id}/edit`)"
+                @click="$router.push(`/caregiver/${caregiver.user_id}/edit`)"
                 class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -172,14 +172,14 @@
               <!-- Foto Profil -->
               <div>
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Foto Profil</p>
-                <div v-if="caregiver.profile_photo_url || caregiver.profile_photo_path" class="relative group">
+                <div v-if="caregiver.photo_profile" class="relative group">
                   <img
-                    :src="caregiver.profile_photo_url || caregiver.profile_photo_path"
+                    :src="caregiver.photo_profile"
                     alt="Foto Profil"
                     class="w-full h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700"
                   />
                   <a
-                    :href="caregiver.profile_photo_url || caregiver.profile_photo_path"
+                    :href="caregiver.photo_profile"
                     target="_blank"
                     class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"
                   >
@@ -192,14 +192,14 @@
               <!-- Foto KTP -->
               <div>
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Foto KTP</p>
-                <div v-if="caregiver.ktp_photo_url || caregiver.ktp_photo_path" class="relative group">
+                <div v-if="caregiver.ktp" class="relative group">
                   <img
-                    :src="caregiver.ktp_photo_url || caregiver.ktp_photo_path"
+                    :src="caregiver.ktp"
                     alt="Foto KTP"
                     class="w-full h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700"
                   />
                   <a
-                    :href="caregiver.ktp_photo_url || caregiver.ktp_photo_path"
+                    :href="caregiver.ktp"
                     target="_blank"
                     class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"
                   >
@@ -212,10 +212,10 @@
               <!-- Dokumen -->
               <div>
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Dokumen</p>
-                <div v-if="caregiver.document_url || caregiver.document_path">
+                <div v-if="caregiver.document">
                   <!-- Kalau PDF/DOC: tampil link download -->
                   <a
-                    :href="caregiver.document_url || caregiver.document_path"
+                    :href="caregiver.document"
                     target="_blank"
                     class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition"
                   >
@@ -609,7 +609,7 @@ const confirmDelete = async () => {
   deleteLoading.value = true
   deleteError.value   = ''
   try {
-    await axios.delete(`/admin/caregivers/${route.params.id}`)
+    await axios.delete(`/admin/caregivers/${route.params.user_id}`)
     router.push('/caregiver')
   } catch (err) {
     deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver, coba lagi.'
@@ -626,21 +626,21 @@ onMounted(async () => {
       axios.get('/admin/layanan'),
       axios.get(`/admin/caregivers/${route.params.id}/layanan`),
     ])
-    caregiver.value = caregiverRes.data.caregiver || caregiverRes.data
+    caregiver.value = caregiverRes.data.data || caregiverRes.data
 
     prices.value = pricesRes.data || []
 
     // Ambil options per layanan
     const servicesWithOptions = await Promise.all(
-      servicesRes.data.map(async (s) => {
+      servicesRes.data.data.map(async (s) => {
         const optRes = await axios.get(`/admin/layanan/${s.id}/options`)
-        return { ...s, options: optRes.data || [] }
+        return { ...s, options: optRes.data.data || [] }
       })
     )
     serviceOptions.value = servicesWithOptions
 
-    allServices.value = caregiverServicesRes.data.services || []
-    selectedServiceIds.value = caregiverServicesRes.data.selected_ids || []
+    allServices.value = caregiverServicesRes.data.data.services || []
+    selectedServiceIds.value = caregiverServicesRes.data.data.selected_ids || []
 
   } catch (err) {
     console.error(err)

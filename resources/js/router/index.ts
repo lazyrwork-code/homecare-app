@@ -276,7 +276,8 @@ const router = createRouter({
 router.beforeEach((to, from) => {
   document.title = `${to.meta.title ?? 'Admin'} | Homecare-GO Admin`
 
-  const user = localStorage.getItem('admin_user')
+  const raw = localStorage.getItem('admin_user')
+  const user = raw ? JSON.parse(raw) : null
   const isAuthPage = ['Signin', 'Signup', 'Home'].includes(to.name as string)
 
   if (to.meta.requiresAuth && !user) {
@@ -284,6 +285,10 @@ router.beforeEach((to, from) => {
   }
 
   if (isAuthPage && user) {
+    return { name: 'Dashboard' }
+  }
+
+  if (to.path.startsWith('/admins') && user?.role_id !== 1) {
     return { name: 'Dashboard' }
   }
 })

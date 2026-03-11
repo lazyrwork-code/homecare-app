@@ -16,33 +16,35 @@
     <div
       :class="[
         'py-8 flex',
-        !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start',
+        !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-center',
       ]"
     >
-      <router-link to="/">
+      <router-link to="/" class="flex items-center gap-2">
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="dark:hidden"
-          src="/images/logo/logo.svg"
+          class="dark:hidden h-16 w-auto"
+          src="/images/logo/logo.png"
           alt="Logo"
-          width="150"
-          height="40"
         />
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="hidden dark:block"
-          src="/images/logo/logo-dark.svg"
+          class="hidden dark:block h-16 w-auto"
+          src="/images/logo/logo-dark.png"
           alt="Logo"
-          width="150"
-          height="40"
         />
         <img
           v-else
-          src="/images/logo/logo-icon.svg"
+          class="h-16 w-16"
+          src="/images/logo/logo-icon.png"
           alt="Logo"
-          width="32"
-          height="32"
         />
+
+        <span
+          v-if="isExpanded || isHovered || isMobileOpen"
+          class="text-sm font-semibold text-gray-800 dark:text-white/90 whitespace-nowrap"
+        >
+          SOMA Homecare
+        </span>
       </router-link>
     </div>
 
@@ -235,23 +237,33 @@ const menuGroups = ref([])
 
 const fetchMenus = async () => {
   try {
+    const raw = localStorage.getItem('admin_user')
+    const user = raw ? JSON.parse(raw) : null
+
     const response = await fetch('/api/menus')
     const data = await response.json()
+
     menuGroups.value = data.map(group => ({
       title: group.title,
-      items: group.items.map(item => ({
-        name: item.name,
-        path: item.path ?? undefined,
-        icon: iconMap[item.icon] ?? GridIcon,
-        subItems: item.sub_items?.length
-          ? item.sub_items.map(sub => ({
-              name: sub.name,
-              path: sub.path,
-              new: sub.is_new,
-              pro: sub.is_pro,
-            }))
-          : undefined,
-      })),
+      items: group.items
+        .map(item => ({
+          name: item.name,
+          path: item.path ?? undefined,
+          icon: iconMap[item.icon] ?? GridIcon,
+          subItems: item.sub_items?.length
+            ? item.sub_items
+                .filter(sub => {
+                  if (sub.path?.startsWith('/admins') && user?.role_id !== 1) return false
+                  return true
+                })
+                .map(sub => ({
+                  name: sub.name,
+                  path: sub.path,
+                  new: sub.is_new,
+                  pro: sub.is_pro,
+                }))
+            : undefined,
+        })),
     }))
   } catch (err) {
     console.error('Gagal fetch menu:', err)

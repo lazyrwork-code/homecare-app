@@ -2,188 +2,134 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Caregiver\UpdateCaregiverRequest;
+use App\Http\Requests\Caregiver\CaregiverRequest;
 use App\Http\Resources\CaregiverResource;
-use App\Models\CaregiverProfile;
-use App\Models\CaregiverSession;
+use App\Models\Service;
+use App\Repositories\CaregiverRepository;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 
 class CaregiverWebProfileController extends Controller
 {
+    use ApiResponse;
+
+    public function __construct(
+        private readonly CaregiverRepository $repository
+    ) {}
+
     /**
-     * @OA\Get(
-     *     path="/api/admin/caregivers",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Daftar semua caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK")
-     * )
+     * Menampilkan daftar semua caregiver.
      */
     public function index(): JsonResponse
     {
-        $profiles = CaregiverProfile::with('user')->get();
+        $profiles = $this->repository->all();
 
-        return response()->json([
-            'caregivers' => CaregiverResource::collection($profiles),
-        ]);
+        return $this->success('Daftar caregiver berhasil diambil.', CaregiverResource::collection($profiles));
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Detail caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=404, description="Not found")
-     * )
+     * Menyimpan caregiver baru.
+     */
+    public function store(CaregiverRequest $request): JsonResponse
+    {
+        $profile = $this->repository->store(
+            $request->validated(),
+            $request->only(['photo_profile', 'ktp', 'document'])
+        );
+
+        return $this->success('Caregiver berhasil ditambahkan.', new CaregiverResource($profile), 201);
+    }
+
+    /**
+     * Menampilkan detail caregiver berdasarkan ID.
      */
     public function showById(int $id): JsonResponse
     {
-        $profile = CaregiverProfile::with('user')->findOrFail($id);
+        $profile = $this->repository->find($id);
 
-        return response()->json([
-            'caregiver' => new CaregiverResource($profile),
-        ]);
+        if (!$profile) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
+        }
+
+        return $this->success('Detail caregiver berhasil diambil.', new CaregiverResource($profile));
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Update caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK")
-     * )
+     * Memperbarui data caregiver berdasarkan ID.
      */
-    public function updateById(UpdateCaregiverRequest $request, int $id): JsonResponse
+    public function updateById(CaregiverRequest $request, int $id): JsonResponse
     {
-        $profile  = CaregiverProfile::with('user')->findOrFail($id);
-        $user     = $profile->user;
-        $validated = $request->validated();
+        $profile = $this->repository->find($id);
 
-        // Update user fields
-        if (array_key_exists('name', $validated))        $user->name        = $validated['name'];
-        if (array_key_exists('birth_place', $validated)) $user->birth_place = $validated['birth_place'];
-        if (array_key_exists('birth_date', $validated))  $user->birth_date  = $validated['birth_date'];
-        if (array_key_exists('gender', $validated))      $user->gender      = $validated['gender'];
-
-        if (!empty($validated['password'])) {
-            $user->password = Hash::make($validated['password']);
+        if (!$profile) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
         }
 
-        $user->save();
+        $files = collect(['photo_profile', 'ktp', 'document'])
+            ->filter(fn($key) => $request->hasFile($key))
+            ->mapWithKeys(fn($key) => [$key => $request->file($key)])
+            ->all();
 
-        // Update profile fields
-        foreach (['nik', 'description', 'home_address', 'work_address', 'profession', 'status'] as $field) {
-            if (array_key_exists($field, $validated)) {
-                $profile->$field = $validated[$field];
-            }
-        }
+        $updated = $this->repository->update($profile, $request->validated(), $files);
 
-        // Handle file uploads
-        if ($request->hasFile('photo_profile')) {
-            if ($profile->profile_photo_path) {
-                Storage::disk('public')->delete($profile->profile_photo_path);
-            }
-            $profile->profile_photo_path = $request->file('photo_profile')->store('nurse-photos', 'public');
-        }
-
-        if ($request->hasFile('ktp')) {
-            if ($profile->ktp_photo_path) {
-                Storage::disk('public')->delete($profile->ktp_photo_path);
-            }
-            $profile->ktp_photo_path = $request->file('ktp')->store('nurse-ktp', 'public');
-        }
-
-        if ($request->hasFile('document')) {
-            if ($profile->document_path) {
-                Storage::disk('public')->delete($profile->document_path);
-            }
-            $profile->document_path = $request->file('document')->store('nurse-documents', 'public');
-        }
-
-        $profile->save();
-
-        return response()->json([
-            'message'   => 'Profil caregiver berhasil diperbarui',
-            'caregiver' => new CaregiverResource($profile->fresh('user')),
-        ]);
+        return $this->success('Caregiver berhasil diperbarui.', new CaregiverResource($updated));
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Hapus caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK")
-     * )
+     * Menghapus caregiver beserta seluruh data terkait berdasarkan ID.
      */
     public function destroyById(int $id): JsonResponse
     {
-        $profile = CaregiverProfile::with('user')->findOrFail($id);
-        $user    = $profile->user;
+        $profile = $this->repository->find($id);
 
-        DB::transaction(function () use ($user, $profile) {
-            $this->deleteProfileFiles($profile);
-            CaregiverSession::where('user_id', $user->id)->delete();
-            $profile->delete();
-            $user->delete();
-        });
-
-        return response()->json([
-            'message' => 'Akun caregiver berhasil dihapus',
-        ]);
-    }
-
-    private function deleteProfileFiles(CaregiverProfile $profile): void
-    {
-        foreach (['document_path', 'profile_photo_path', 'ktp_photo_path'] as $field) {
-            if ($profile->$field) {
-                Storage::disk('public')->delete($profile->$field);
-            }
+        if (!$profile) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
         }
+
+        $this->repository->destroy($profile);
+
+        return $this->success('Caregiver berhasil dihapus.');
     }
 
+    /**
+     * Menampilkan daftar layanan beserta layanan yang sudah dipilih caregiver.
+     */
     public function getServices(int $id): JsonResponse
     {
-        $profile  = CaregiverProfile::with('user')->findOrFail($id);
-        $user     = $profile->user;
+        $profile = $this->repository->find($id);
 
-        $services    = \App\Models\Service::where('is_active', true)->get();
-        $selectedIds = $user->services()->pluck('service_id')->toArray();
+        if (!$profile) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
+        }
 
-        return response()->json([
-            'services'     => $services,
-            'selected_ids' => $selectedIds,
+        return $this->success('Layanan caregiver berhasil diambil.', [
+            'services'     => Service::where('is_active', true)->get(),
+            'selected_ids' => $profile->user->services()->pluck('service_id'),
         ]);
     }
 
+    /**
+     * Memperbarui layanan yang dikuasai caregiver.
+     */
     public function updateServices(Request $request, int $id): JsonResponse
     {
-        $profile = CaregiverProfile::with('user')->findOrFail($id);
-        $user    = $profile->user;
+        $profile = $this->repository->find($id);
+
+        if (!$profile) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
+        }
 
         $request->validate([
             'service_ids'   => 'nullable|array',
             'service_ids.*' => 'exists:services,id',
         ]);
 
-        $serviceIds = $request->service_ids ?? [];
-
-        $user->services()->sync(
-            collect($serviceIds)->mapWithKeys(fn($id) => [$id => ['is_active' => true]])
+        $profile->user->services()->sync(
+            collect($request->service_ids ?? [])
+                ->mapWithKeys(fn($serviceId) => [$serviceId => ['is_active' => true]])
         );
 
-        return response()->json(['message' => 'Layanan berhasil diupdate.']);
+        return $this->success('Layanan caregiver berhasil diperbarui.');
     }
-
 }
