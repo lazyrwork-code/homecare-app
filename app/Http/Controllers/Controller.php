@@ -45,6 +45,7 @@ namespace App\Http\Controllers;
  * @OA\Tag(name="Admin - Visit Notes", description="Admin kelola catatan kunjungan.")
  * 
  * @OA\Tag(name="Menus", description="Endpoint daftar menu admin yang aktif.")
+ * @OA\Tag(name="Chat", description="Endpoint chat realtime antara user dan caregiver berdasarkan order.")
  * @OA\Tag(name="SatuSehat", description="Integrasi pendukung: provinsi/kabupaten/kecamatan/kelurahan/fasyankes.")
  */
 abstract class Controller
