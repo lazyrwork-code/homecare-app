@@ -16,7 +16,7 @@
             >
               <img
                 v-if="service.photo"
-                :src="`/storage/${service.photo}`"
+                :src="service.photo"
                 :alt="service.name"
                 class="w-full h-full object-cover"
               />
@@ -560,8 +560,8 @@ onMounted(async () => {
       axios.get(`/admin/layanan/${serviceId}`),
       axios.get(`/admin/layanan/${serviceId}/options`),
     ])
-    service.value = serviceRes.data
-    options.value = optionsRes.data || []
+    service.value = serviceRes.data.data
+    options.value = optionsRes.data.data || []
   } catch (e) {
     console.error('Failed to load data', e)
   } finally {

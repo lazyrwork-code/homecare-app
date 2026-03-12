@@ -43,7 +43,7 @@
                 <div class="w-10 h-10 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                   <img
                     v-if="s.photo"
-                    :src="`/storage/${s.photo}`"
+                    :src="s.photo"
                     :alt="s.name"
                     class="w-full h-full object-cover"
                   />

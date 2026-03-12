@@ -215,6 +215,7 @@ import {
 import SidebarWidget from './SidebarWidget.vue'
 import BoxCubeIcon from '@/icons/BoxCubeIcon.vue'
 import { useSidebar } from '@/composables/useSidebar'
+import axios from 'axios'
 
 const route = useRoute()
 const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar()
@@ -240,31 +241,41 @@ const fetchMenus = async () => {
     const raw = localStorage.getItem('admin_user')
     const user = raw ? JSON.parse(raw) : null
 
-    const response = await fetch('/api/menus')
-    const data = await response.json()
+    if (!user) return
 
-    menuGroups.value = data.map(group => ({
-      title: group.title,
-      items: group.items
-        .map(item => ({
-          name: item.name,
-          path: item.path ?? undefined,
-          icon: iconMap[item.icon] ?? GridIcon,
-          subItems: item.sub_items?.length
-            ? item.sub_items
-                .filter(sub => {
-                  if (sub.path?.startsWith('/admins') && user?.role_id !== 1) return false
-                  return true
-                })
-                .map(sub => ({
+    const response = await axios.get(`/admin/hak-akses/users/${user.id}`)
+    if (!response.data.success) return
+
+    const { groups } = response.data.data
+
+    menuGroups.value = groups
+      .map(group => ({
+        title: group.title,
+        items: group.items
+          .filter(item => {
+            // Filter parent item
+            if (item.sub_items?.length) {
+              item.sub_items = item.sub_items.filter(sub => sub.override !== 'blocked')
+              return item.sub_items.length > 0
+            }
+            return item.override !== 'blocked'
+          })
+          .map(item => ({
+            name: item.name,
+            path: item.path ?? undefined,
+            icon: iconMap[item.icon] ?? GridIcon,
+            subItems: item.sub_items?.length
+              ? item.sub_items.map(sub => ({
                   name: sub.name,
                   path: sub.path,
                   new: sub.is_new,
                   pro: sub.is_pro,
                 }))
-            : undefined,
-        })),
-    }))
+              : undefined,
+          })),
+      }))
+      .filter(group => group.items.length > 0)
+
   } catch (err) {
     console.error('Gagal fetch menu:', err)
   }
