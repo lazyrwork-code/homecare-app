@@ -142,7 +142,7 @@ const confirmDelete = async () => {
 onMounted(async () => {
   try {
     const res = await axios.get('/admin/layanan')
-    services.value = res.data || []
+    services.value = res.data.data || []
     console.log(res.data) // tambah ini
   } catch (e) {
     console.error('Failed to load services', e)
