@@ -210,6 +210,44 @@ const router = createRouter({
       component: () => import('../components/forms/Service/ServiceEdit.vue'),
       meta: { title: 'Layanan Edit', requiresAuth: true },
     },
+    // Section: Menu Management
+    {
+      path: '/menu',
+      name: 'Menu',
+      component: () => import('../views/Pages/Menu.vue'),
+      meta: { title: 'Manajemen Menu', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/add',
+      name: 'MenuGroupAdd',
+      component: () => import('../components/forms/Menu/MenuGroupAdd.vue'),
+      meta: { title: 'Tambah Menu Group', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:id/edit',
+      name: 'MenuGroupEdit',
+      component: () => import('../components/forms/Menu/MenuGroupEdit.vue'),
+      meta: { title: 'Edit Menu Group', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:groupId/items/add',
+      name: 'MenuItemAdd',
+      component: () => import('../components/forms/Menu/MenuItemAdd.vue'),
+      meta: { title: 'Tambah Menu Item', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:groupId/items/:id/edit',
+      name: 'MenuItemEdit',
+      component: () => import('../components/forms/Menu/MenuItemEdit.vue'),
+      meta: { title: 'Edit Menu Item', requiresAuth: true },
+    },
+    // Section: Hak Akses
+    {
+      path: '/hak-akses',
+      name: 'HakAkses',
+      component: () => import('../views/Pages/HakAkses.vue'),
+      meta: { title: 'Manajemen Hak Akses', requiresAuth: true },
+    },
     {
       path: '/line-chart',
       name: 'Line Chart',

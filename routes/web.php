@@ -12,6 +12,8 @@ use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
+use App\Http\Controllers\Admin\AdminMenuController;
+use App\Http\Controllers\Admin\AdminMenuAccessController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
@@ -43,7 +45,7 @@ Route::get('/test-token', function () {
 });
 
 Route::prefix('admin')->group(function () {
-    Route::get('me', [UserWebProfileController::class, 'showMe'])->middleware('auth');
+    Route::get('me', [PenggunaWebProfileController::class, 'showMe'])->middleware('auth');
     
     //Admin
     Route::post('/admins',              [AdminWebProfileController::class, 'store']);
@@ -111,6 +113,26 @@ Route::prefix('admin')->group(function () {
     Route::post('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'store']);
     Route::put('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'update']);
     Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
+
+    Route::prefix('menu')->group(function () {
+        Route::get('/roles',                         [AdminMenuController::class, 'getRoles']);
+        Route::get('/groups',                        [AdminMenuController::class, 'indexGroup']);
+        Route::post('/groups',                       [AdminMenuController::class, 'storeGroup']);
+        Route::put('/groups/{group}',                [AdminMenuController::class, 'updateGroup']);
+        Route::delete('/groups/{group}',             [AdminMenuController::class, 'destroyGroup']);
+        Route::get('/groups/{group}/items',          [AdminMenuController::class, 'indexItem']);
+        Route::post('/groups/{group}/items',         [AdminMenuController::class, 'storeItem']);
+        Route::put('/groups/{group}/items/{item}',   [AdminMenuController::class, 'updateItem']);
+        Route::delete('/groups/{group}/items/{item}',[AdminMenuController::class, 'destroyItem']);
+    });
+
+    // Hak Akses Menu per User
+    Route::prefix('hak-akses')->group(function () {
+        Route::get('/users',              [AdminMenuAccessController::class, 'searchUsers']);
+        Route::get('/users/{user}',       [AdminMenuAccessController::class, 'show']);
+        Route::post('/users/{user}',      [AdminMenuAccessController::class, 'update']);
+        Route::delete('/users/{user}/reset', [AdminMenuAccessController::class, 'reset']);
+    });
 
     // Admin restore chat clearance
     Route::post('/chat/conversations/{id}/restore', [AdminChatWebController::class, 'restore']);
