@@ -8,6 +8,10 @@ class MenuGroup extends Model
 {
     protected $fillable = ['title', 'order', 'is_active'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function items()
     {
         return $this->hasMany(MenuItem::class)

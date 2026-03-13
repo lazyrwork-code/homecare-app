@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Admin\AdminRequest;
+use App\Http\Resources\AdminResource;
+use App\Repositories\AdminRepository;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class AdminWebProfileController extends Controller
+{
+    use ApiResponse;
+
+    public function __construct(
+        private readonly AdminRepository $repository
+    ) {}
+
+    public function index(): JsonResponse
+    {
+        $admins = $this->repository->all();
+
+        return $this->success('Daftar admin berhasil diambil.', AdminResource::collection($admins));
+    }
+
+    public function store(AdminRequest $request): JsonResponse
+    {
+        $files = [];
+        if ($request->hasFile('photo')) {
+            $files['photo'] = $request->file('photo');
+        }
+
+        $admin = $this->repository->store($request->validated(), $files);
+
+        return $this->success('Admin berhasil ditambahkan.', new AdminResource($admin), 201);
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        return $this->success('Detail admin berhasil diambil.', new AdminResource($admin));
+    }
+
+    public function update(AdminRequest $request, int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        $updated = $this->repository->update($admin, $request->validated());
+
+        return $this->success('Profil admin berhasil diperbarui.', new AdminResource($updated));
+    }
+
+    public function updatePhoto(Request $request, int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        try {
+            $path = $request->file('photo')->store('profile-photos', 'public');
+        } catch (\Exception $e) {
+            return $this->error('Gagal mengupload foto.', status: 500);
+        }
+
+        $updated = $this->repository->updatePhoto($admin, $path);
+
+        return $this->success('Foto profil admin berhasil diperbarui.', new AdminResource($updated));
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        $this->repository->destroy($admin);
+
+        return $this->success('Admin berhasil dihapus.');
+    }
+}

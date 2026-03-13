@@ -15,7 +15,7 @@ const error = ref('')
 onMounted(async () => {
   loading.value = true
   try {
-    const res = await axios.get(`/api/admin/addresses/${route.params.id}`)
+    const res = await axios.get(`/admin/addresses/${route.params.id}`)
     address.value = res.data?.address || null
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal memuat data alamat.'

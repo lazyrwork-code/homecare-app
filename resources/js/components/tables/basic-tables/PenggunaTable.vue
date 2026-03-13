@@ -1,18 +1,17 @@
 <template>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
-    <!-- Header dengan tombol Tambah Admin -->
+    <!-- Header dengan tombol Tambah Pengguna -->
     <div class="flex items-center justify-between px-5 py-4 sm:px-6">
-      <h2 class="text-sm font-semibold text-gray-700 dark:text-white/80">Daftar User</h2>
+      <h2 class="text-sm font-semibold text-gray-700 dark:text-white/80">Daftar Pengguna</h2>
       <button
-        v-if="hasAdmin"
-        @click="router.push({ name: 'AdminAdd' })"
+        @click="router.push({ name: 'PenggunaAdd' })"
         class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        Tambah Admin
+        Tambah Pengguna
       </button>
     </div>
 
@@ -21,7 +20,7 @@
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
             <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">User</p>
+              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Pengguna</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username</p>
@@ -92,7 +91,7 @@
 
                 <!-- Delete -->
                 <button
-                  @click="confirmDelete(u)"
+                  @click="$emit('delete', u)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
                   title="Delete"
                 >
@@ -154,20 +153,4 @@ const props = defineProps({
 const emit = defineEmits(['view', 'edit', 'delete'])
 
 const router = useRouter()
-
-const hasAdmin = computed(() => props.items.some(u => u.role === 'admin'))
-
-const showDeleteModal = ref(false)
-const deleteTarget    = ref(null)
-
-const confirmDelete = (u) => {
-  deleteTarget.value    = u
-  showDeleteModal.value = true
-}
-
-const handleDelete = () => {
-  emit('delete', deleteTarget.value)
-  showDeleteModal.value = false
-  deleteTarget.value    = null
-}
 </script>

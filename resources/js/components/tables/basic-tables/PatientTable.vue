@@ -316,7 +316,7 @@ onMounted(async () => {
   const userId = route.query.user_id
   if (!userId) return
   try {
-    const res = await axios.get(`/api/admin/users/${userId}`)
+    const res = await axios.get(`/admin/users/${userId}`)
     const user = res.data?.user
     if (user) {
       selectedUser.value = user
@@ -345,7 +345,7 @@ const onUserSearchBlur = () => {
 const searchUsers = async () => {
   userSearch.value.loading = true
   try {
-    const res = await axios.get('/api/admin/users/search', {
+    const res = await axios.get('/admin/users/search', {
       params: { search: userSearch.value.keyword, limit: 10 },
     })
     userSearch.value.results = res.data?.users ?? []
@@ -380,7 +380,7 @@ const fetchPatients = async (userId) => {
   patientLoading.value = true
   patientError.value = ''
   try {
-    const res = await axios.get(`/api/admin/users/${userId}/patient-data`)
+    const res = await axios.get(`/admin/users/${userId}/patient-data`)
     patients.value = res.data?.patient_data ?? []
   } catch (err) {
     patientError.value = err.response?.data?.message || 'Gagal memuat data pasien.'
@@ -402,7 +402,7 @@ const confirmDelete = (p) => {
 const handleDelete = async () => {
   actionLoading.value = true
   try {
-    await axios.delete(`/api/admin/patient-data/${deleteTarget.value.id}`)
+    await axios.delete(`/admin/patient-data/${deleteTarget.value.id}`)
     patients.value = patients.value.filter((x) => x.id !== deleteTarget.value.id)
     showDeleteModal.value = false
     deleteTarget.value = null

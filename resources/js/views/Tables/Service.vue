@@ -126,7 +126,7 @@ const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''
   try {
-    await axios.delete(`/api/admin/layanan/${deleteModal.value.service.id}`)
+    await axios.delete(`/admin/layanan/${deleteModal.value.service.id}`)
     services.value = services.value.filter(
       (s) => s.id !== deleteModal.value.service.id
     )
@@ -141,8 +141,8 @@ const confirmDelete = async () => {
 // Load data
 onMounted(async () => {
   try {
-    const res = await axios.get('/api/admin/layanan')
-    services.value = res.data || []
+    const res = await axios.get('/admin/layanan')
+    services.value = res.data.data || []
     console.log(res.data) // tambah ini
   } catch (e) {
     console.error('Failed to load services', e)

@@ -284,8 +284,8 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/api/admin/users/${route.params.id}`)
-    const data = res.data.user || res.data
+    const res  = await axios.get(`/admin/pengguna/${route.params.id}`)
+    const data = res.data.data || res.data
 
     form.value.name        = data.name        || ''
     form.value.email       = data.email       || ''
@@ -329,7 +329,7 @@ const handleSubmit = async () => {
 
   try {
     // Update profil dulu
-    await axios.put(`/api/admin/users/${route.params.id}`, {
+    await axios.put(`/admin/pengguna/${route.params.id}`, {
       name:        form.value.name,
       phone:       form.value.phone,
       birth_place: form.value.birth_place,
@@ -345,12 +345,12 @@ const handleSubmit = async () => {
     if (form.value.photo) {
       const fd = new FormData()
       fd.append('photo', form.value.photo)
-      await axios.post(`/api/admin/users/${route.params.id}/photo`, fd, {
+      await axios.post(`/admin/pengguna/${route.params.id}/photo`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
     }
 
-    router.push('/user')
+    router.push('/pengguna')
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
     else generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
@@ -362,8 +362,8 @@ const handleSubmit = async () => {
 const handleDelete = async () => {
   deleteLoading.value = true
   try {
-    await axios.delete(`/api/admin/users/${route.params.id}`)
-    router.push('/users')
+    await axios.delete(`/admin/pengguna/${route.params.id}`)
+    router.push('/pengguna')
   } catch (err) {
     generalError.value = err.response?.data?.message || 'Gagal menghapus akun.'
     showDeleteModal.value = false

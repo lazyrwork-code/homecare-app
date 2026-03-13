@@ -7,6 +7,7 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
+import Modal from '@/components/ui/Modal.vue'
 
 const router = useRouter()
 const currentPageTitle = ref('Tambah Admin')
@@ -15,6 +16,7 @@ const generalError = ref('')
 const errors = ref({})
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
+const showSuccessModal = ref(false)
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
@@ -25,11 +27,10 @@ const flatpickrConfig = {
 
 const form = ref({
   name: '',
-  username: '',   // tambah
   email: '',
+  username: '',
   password: '',
   password_confirmation: '',
-  phone: '',
   birth_place: '',
   birth_date: '',
   gender: '',
@@ -37,11 +38,10 @@ const form = ref({
 
 const handleSubmit = async () => {
   validateName()
-  validateUsername()   // tambah
+  validateUsername()
   validateEmail()
   validatePassword()
   validatePasswordConfirm()
-  validatePhone()
   validateBirthPlace()
   validateBirthDate()
   validateGender()
@@ -51,8 +51,12 @@ const handleSubmit = async () => {
   generalError.value = ''
 
   try {
-    await axios.post('/api/admin/admins', form.value)
-    router.push('/admins')
+    const res = await axios.post('/admin/admins', form.value)
+    showSuccessModal.value = true
+    setTimeout(() => {
+      showSuccessModal.value = false
+      router.push('/admins')
+    }, 2000)
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
     else generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
@@ -69,16 +73,6 @@ const validateName = () => {
   else delete errors.value.name
 }
 
-// tambah
-const validateUsername = () => {
-  const v = form.value.username
-  if (!v)              errors.value.username = 'Username wajib diisi.'
-  else if (v.length < 3)  errors.value.username = 'Minimal 3 karakter.'
-  else if (v.length > 50) errors.value.username = 'Maks 50 karakter.'
-  else if (!/^[a-zA-Z0-9_]+$/.test(v)) errors.value.username = 'Hanya huruf, angka, dan underscore.'
-  else delete errors.value.username
-}
-
 const validateEmail = () => {
   const v = form.value.email
   if (!v) errors.value.email = 'Email wajib diisi.'
@@ -86,7 +80,15 @@ const validateEmail = () => {
   else delete errors.value.email
 }
 
-// validasi disederhanakan, hanya wajib diisi
+const validateUsername = () => {
+  const v = form.value.username
+  if (!v)                                       errors.value.username = 'Username wajib diisi.'
+  else if (v.length < 3)                        errors.value.username = 'Minimal 3 karakter.'
+  else if (v.length > 50)                       errors.value.username = 'Maks 50 karakter.'
+  else if (!/^[a-zA-Z0-9_]+$/.test(v))         errors.value.username = 'Hanya huruf, angka, dan underscore.'
+  else delete errors.value.username
+}
+
 const validatePassword = () => {
   const v = form.value.password
   if (!v) errors.value.password = 'Password wajib diisi.'
@@ -100,14 +102,6 @@ const validatePasswordConfirm = () => {
   else if (form.value.password_confirmation !== form.value.password)
     errors.value.password_confirmation = 'Password tidak cocok.'
   else delete errors.value.password_confirmation
-}
-
-const validatePhone = () => {
-  const v = form.value.phone
-  if (!v) { delete errors.value.phone; return }
-  if (!/^\d+$/.test(v))   errors.value.phone = 'Hanya angka.'
-  else if (v.length > 20) errors.value.phone = 'Maks 20 digit.'
-  else delete errors.value.phone
 }
 
 const validateBirthPlace = () => {
@@ -142,7 +136,7 @@ const validateGender = () => {
           <div>
             <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Informasi Akun</h4>
             <div class="grid grid-cols-1 gap-5">
-
+              
               <!-- Email -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
@@ -152,7 +146,8 @@ const validateGender = () => {
                   class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                 <p v-if="errors.email" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
               </div>
-              <!-- Username -->
+
+             
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Username <span class="text-red-500">*</span></label>
                 <input v-model="form.username" type="text" placeholder="username123"
@@ -161,6 +156,7 @@ const validateGender = () => {
                   class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                 <p v-if="errors.username" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.username) ? errors.username[0] : errors.username }}</p>
               </div>
+
               <!-- Password -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
@@ -194,6 +190,7 @@ const validateGender = () => {
                   <p v-if="errors.password_confirmation" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.password_confirmation) ? errors.password_confirmation[0] : errors.password_confirmation }}</p>
                 </div>
               </div>
+
             </div>
           </div>
 
@@ -212,16 +209,6 @@ const validateGender = () => {
                   :class="errors.name ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                   class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                 <p v-if="errors.name" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}</p>
-              </div>
-
-              <!-- No. Telepon -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. Telepon</label>
-                <input v-model="form.phone" type="text" placeholder="08xxxxxxxxxx" maxlength="20"
-                  @input="validatePhone" @blur="validatePhone"
-                  :class="errors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-                <p v-if="errors.phone" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
               </div>
 
               <!-- Tempat Lahir -->
@@ -294,5 +281,26 @@ const validateGender = () => {
         </form>
       </ComponentCard>
     </div>
+
+    <!-- Success Modal -->
+    <Modal v-if="showSuccessModal">
+      <template #body>
+        <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-gray-900 shadow-xl text-center">
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
+            <svg class="text-success-500" width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Admin Berhasil Ditambahkan</h4>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Mengalihkan ke halaman admin...</p>
+          <div class="mt-4 flex items-center justify-center gap-1">
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.3s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce"></span>
+          </div>
+        </div>
+      </template>
+    </Modal>
+
   </AdminLayout>
 </template>

@@ -107,8 +107,8 @@ const deleteModal = ref({
 
 // Navigasi
 const handleAdd  = () => router.push('/caregiver/register')
-const handleView = (c) => router.push(`/caregiver/${c.id}`)
-const handleEdit = (c) => router.push(`/caregiver/${c.id}/edit`)
+const handleView = (c) => router.push(`/caregiver/${c.user_id}`)
+const handleEdit = (c) => router.push(`/caregiver/${c.userid}/edit`)
 
 // Buka modal delete
 const handleDeleteClick = (c) => {
@@ -126,10 +126,10 @@ const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''
   try {
-    await axios.delete(`/api/admin/caregivers/${deleteModal.value.caregiver.id}`)
+    await axios.delete(`/admin/caregivers/${deleteModal.value.caregiver.user_id}`)
     // Hapus dari list lokal tanpa reload
     caregivers.value = caregivers.value.filter(
-      (c) => c.id !== deleteModal.value.caregiver.id
+      (c) => c.user_id !== deleteModal.value.caregiver.user_id
     )
     deleteModal.value.show = false
   } catch (err) {
@@ -142,8 +142,8 @@ const confirmDelete = async () => {
 // Load data
 onMounted(async () => {
   try {
-    const res = await axios.get('/api/admin/caregivers')
-    caregivers.value = res.data.profiles || []
+    const res = await axios.get('/admin/caregivers')
+    caregivers.value = res.data.data || []
   } catch (e) {
     console.error('Failed to load caregivers', e)
   }

@@ -31,18 +31,17 @@ const flatpickrConfig = {
 }
 
 const form = ref({
-  name: '', email: '', phone: '', birth_place: '', birth_date: '',
+  name: '', username: '', birth_place: '', birth_date: '',
   gender: '', role: '', password: '', password_confirmation: '', photo: null,
 })
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/api/admin/admins/${route.params.id}`)
-    const data = res.data.user || res.data
+    const res  = await axios.get(`/admin/admins/${route.params.id}`)
+    const data = res.data.data || res.data
 
     form.value.name        = data.name        || ''
-    form.value.email       = data.email       || ''
-    form.value.phone       = data.phone       || ''
+    form.value.username    = data.username    || ''
     form.value.birth_place = data.birth_place || ''
     form.value.birth_date  = data.birth_date  || ''
     form.value.gender      = data.gender      || ''
@@ -66,7 +65,6 @@ const handlePhotoChange = (event) => {
 
 const handleSubmit = async () => {
   validateName()
-  validatePhone()
   validateBirthPlace()
   validateBirthDate()
   validateGender()
@@ -80,9 +78,8 @@ const handleSubmit = async () => {
   generalError.value  = ''
 
   try {
-    await axios.put(`/api/admin/admins/${route.params.id}`, {
+    await axios.put(`/admin/admins/${route.params.id}`, {
       name:        form.value.name,
-      phone:       form.value.phone,
       birth_place: form.value.birth_place,
       birth_date:  form.value.birth_date,
       gender:      form.value.gender,
@@ -95,7 +92,7 @@ const handleSubmit = async () => {
     if (form.value.photo) {
       const fd = new FormData()
       fd.append('photo', form.value.photo)
-      await axios.post(`/api/admin/admins/${route.params.id}/photo`, fd, {
+      await axios.post(`/admin/admins/${route.params.id}/photo`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
     }
@@ -115,13 +112,6 @@ const validateName = () => {
   else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.name = 'Hanya huruf.'
   else if (v.length > 255)           errors.value.name = 'Maks 255 karakter.'
   else delete errors.value.name
-}
-const validatePhone = () => {
-  const v = form.value.phone
-  if (!v) { delete errors.value.phone; return }
-  if (!/^\d+$/.test(v))   errors.value.phone = 'Hanya angka.'
-  else if (v.length > 20) errors.value.phone = 'Maks 20 digit.'
-  else delete errors.value.phone
 }
 const validateBirthPlace = () => {
   const v = form.value.birth_place
@@ -191,6 +181,7 @@ const validatePhoto = (event) => {
           <!-- Header Card -->
           <ComponentCard>
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <!-- Foto -->
               <div class="shrink-0 relative group">
                 <img
                   :src="photoPreview || currentPhotoUrl || '/images/user/default.jpg'"
@@ -207,9 +198,10 @@ const validatePhoto = (event) => {
                 <input id="photo-upload" type="file" accept="image/jpg,image/jpeg,image/png" class="hidden" @change="handlePhotoChange" />
               </div>
 
+              <!-- Info -->
               <div class="flex-1 text-center sm:text-left">
                 <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ form.name || 'Nama Admin' }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ form.email }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">@{{ form.username }}</p>
                 <div class="flex flex-wrap gap-2 mt-3 justify-center sm:justify-start">
                   <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                     {{ form.gender === 'male' ? '♂ Laki-laki' : form.gender === 'female' ? '♀ Perempuan' : '-' }}
@@ -222,6 +214,7 @@ const validatePhoto = (event) => {
                 <p v-else class="mt-2 text-xs text-gray-400">Hover foto untuk mengganti</p>
               </div>
 
+              <!-- Tombol -->
               <div class="flex gap-2 shrink-0">
                 <button type="submit" :disabled="submitLoading"
                   class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
@@ -259,14 +252,6 @@ const validatePhoto = (event) => {
                     :class="errors.name ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                     class="mt-1 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                   <p v-if="errors.name" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}</p>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">No. Telepon</dt>
-                  <input v-model="form.phone" type="text" placeholder="08xxxxxxxxxx" maxlength="20"
-                    @input="validatePhone" @blur="validatePhone"
-                    :class="errors.phone ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                    class="mt-1 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-                  <p v-if="errors.phone" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                   <div>
@@ -314,10 +299,10 @@ const validatePhoto = (event) => {
             <ComponentCard title="Informasi Akun">
               <dl class="space-y-4">
                 <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Email</dt>
-                  <input v-model="form.email" type="email" disabled
+                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Username</dt>
+                  <input v-model="form.username" type="text" disabled
                     class="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500" />
-                  <p class="mt-1 text-xs text-gray-400">Email tidak dapat diubah</p>
+                  <p class="mt-1 text-xs text-gray-400">Username tidak dapat diubah</p>
                 </div>
                 <div>
                   <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Password Baru <span class="normal-case font-normal">(opsional)</span></dt>

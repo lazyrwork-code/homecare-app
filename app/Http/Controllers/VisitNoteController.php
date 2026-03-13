@@ -14,6 +14,17 @@ class VisitNoteController extends Controller
      * CK002 - Endpoint Catatan Kunjungan untuk Pasien
      * Mengambil data catatan kunjungan pasien by order id
      */
+    /**
+     * @OA\Get(
+     *     path="/api/pengguna/orders/{orderId}/visit-notes",
+     *     tags={"User - Visit Notes"},
+     *     summary="Daftar catatan kunjungan untuk sebuah order (user)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="orderId", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
+     */
     public function getByOrder(Request $request, $orderId)
     {
         $user = Auth::user();
@@ -85,6 +96,18 @@ class VisitNoteController extends Controller
     /**
      * GET - Mengambil data catatan kunjungan caregiver
      */
+    /**
+     * @OA\Get(
+     *     path="/api/caregiver/visit-notes",
+     *     tags={"Caregiver - Visit Notes"},
+     *     summary="Daftar catatan kunjungan (caregiver)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="order_id", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
     public function caregiverIndex(Request $request)
     {
         $caregiver = Auth::user();
@@ -113,6 +136,17 @@ class VisitNoteController extends Controller
 
     /**
      * GET - Detail catatan kunjungan
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/caregiver/visit-notes/{id}",
+     *     tags={"Caregiver - Visit Notes"},
+     *     summary="Detail catatan kunjungan (caregiver)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
      */
     public function caregiverShow($id)
     {
@@ -156,6 +190,32 @@ class VisitNoteController extends Controller
     /**
      * POST - Menambah data catatan kunjungan
      * Catatan dapat ditambahkan maksimal 24 jam setelah order dibuat
+     */
+    /**
+     * @OA\Post(
+     *     path="/api/caregiver/visit-notes",
+     *     tags={"Caregiver - Visit Notes"},
+     *     summary="Tambah catatan kunjungan (caregiver)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"order_id","visit_date"},
+     *                 @OA\Property(property="order_id", type="integer"),
+     *                 @OA\Property(property="visit_date", type="string", format="date"),
+     *                 @OA\Property(property="visit_time", type="string"),
+     *                 @OA\Property(property="complaint", type="string"),
+     *                 @OA\Property(property="examination_result", type="string"),
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
      */
     public function caregiverStore(Request $request)
     {
@@ -222,6 +282,30 @@ class VisitNoteController extends Controller
 
     /**
      * PUT - Mengubah data catatan kunjungan (jika belum 24 jam)
+     */
+    /**
+     * @OA\Put(
+     *     path="/api/caregiver/visit-notes/{id}",
+     *     tags={"Caregiver - Visit Notes"},
+     *     summary="Ubah catatan kunjungan (caregiver)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 @OA\Property(property="visit_date", type="string", format="date"),
+     *                 @OA\Property(property="visit_time", type="string"),
+     *                 @OA\Property(property="complaint", type="string"),
+     *                 @OA\Property(property="examination_result", type="string"),
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=404, description="Not Found"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
      */
     public function caregiverUpdate(Request $request, $id)
     {
@@ -291,6 +375,21 @@ class VisitNoteController extends Controller
     /**
      * GET - Semua catatan kunjungan (admin)
      */
+    /**
+     * @OA\Get(
+     *     path="/api/admin/visit-notes",
+     *     tags={"Admin - Visit Notes"},
+     *     summary="Daftar catatan kunjungan (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="caregiver_id", in="query", @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="order_id", in="query", @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="search", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
+     */
     public function adminIndex(Request $request)
     {
         if (!$this->isAdmin()) {
@@ -336,6 +435,18 @@ class VisitNoteController extends Controller
 
     /**
      * GET - Detail catatan kunjungan (admin)
+     */
+    /**
+     * @OA\Get(
+     *     path="/api/admin/visit-notes/{id}",
+     *     tags={"Admin - Visit Notes"},
+     *     summary="Detail catatan kunjungan (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
      */
     public function adminShow($id)
     {
@@ -391,6 +502,33 @@ class VisitNoteController extends Controller
     /**
      * POST - Tambah catatan kunjungan (admin)
      */
+    /**
+     * @OA\Post(
+     *     path="/api/admin/visit-notes",
+     *     tags={"Admin - Visit Notes"},
+     *     summary="Tambah catatan kunjungan (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"order_id","caregiver_id","visit_date"},
+     *                 @OA\Property(property="order_id", type="integer"),
+     *                 @OA\Property(property="caregiver_id", type="integer"),
+     *                 @OA\Property(property="visit_date", type="string", format="date"),
+     *                 @OA\Property(property="visit_time", type="string"),
+     *                 @OA\Property(property="complaint", type="string"),
+     *                 @OA\Property(property="examination_result", type="string"),
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=201, description="Created"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
+     */
     public function adminStore(Request $request)
     {
         if (!$this->isAdmin()) {
@@ -439,6 +577,32 @@ class VisitNoteController extends Controller
 
     /**
      * PUT - Ubah catatan kunjungan (admin)
+     */
+    /**
+     * @OA\Put(
+     *     path="/api/admin/visit-notes/{id}",
+     *     tags={"Admin - Visit Notes"},
+     *     summary="Ubah catatan kunjungan (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 @OA\Property(property="caregiver_id", type="integer"),
+     *                 @OA\Property(property="visit_date", type="string", format="date"),
+     *                 @OA\Property(property="visit_time", type="string"),
+     *                 @OA\Property(property="complaint", type="string"),
+     *                 @OA\Property(property="examination_result", type="string"),
+     *                 @OA\Property(property="photo", type="string", format="binary")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=404, description="Not Found"),
+     *     @OA\Response(response=422, description="Unprocessable Entity")
+     * )
      */
     public function adminUpdate(Request $request, $id)
     {
@@ -490,6 +654,18 @@ class VisitNoteController extends Controller
 
     /**
      * DELETE - Hapus catatan kunjungan (admin)
+     */
+    /**
+     * @OA\Delete(
+     *     path="/api/admin/visit-notes/{id}",
+     *     tags={"Admin - Visit Notes"},
+     *     summary="Hapus catatan kunjungan (admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=404, description="Not Found")
+     * )
      */
     public function adminDestroy($id)
     {

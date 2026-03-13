@@ -28,6 +28,7 @@ class CaregiverAuthController extends Controller
      *                 required={"name","nik","birth_place","birth_date","gender","document","photo_profile","ktp","email","password","password_confirmation","home_address","work_address","profession"},
      *                 @OA\Property(property="name", type="string"),
      *                 @OA\Property(property="nik", type="string"),
+     *                 @OA\Property(property="no_str", type="string", description="Nomor STR (Surat Tanda Registrasi)"),
      *                 @OA\Property(property="birth_place", type="string"),
      *                 @OA\Property(property="birth_date", type="string", format="date"),
      *                 @OA\Property(property="gender", type="string", enum={"male","female"}),
@@ -52,6 +53,7 @@ class CaregiverAuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', 'unique:caregiver_profiles,nik'],
+            'no_str' => ['nullable', 'string', 'max:50'],
             'birth_place' => ['required', 'string', 'max:255'],
             'birth_date' => ['required', 'date'],
             'gender' => ['required', 'in:male,female'],
@@ -99,6 +101,7 @@ class CaregiverAuthController extends Controller
             CaregiverProfile::create([
                 'user_id' => $user->id,
                 'nik' => $validated['nik'],
+                'no_str' => $validated['no_str'] ?? null,
                 'document_path' => $documentPath,
                 'profile_photo_path' => $photoPath,
                 'ktp_photo_path' => $ktpPath,

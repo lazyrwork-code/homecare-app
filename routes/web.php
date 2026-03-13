@@ -4,30 +4,28 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\CaregiverProfileController;
-use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\AdminAddressController;
 use App\Http\Controllers\AdminPatientDataController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
+use App\Http\Controllers\Admin\AdminMenuController;
+use App\Http\Controllers\Admin\AdminMenuAccessController;
+use App\Http\Controllers\Admin\AdminRoleController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
+use App\Http\Controllers\AdminWebProfileController;
+use App\Http\Controllers\CaregiverWebProfileController;
+use App\Http\Controllers\PenggunaWebProfileController;
+use App\Http\Controllers\AdminChatWebController;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
 Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/me', [AuthController::class, 'me'])->middleware('auth');
 Route::get('/api/menus', [MenuController::class, 'index']);
-
-// Customer Service - Public endpoints
-Route::prefix('api/customer-service')->group(function () {
-    Route::get('/', [CustomerServiceController::class, 'index']);
-    Route::get('/active', [CustomerServiceController::class, 'active']);
-    Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
-    Route::get('/{id}', [CustomerServiceController::class, 'show']);
-});
-
 
 Route::prefix('api/satusehat')->group(function () {
     Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
@@ -47,32 +45,37 @@ Route::get('/test-token', function () {
     }
 });
 
-Route::prefix('api/admin')->group(function () {
-    Route::get('me', [UserProfileController::class, 'showMe'])->middleware('auth');
+Route::prefix('admin')->group(function () {
+    Route::get('me', [PenggunaWebProfileController::class, 'showMe'])->middleware('auth');
     
     //Admin
-    Route::post('/admins', [UserProfileController::class, 'storeAdmin']);
-    Route::get('/admins', [UserProfileController::class, 'indexAdmins']);
-    Route::get('/admins/{id}', [UserProfileController::class, 'showById']);
-    Route::put('/admins/{id}', [UserProfileController::class, 'updateById']);
-    Route::post('/admins/{id}/photo', [UserProfileController::class, 'updatePhotoById']);
-    Route::delete('/admins/{id}', [UserProfileController::class, 'destroyById']);
+    Route::post('/admins',              [AdminWebProfileController::class, 'store']);
+    Route::get('/admins',               [AdminWebProfileController::class, 'index']);
+    Route::get('/admins/{id}',          [AdminWebProfileController::class, 'show']);
+    Route::put('/admins/{id}',          [AdminWebProfileController::class, 'update']);
+    Route::post('/admins/{id}/photo',   [AdminWebProfileController::class, 'updatePhoto']);
+    Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
 
     // Caregiver
-    Route::get('/caregivers', [CaregiverProfileController::class, 'index']);
-    Route::get('/caregivers/{id}', [CaregiverProfileController::class, 'showById']);
-    Route::put('/caregivers/{id}', [CaregiverProfileController::class, 'updateById']);
-    Route::delete('/caregivers/{id}', [CaregiverProfileController::class, 'destroyById']);
+    Route::post('/caregivers',              [CaregiverWebProfileController::class, 'store']);
+    Route::get('/caregivers',               [CaregiverWebProfileController::class, 'index']);
+    Route::get('/caregivers/{id}',          [CaregiverWebProfileController::class, 'showById']);
+    Route::put('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);
+    Route::delete('/caregivers/{id}',       [CaregiverWebProfileController::class, 'destroyById']);
+    Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
+    Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
     
-    // User
-    Route::get('/users/search', [AdminUserController::class, 'search']); // harus paling atas
-    Route::get('/users', [UserProfileController::class, 'index']);
-    Route::get('/users/{id}', [UserProfileController::class, 'showById']);
-    Route::put('/users/{id}', [UserProfileController::class, 'updateById']);
-    Route::post('/users/{id}/photo', [UserProfileController::class, 'updatePhotoById']); // tambah ini
-    Route::delete('/users/{id}', [UserProfileController::class, 'destroyById']);
+    // Users
+    Route::get('/pengguna',             [PenggunaWebProfileController::class, 'index']);
+    Route::post('/pengguna',            [PenggunaWebProfileController::class, 'store']);
+    Route::get('/pengguna/{id}',        [PenggunaWebProfileController::class, 'showById']);
+    Route::put('/pengguna/{id}',        [PenggunaWebProfileController::class, 'updateById']);
+    Route::post('/pengguna/{id}/photo', [PenggunaWebProfileController::class, 'updatePhotoById']);
+    Route::delete('/pengguna/{id}',     [PenggunaWebProfileController::class, 'destroyById']);
 
     // Alamat per user
+    Route::get('/users/search', [AdminUserController::class, 'search']);
+    Route::get('/users/{id}', [AdminUserController::class, 'show']);
     Route::get('/users/{id}/addresses', [AdminAddressController::class, 'index']);
     Route::post('/users/{id}/addresses', [AdminAddressController::class, 'store']);
 
@@ -111,12 +114,41 @@ Route::prefix('api/admin')->group(function () {
     Route::post('/caregivers/{caregiver}/prices', [CaregiverServicePriceController::class, 'store']);
     Route::put('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'update']);
     Route::delete('/caregivers/{caregiver}/prices/{price}', [CaregiverServicePriceController::class, 'destroy']);
-});
 
-Route::prefix('api/caregiver')->group(function () {
-    // Pilih layanan yang dikuasai
-    Route::get('/layanan', [CaregiverServiceController::class, 'index']);
-    Route::put('/layanan', [CaregiverServiceController::class, 'update']);
+    Route::prefix('menu')->group(function () {
+        Route::get('/roles',                         [AdminMenuController::class, 'getRoles']);
+        Route::get('/groups',                        [AdminMenuController::class, 'indexGroup']);
+        Route::post('/groups',                       [AdminMenuController::class, 'storeGroup']);
+        Route::put('/groups/{group}',                [AdminMenuController::class, 'updateGroup']);
+        Route::delete('/groups/{group}',             [AdminMenuController::class, 'destroyGroup']);
+        Route::get('/groups/{group}/items',          [AdminMenuController::class, 'indexItem']);
+        Route::post('/groups/{group}/items',         [AdminMenuController::class, 'storeItem']);
+        Route::put('/groups/{group}/items/{item}',   [AdminMenuController::class, 'updateItem']);
+        Route::delete('/groups/{group}/items/{item}',[AdminMenuController::class, 'destroyItem']);
+    });
+
+    // Hak Akses Menu per User
+    Route::prefix('hak-akses')->group(function () {
+        Route::get('/users',              [AdminMenuAccessController::class, 'searchUsers']);
+        Route::get('/users/{user}',       [AdminMenuAccessController::class, 'show']);
+        Route::post('/users/{user}',      [AdminMenuAccessController::class, 'update']);
+        Route::delete('/users/{user}/reset', [AdminMenuAccessController::class, 'reset']);
+    });
+
+    // Role Management
+    Route::prefix('roles')->group(function () {
+        Route::get('/',                  [AdminRoleController::class, 'index']);
+        Route::post('/',                 [AdminRoleController::class, 'store']);
+        Route::get('/users/search',      [AdminRoleController::class, 'searchUsers']);
+        Route::post('/assign',           [AdminRoleController::class, 'assignRole']);
+        Route::get('/{role}',            [AdminRoleController::class, 'show']);
+        Route::put('/{role}',            [AdminRoleController::class, 'update']);
+        Route::delete('/{role}',         [AdminRoleController::class, 'destroy']);
+        Route::get('/{role}/users',      [AdminRoleController::class, 'users']);
+    });
+
+    // Admin restore chat clearance
+    Route::post('/chat/conversations/{id}/restore', [AdminChatWebController::class, 'restore']);
 });
 
 Route::get('/{any}', function () {

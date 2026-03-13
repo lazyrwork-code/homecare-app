@@ -787,6 +787,59 @@
                 ]
             }
         },
+        "/api/api/caregiver/layanan": {
+            "get": {
+                "tags": [
+                    "Caregiver - Layanan"
+                ],
+                "summary": "Daftar layanan yang tersedia dan terpilih (caregiver)",
+                "operationId": "8ad8c1dcc5b2f5eece14fce39550bc37",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Caregiver - Layanan"
+                ],
+                "summary": "Perbarui layanan yang dipilih caregiver",
+                "operationId": "a97bd31abf793e3ff4e7066caff5d21b",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "service_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/caregiver/register": {
             "post": {
                 "tags": [
@@ -1365,6 +1418,118 @@
                 ]
             }
         },
+        "/api/information/layanan": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil daftar layanan homecare",
+                "operationId": "4dd24167e7c431a437bfc5e1d449a5be",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/api/information/berita": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil daftar berita",
+                "operationId": "1fb4c69b910b86ad1a2340f6a7d7de53",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Filter by category",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Limit number of results",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/api/information/kebijakan-privasi": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil kebijakan privasi",
+                "operationId": "7e32e1e456bca27fe06a977eb5a036b3",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/api/information/faq": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil daftar FAQ",
+                "operationId": "f20e5ce72bb88e220dd4cae6d9fd231f",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Filter by category",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/api/information/metode-pembayaran": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil metode pembayaran",
+                "operationId": "a7dbd81efcdd00bef46acbbe7f23cfea",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
+        "/api/information/syarat-ketentuan": {
+            "get": {
+                "tags": [
+                    "Information"
+                ],
+                "summary": "Ambil syarat dan ketentuan",
+                "operationId": "8fd82a6c39dc0db751ed7e25f641d04b",
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                }
+            }
+        },
         "/api/menus": {
             "get": {
                 "tags": [
@@ -1379,14 +1544,292 @@
                 }
             }
         },
+        "/api/pengguna/orders": {
+            "get": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Lihat riwayat pesanan",
+                "operationId": "54876c338b514f42749efe7ce0e3a371",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Items per page",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Tambah pesanan baru",
+                "operationId": "5a5e97fcefcc257077cd37de685e6448",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "service_id",
+                                    "scheduled_date",
+                                    "scheduled_time",
+                                    "address_id",
+                                    "patient_data_id"
+                                ],
+                                "properties": {
+                                    "service_id": {
+                                        "type": "integer"
+                                    },
+                                    "service_option_id": {
+                                        "type": "integer"
+                                    },
+                                    "caregiver_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "scheduled_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "scheduled_time": {
+                                        "type": "string",
+                                        "format": "time"
+                                    },
+                                    "address_id": {
+                                        "type": "integer"
+                                    },
+                                    "patient_data_id": {
+                                        "type": "integer"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/orders/{id}": {
+            "get": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Lihat detail pesanan",
+                "operationId": "705d91cf55e5511c8c85e2f6a826bb41",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Ubah pesanan",
+                "operationId": "014b018067492784ee9b71d0453dd1d4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "scheduled_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "scheduled_time": {
+                                        "type": "string",
+                                        "format": "time"
+                                    },
+                                    "address_id": {
+                                        "type": "integer"
+                                    },
+                                    "patient_data_id": {
+                                        "type": "integer"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/orders/{id}/status": {
+            "get": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Lihat status pesanan",
+                "operationId": "b93c22db05fef8119be64d30c781a4d5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/orders/{id}/cancel": {
+            "post": {
+                "tags": [
+                    "Order - Pengguna"
+                ],
+                "summary": "Batalkan pesanan",
+                "operationId": "caa60ba937bcf76cafe8230629312cb6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/pengguna/patient-data": {
             "get": {
                 "tags": [
-                    "Pengguna - Patient Data"
+                    "User - Patient Data"
                 ],
                 "summary": "Daftar data pasien milik user login",
                 "description": "Duty: index patient data for user",
-                "operationId": "a71c23183b4470f4020bcac109499b76",
+                "operationId": "6d82802195f92d4d0c219f6620891d09",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1400,10 +1843,10 @@
             },
             "post": {
                 "tags": [
-                    "Pengguna - Patient Data"
+                    "User - Patient Data"
                 ],
                 "summary": "Tambah data pasien",
-                "operationId": "3047057d37258b37c54c96362214390e",
+                "operationId": "565ecdc8986b13893db2661a56e1e850",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -1457,10 +1900,10 @@
         "/api/pengguna/patient-data/{patientData}": {
             "get": {
                 "tags": [
-                    "Pengguna - Patient Data"
+                    "User - Patient Data"
                 ],
                 "summary": "Detail data pasien milik user login",
-                "operationId": "0ff1e1cb547f5a0257a00a606ed1865c",
+                "operationId": "ea622a4714e68342facee06fd6f9ed38",
                 "parameters": [
                     {
                         "name": "patientData",
@@ -1487,10 +1930,10 @@
             },
             "put": {
                 "tags": [
-                    "Pengguna - Patient Data"
+                    "User - Patient Data"
                 ],
                 "summary": "Perbarui data pasien",
-                "operationId": "742f0f02c2259a7f1187604095bbc41d",
+                "operationId": "9ee28ea49b62cbfcc85c9fcf13d27211",
                 "parameters": [
                     {
                         "name": "patientData",
@@ -1545,10 +1988,10 @@
             },
             "delete": {
                 "tags": [
-                    "Pengguna - Patient Data"
+                    "User - Patient Data"
                 ],
                 "summary": "Hapus data pasien",
-                "operationId": "08bfc1aec39e7c45fd355cb13c76d327",
+                "operationId": "48dd9144820dfb7f7fa002c4379819e3",
                 "parameters": [
                     {
                         "name": "patientData",
@@ -1571,13 +2014,739 @@
                 ]
             }
         },
-        "/api/ping": {
+        "/api/pengguna/register": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Registrasi pasien",
+                "operationId": "df03cdb850ec0b182430ed4ead56bbf4",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/auth/google/redirect": {
+            "get": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Redirect ke Google OAuth (stub)",
+                "operationId": "16c51bd1a3003f7cbef1249fbd520afc",
+                "responses": {
+                    "501": {
+                        "description": "Not Implemented"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/auth/google/callback": {
+            "get": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Callback Google OAuth (stub)",
+                "operationId": "26c368039c5d2f940d3eb4ed510dceaf",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/verify-otp": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Verifikasi OTP registrasi",
+                "operationId": "35eccbfa9794a0ad390bcfbd31b11575",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "otp"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "otp": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Akun tidak ditemukan"
+                    },
+                    "422": {
+                        "description": "OTP invalid"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/login": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Login pasien dengan email/phone & password",
+                "operationId": "2e3017e5afb8aab967ac87231a1928e7",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/login/google": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Login pasien menggunakan Google id_token",
+                "operationId": "edaeac013735028d6e98786ab62b69ff",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_token"
+                                ],
+                                "properties": {
+                                    "id_token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/logout": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Logout pasien",
+                "operationId": "4454ba1507c3d3e393733526e6585d7a",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/terms": {
+            "get": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Ambil syarat dan ketentuan",
+                "operationId": "3e335cac4232a07bf9562cc3265eb001",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/forgot-password": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Kirim link reset password",
+                "operationId": "55b8cf7284106ec68cd41cb1df387069",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "422": {
+                        "description": "Gagal"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/reset-password": {
+            "post": {
+                "tags": [
+                    "User - Auth"
+                ],
+                "summary": "Reset password dengan token",
+                "operationId": "1b6bab8a7ac74854e60b635990b5ffc0",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "token",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "422": {
+                        "description": "Token invalid atau kedaluwarsa"
+                    }
+                }
+            }
+        },
+        "/api/pengguna/profile": {
+            "get": {
+                "tags": [
+                    "User - Profile"
+                ],
+                "summary": "Profil user yang login",
+                "operationId": "22cb0e9df15793881a80d4017c7ecf31",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "User - Profile"
+                ],
+                "summary": "Update profil user yang login",
+                "operationId": "8a19de75b0b6c89e5a2e2a82f4db9365",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "birth_place": {
+                                        "type": "string"
+                                    },
+                                    "birth_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female"
+                                        ]
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "active",
+                                            "inactive"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/users/{id}": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "Detail user (admin)",
+                "operationId": "ba2c639d2641878a7f3fcb6bbe4977d6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "Update user (admin)",
+                "operationId": "10836fb57f6a2913a7292a56e25a053e",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "birth_place": {
+                                        "type": "string"
+                                    },
+                                    "birth_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female"
+                                        ]
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "Hapus user (admin)",
+                "operationId": "3cb9e02e6f5c5400e9d38e53516efcaa",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/users/{id}/photo": {
+            "post": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "Update foto profil user (admin)",
+                "operationId": "16f0bfa235bc71b0e98ca77caafaaa6b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "photo"
+                                ],
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/admins": {
+            "get": {
+                "tags": [
+                    "Admin - Admins"
+                ],
+                "summary": "Daftar admin",
+                "operationId": "ab52e3d76b07e25f416eaf251bd3dad0",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Admins"
+                ],
+                "summary": "Tambah admin baru",
+                "operationId": "5ffad521771d44151c45e76fa2f3f8a1",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "username",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "birth_place": {
+                                        "type": "string"
+                                    },
+                                    "birth_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/users": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "Daftar user (role: user)",
+                "operationId": "2e35877914c78c73be370b1920ac9449",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/profile/photo": {
+            "post": {
+                "tags": [
+                    "User - Profile"
+                ],
+                "summary": "Update foto profil user yang login",
+                "operationId": "47db09309f16c9fd8f89b9aa7ea49a32",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "photo"
+                                ],
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/account": {
+            "delete": {
+                "tags": [
+                    "User - Profile"
+                ],
+                "summary": "Hapus akun user yang login",
+                "operationId": "3fc7b41d1c11b979b29c2b9021df12a0",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/pengguna/ping": {
             "get": {
                 "tags": [
                     "Ping"
                 ],
-                "summary": "Ping API",
-                "operationId": "d04491f54d8029a76494fbc96231de85",
+                "summary": "Ping API (dalam namespace pengguna)",
+                "operationId": "e04aea6bb5e431e2292d958909bf278f",
                 "responses": {
                     "200": {
                         "description": "Success"
@@ -1812,38 +2981,116 @@
                 }
             }
         },
-        "/api/pengguna/register": {
+        "/api/pengguna/orders/{orderId}/visit-notes": {
+            "get": {
+                "tags": [
+                    "User - Visit Notes"
+                ],
+                "summary": "Daftar catatan kunjungan untuk sebuah order (user)",
+                "operationId": "5671ab7c8a58161b77de6f55890bf539",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/caregiver/visit-notes": {
+            "get": {
+                "tags": [
+                    "Caregiver - Visit Notes"
+                ],
+                "summary": "Daftar catatan kunjungan (caregiver)",
+                "operationId": "38fec5759598021c9873bb6b78283e6b",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "order_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
-                    "Pengguna - Auth"
+                    "Caregiver - Visit Notes"
                 ],
-                "summary": "Registrasi pasien",
-                "operationId": "a8f31b685360ef5abd0a8ddfd8be0dc5",
+                "summary": "Tambah catatan kunjungan (caregiver)",
+                "operationId": "4a58bd6a4c5e32c1b083cc1a53fed94d",
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "required": [
-                                    "password",
-                                    "password_confirmation"
+                                    "order_id",
+                                    "visit_date"
                                 ],
                                 "properties": {
-                                    "name": {
-                                        "type": "string"
+                                    "order_id": {
+                                        "type": "integer"
                                     },
-                                    "email": {
+                                    "visit_date": {
                                         "type": "string",
-                                        "format": "email"
+                                        "format": "date"
                                     },
-                                    "phone": {
+                                    "visit_time": {
                                         "type": "string"
                                     },
-                                    "password": {
+                                    "complaint": {
                                         "type": "string"
                                     },
-                                    "password_confirmation": {
+                                    "examination_result": {
                                         "type": "string"
+                                    },
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary"
                                     }
                                 },
                                 "type": "object"
@@ -1854,64 +3101,89 @@
                 "responses": {
                     "201": {
                         "description": "Created"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
-        "/api/pengguna/auth/google/redirect": {
+        "/api/caregiver/visit-notes/{id}": {
             "get": {
                 "tags": [
-                    "Pengguna - Auth"
+                    "Caregiver - Visit Notes"
                 ],
-                "summary": "Redirect ke Google OAuth (stub)",
-                "operationId": "bd9365436ad88a6e1cc5c12ba7d393c8",
-                "responses": {
-                    "501": {
-                        "description": "Not Implemented"
+                "summary": "Detail catatan kunjungan (caregiver)",
+                "operationId": "cc8c94a0529c40fc673b352846cbe2b2",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
-                }
-            }
-        },
-        "/api/pengguna/auth/google/callback": {
-            "get": {
-                "tags": [
-                    "Pengguna - Auth"
                 ],
-                "summary": "Callback Google OAuth (stub)",
-                "operationId": "0c6cc578fdf7ed29a95b4e9959a67a0b",
                 "responses": {
                     "200": {
                         "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found"
                     }
-                }
-            }
-        },
-        "/api/pengguna/verify-otp": {
-            "post": {
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
                 "tags": [
-                    "Pengguna - Auth"
+                    "Caregiver - Visit Notes"
                 ],
-                "summary": "Verifikasi OTP registrasi",
-                "operationId": "3014dd1a33d50812c69e72d298697acc",
+                "summary": "Ubah catatan kunjungan (caregiver)",
+                "operationId": "2076cdcd78bc40a846d24b25d23fe55b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
-                    "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
-                                "required": [
-                                    "otp"
-                                ],
                                 "properties": {
-                                    "email": {
+                                    "visit_date": {
                                         "type": "string",
-                                        "format": "email"
+                                        "format": "date"
                                     },
-                                    "phone": {
+                                    "visit_time": {
                                         "type": "string"
                                     },
-                                    "otp": {
+                                    "complaint": {
+                                        "type": "string"
+                                    },
+                                    "examination_result": {
+                                        "type": "string"
+                                    },
+                                    "photo": {
                                         "type": "string",
-                                        "example": "123456"
+                                        "format": "binary"
                                     }
                                 },
                                 "type": "object"
@@ -1924,225 +3196,72 @@
                         "description": "OK"
                     },
                     "404": {
-                        "description": "Akun tidak ditemukan"
+                        "description": "Not Found"
                     },
                     "422": {
-                        "description": "OTP invalid"
-                    }
-                }
-            }
-        },
-        "/api/pengguna/login": {
-            "post": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Login pasien dengan email/phone & password",
-                "operationId": "deccf6d637db99d784656b2969d346db",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "password"
-                                ],
-                                "properties": {
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email"
-                                    },
-                                    "phone": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
+                        "description": "Unprocessable Entity"
                     }
                 },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/visit-notes": {
+            "get": {
+                "tags": [
+                    "Admin - Visit Notes"
+                ],
+                "summary": "Daftar catatan kunjungan (admin)",
+                "operationId": "17687a520e8f3c230ce57363e05f576c",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "caregiver_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "order_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    }
-                }
-            }
-        },
-        "/api/pengguna/login/google": {
-            "post": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Login pasien menggunakan Google id_token",
-                "operationId": "f3b76f88849c5f3763c102ed33adc14f",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "id_token"
-                                ],
-                                "properties": {
-                                    "id_token": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
                     },
                     "403": {
                         "description": "Forbidden"
                     }
-                }
-            }
-        },
-        "/api/pengguna/logout": {
-            "post": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Logout pasien",
-                "operationId": "9777707c4228d5113a8f542cec8c8b61",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/pengguna/terms": {
-            "get": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Ambil syarat dan ketentuan",
-                "operationId": "113430861e42c593214d4e0716e85ad0",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/api/pengguna/forgot-password": {
-            "post": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Kirim link reset password",
-                "operationId": "b965224341815954c080ef3efe5888a5",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "email"
-                                ],
-                                "properties": {
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "422": {
-                        "description": "Gagal"
-                    }
-                }
-            }
-        },
-        "/api/pengguna/reset-password": {
-            "post": {
-                "tags": [
-                    "Pengguna - Auth"
-                ],
-                "summary": "Reset password dengan token",
-                "operationId": "e07c4b1f0b0de94a5c8d0f1b6c8f0d75",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "email",
-                                    "token",
-                                    "password",
-                                    "password_confirmation"
-                                ],
-                                "properties": {
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email"
-                                    },
-                                    "token": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    },
-                                    "password_confirmation": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "422": {
-                        "description": "Token invalid atau kedaluwarsa"
-                    }
-                }
-            }
-        },
-        "/api/pengguna/profile": {
-            "get": {
-                "tags": [
-                    "Pengguna - Profile"
-                ],
-                "summary": "Profil user yang login",
-                "operationId": "73759b403e05547e07d5d50acd297d73",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
                 },
                 "security": [
                     {
@@ -2150,299 +3269,45 @@
                     }
                 ]
             },
-            "put": {
-                "tags": [
-                    "Pengguna - Profile"
-                ],
-                "summary": "Update profil user yang login",
-                "operationId": "1c617858f7647c4e5aa5dbd1af84c11c",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string"
-                                    },
-                                    "phone": {
-                                        "type": "string"
-                                    },
-                                    "birth_place": {
-                                        "type": "string"
-                                    },
-                                    "birth_date": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "gender": {
-                                        "type": "string",
-                                        "enum": [
-                                            "male",
-                                            "female"
-                                        ]
-                                    },
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "active",
-                                            "inactive"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/admin/users/{id}": {
-            "get": {
-                "tags": [
-                    "Admin - Users"
-                ],
-                "summary": "Detail user (admin)",
-                "operationId": "af6d5eb256f0edef6ab1d3dc0e0f02b6",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "404": {
-                        "description": "Not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "put": {
-                "tags": [
-                    "Admin - Users"
-                ],
-                "summary": "Update user (admin)",
-                "operationId": "25db28f3299262a8d7fbd1e0c3cc2307",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string"
-                                    },
-                                    "phone": {
-                                        "type": "string"
-                                    },
-                                    "birth_place": {
-                                        "type": "string"
-                                    },
-                                    "birth_date": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "gender": {
-                                        "type": "string",
-                                        "enum": [
-                                            "male",
-                                            "female"
-                                        ]
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Admin - Users"
-                ],
-                "summary": "Hapus user (admin)",
-                "operationId": "526de3812d925c51f1fe6f4a9dfa8037",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/admin/users/{id}/photo": {
             "post": {
                 "tags": [
-                    "Admin - Users"
+                    "Admin - Visit Notes"
                 ],
-                "summary": "Update foto profil user (admin)",
-                "operationId": "14ce0f0382b5a0e8c0d7b839d3203bb3",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
+                "summary": "Tambah catatan kunjungan (admin)",
+                "operationId": "ea8872b2684d422655ec5dcdd3a98f45",
                 "requestBody": {
                     "required": true,
                     "content": {
                         "multipart/form-data": {
                             "schema": {
                                 "required": [
-                                    "photo"
+                                    "order_id",
+                                    "caregiver_id",
+                                    "visit_date"
                                 ],
                                 "properties": {
-                                    "photo": {
-                                        "type": "string",
-                                        "format": "binary"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/admin/admins": {
-            "get": {
-                "tags": [
-                    "Admin - Admins"
-                ],
-                "summary": "Daftar admin",
-                "operationId": "1874a813368d42d80d47680db17f7ec1",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "post": {
-                "tags": [
-                    "Admin - Admins"
-                ],
-                "summary": "Tambah admin baru",
-                "operationId": "aecb64ffda0e0fa78efb6f5b2686261d",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "name",
-                                    "email",
-                                    "username",
-                                    "password",
-                                    "password_confirmation"
-                                ],
-                                "properties": {
-                                    "name": {
-                                        "type": "string"
+                                    "order_id": {
+                                        "type": "integer"
                                     },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email"
+                                    "caregiver_id": {
+                                        "type": "integer"
                                     },
-                                    "username": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    },
-                                    "password_confirmation": {
-                                        "type": "string"
-                                    },
-                                    "phone": {
-                                        "type": "string"
-                                    },
-                                    "birth_place": {
-                                        "type": "string"
-                                    },
-                                    "birth_date": {
+                                    "visit_date": {
                                         "type": "string",
                                         "format": "date"
                                     },
-                                    "gender": {
+                                    "visit_time": {
+                                        "type": "string"
+                                    },
+                                    "complaint": {
+                                        "type": "string"
+                                    },
+                                    "examination_result": {
+                                        "type": "string"
+                                    },
+                                    "photo": {
                                         "type": "string",
-                                        "enum": [
-                                            "male",
-                                            "female"
-                                        ]
+                                        "format": "binary"
                                     }
                                 },
                                 "type": "object"
@@ -2453,6 +3318,12 @@
                 "responses": {
                     "201": {
                         "description": "Created"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity"
                     }
                 },
                 "security": [
@@ -2462,16 +3333,32 @@
                 ]
             }
         },
-        "/api/admin/users": {
+        "/api/admin/visit-notes/{id}": {
             "get": {
                 "tags": [
-                    "Admin - Users"
+                    "Admin - Visit Notes"
                 ],
-                "summary": "Daftar user (role: user)",
-                "operationId": "c97d397b7bad9834d260a02ea089e002",
+                "summary": "Detail catatan kunjungan (admin)",
+                "operationId": "cec04328a9922eccb9b2d99f1966fbbe",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not Found"
                     }
                 },
                 "security": [
@@ -2479,24 +3366,44 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/pengguna/profile/photo": {
-            "post": {
+            },
+            "put": {
                 "tags": [
-                    "Pengguna - Profile"
+                    "Admin - Visit Notes"
                 ],
-                "summary": "Update foto profil user yang login",
-                "operationId": "0bcea1a17efc89d121da6a8f142c710b",
+                "summary": "Ubah catatan kunjungan (admin)",
+                "operationId": "a8f9828ea21e0a5bfbbc90c848045767",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "multipart/form-data": {
                             "schema": {
-                                "required": [
-                                    "photo"
-                                ],
                                 "properties": {
+                                    "caregiver_id": {
+                                        "type": "integer"
+                                    },
+                                    "visit_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "visit_time": {
+                                        "type": "string"
+                                    },
+                                    "complaint": {
+                                        "type": "string"
+                                    },
+                                    "examination_result": {
+                                        "type": "string"
+                                    },
                                     "photo": {
                                         "type": "string",
                                         "format": "binary"
@@ -2510,6 +3417,15 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity"
                     }
                 },
                 "security": [
@@ -2517,18 +3433,32 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/pengguna/account": {
+            },
             "delete": {
                 "tags": [
-                    "Pengguna - Profile"
+                    "Admin - Visit Notes"
                 ],
-                "summary": "Hapus akun user yang login",
-                "operationId": "a2f8fc472e94fa9ebca44610e03967d5",
+                "summary": "Hapus catatan kunjungan (admin)",
+                "operationId": "ea2af5473ba70645e32b348dd0ec7ef6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not Found"
                     }
                 },
                 "security": [
@@ -2554,60 +3484,84 @@
             "description": "Ping Test API"
         },
         {
+            "name": "Information",
+            "description": "Public endpoints for retrieving app information"
+        },
+        {
+            "name": "User - Auth",
+            "description": "Registrasi, login, OTP, Google auth, lupa/reset password (User)."
+        },
+        {
+            "name": "User - Profile",
+            "description": "Profil user yang login. Admin: kelola akun user dan admin."
+        },
+        {
+            "name": "User - Patient Data",
+            "description": "Kelola data pasien milik user yang login."
+        },
+        {
+            "name": "Order - Pengguna",
+            "description": "Order endpoints for patients"
+        },
+        {
+            "name": "User - Visit Notes",
+            "description": "Lihat catatan kunjungan pada order milik user."
+        },
+        {
+            "name": "Caregiver - Auth",
+            "description": "Registrasi, login, Google auth, lupa/reset password (Caregiver)."
+        },
+        {
+            "name": "Caregiver - Profile",
+            "description": "Profil perawat yang login dan admin kelola caregiver."
+        },
+        {
+            "name": "Caregiver - Layanan",
+            "description": "Caregiver memilih layanan yang dikuasai."
+        },
+        {
+            "name": "Caregiver - Visit Notes",
+            "description": "Caregiver kelola catatan kunjungan: list, detail, tambah, ubah."
+        },
+        {
             "name": "Addresses",
-            "description": "Addresses"
+            "description": "Endpoint alamat generik untuk semua role terotentikasi."
         },
         {
             "name": "Admin - Addresses",
-            "description": "Admin - Addresses"
-        },
-        {
-            "name": "Admin - Patient Data",
-            "description": "Admin - Patient Data"
+            "description": "Admin kelola alamat milik user."
         },
         {
             "name": "Admin - Users",
-            "description": "Admin - Users"
+            "description": "Admin kelola akun user (role pengguna)."
+        },
+        {
+            "name": "Admin - Admins",
+            "description": "Admin kelola akun admin."
+        },
+        {
+            "name": "Admin - Caregivers",
+            "description": "Admin kelola data caregiver."
+        },
+        {
+            "name": "Admin - Patient Data",
+            "description": "Admin kelola data pasien milik user."
+        },
+        {
+            "name": "Admin - Visit Notes",
+            "description": "Admin kelola catatan kunjungan."
+        },
+        {
+            "name": "Menus",
+            "description": "Endpoint daftar menu admin yang aktif."
+        },
+        {
+            "name": "SatuSehat",
+            "description": "Integrasi pendukung: provinsi/kabupaten/kecamatan/kelurahan/fasyankes."
         },
         {
             "name": "Auth (Admin)",
             "description": "Auth (Admin)"
-        },
-        {
-            "name": "Caregiver - Auth",
-            "description": "Caregiver - Auth"
-        },
-        {
-            "name": "Caregiver - Profile",
-            "description": "Caregiver - Profile"
-        },
-        {
-            "name": "Admin - Caregivers",
-            "description": "Admin - Caregivers"
-        },
-        {
-            "name": "Menus",
-            "description": "Menus"
-        },
-        {
-            "name": "Pengguna - Patient Data",
-            "description": "Pengguna - Patient Data"
-        },
-        {
-            "name": "SatuSehat",
-            "description": "SatuSehat"
-        },
-        {
-            "name": "Pengguna - Auth",
-            "description": "Pengguna - Auth"
-        },
-        {
-            "name": "Pengguna - Profile",
-            "description": "Pengguna - Profile"
-        },
-        {
-            "name": "Admin - Admins",
-            "description": "Admin - Admins"
         }
     ]
 }

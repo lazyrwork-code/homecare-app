@@ -14,6 +14,7 @@ class CaregiverProfile extends Model
     protected $fillable = [
         'user_id',
         'nik',
+        'no_str',
         'document_path',
         'profile_photo_path',
         'ktp_photo_path',

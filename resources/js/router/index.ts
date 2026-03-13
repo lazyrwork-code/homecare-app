@@ -110,24 +110,30 @@ const router = createRouter({
       component: () => import('../components/forms/Caregiver/CaregiverEdit.vue'),
       meta: { title: 'Caregiver Edit', requiresAuth: true },
     },
-    //Section: User Management
+    //Section: Pengguna Management
     {
-      path: '/user',
-      name: 'User',
-      component: () => import('../views/Tables/User.vue'),
-      meta: { title: 'User', requiresAuth: true },
+      path: '/pengguna',
+      name: 'Pengguna',
+      component: () => import('../views/Tables/Pengguna.vue'),
+      meta: { title: 'Pengguna', requiresAuth: true },
     },
     {
-      path: '/user/:id',
-      name: 'UserDetail',
-      component: () => import('../components/forms/User/UserDetail.vue'),
-      meta: { title: 'User Detail', requiresAuth: true },
+      path: '/pengguna/add',
+      name: 'PenggunaAdd',
+      component: () => import('../components/forms/Pengguna/PenggunaAdd.vue'),
+      meta: { title: 'Tambah Pengguna', requiresAuth: true },
     },
     {
-      path: '/user/:id/edit',
-      name: 'UserEdit',
-      component: () => import('../components/forms/User/UserEdit.vue'),
-      meta: { title: 'User Edit', requiresAuth: true },
+      path: '/pengguna/:id',
+      name: 'PenggunaDetail',
+      component: () => import('../components/forms/Pengguna/PenggunaDetail.vue'),
+      meta: { title: 'Pengguna Detail', requiresAuth: true },
+    },
+    {
+      path: '/pengguna/:id/edit',
+      name: 'PenggunaEdit',
+      component: () => import('../components/forms/Pengguna/PenggunaEdit.vue'),
+      meta: { title: 'Pengguna Edit', requiresAuth: true },
     },
     //Section: Patient Management
     {
@@ -204,6 +210,69 @@ const router = createRouter({
       component: () => import('../components/forms/Service/ServiceEdit.vue'),
       meta: { title: 'Layanan Edit', requiresAuth: true },
     },
+    // Section: Menu Management
+    {
+      path: '/menu',
+      name: 'Menu',
+      component: () => import('../views/Pages/Menu.vue'),
+      meta: { title: 'Manajemen Menu', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/add',
+      name: 'MenuGroupAdd',
+      component: () => import('../components/forms/Menu/MenuGroupAdd.vue'),
+      meta: { title: 'Tambah Menu Group', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:id/edit',
+      name: 'MenuGroupEdit',
+      component: () => import('../components/forms/Menu/MenuGroupEdit.vue'),
+      meta: { title: 'Edit Menu Group', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:groupId/items/add',
+      name: 'MenuItemAdd',
+      component: () => import('../components/forms/Menu/MenuItemAdd.vue'),
+      meta: { title: 'Tambah Menu Item', requiresAuth: true },
+    },
+    {
+      path: '/menu/groups/:groupId/items/:id/edit',
+      name: 'MenuItemEdit',
+      component: () => import('../components/forms/Menu/MenuItemEdit.vue'),
+      meta: { title: 'Edit Menu Item', requiresAuth: true },
+    },
+    // Section: Hak Akses
+    {
+      path: '/hak-akses',
+      name: 'HakAkses',
+      component: () => import('../views/Pages/HakAkses.vue'),
+      meta: { title: 'Manajemen Hak Akses', requiresAuth: true },
+    },
+    // Section: Role Management
+    {
+      path: '/roles',
+      name: 'Roles',
+      component: () => import('../views/Pages/Roles.vue'),
+      meta: { title: 'Manajemen Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/add',
+      name: 'RoleAdd',
+      component: () => import('../components/forms/Role/RoleAdd.vue'),
+      meta: { title: 'Tambah Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/:id',
+      name: 'RoleDetail',
+      component: () => import('../components/forms/Role/RoleDetail.vue'),
+      meta: { title: 'Detail Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/:id/edit',
+      name: 'RoleEdit',
+      component: () => import('../components/forms/Role/RoleEdit.vue'),
+      meta: { title: 'Edit Role', requiresAuth: true },
+    },
     {
       path: '/line-chart',
       name: 'Line Chart',
@@ -270,7 +339,8 @@ const router = createRouter({
 router.beforeEach((to, from) => {
   document.title = `${to.meta.title ?? 'Admin'} | Homecare-GO Admin`
 
-  const user = localStorage.getItem('admin_user')
+  const raw = localStorage.getItem('admin_user')
+  const user = raw ? JSON.parse(raw) : null
   const isAuthPage = ['Signin', 'Signup', 'Home'].includes(to.name as string)
 
   if (to.meta.requiresAuth && !user) {
@@ -278,6 +348,10 @@ router.beforeEach((to, from) => {
   }
 
   if (isAuthPage && user) {
+    return { name: 'Dashboard' }
+  }
+
+  if (to.path.startsWith('/admins') && user?.role_id !== 1) {
     return { name: 'Dashboard' }
   }
 })

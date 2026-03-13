@@ -25,8 +25,29 @@
                 <p v-if="errors.email" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
               </div>
 
-              <!-- Password & Konfirmasi - 2 kolom -->
-              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <!-- Nomor Telepon -->
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nomor Telepon <span class="text-red-500">*</span></label>
+                <div class="relative">
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
+                    +62
+                  </span>
+                  <input
+                    v-model="form.phone"
+                    type="text"
+                    placeholder="8xxxxxxxxxx"
+                    maxlength="13"
+                    @input="validatePhone"
+                    @blur="validatePhone"
+                    :class="errors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent pl-12 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  />
+                </div>
+                <p v-if="errors.phone" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
+              </div>
+
+            <!-- Password & Konfirmasi - 2 kolom -->
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
                 <!-- Password -->
                 <div>
@@ -171,20 +192,30 @@
 
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Profesi <span class="text-red-500">*</span></label>
-                <input
-                  v-model="form.profession"
-                  type="text"
-                  placeholder="Contoh: Perawat, Bidan"
-                  @input="validateProfession"
-                  @blur="validateProfession"
-                  :class="errors.profession ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
+                <div class="relative z-20 bg-transparent">
+                  <select
+                    v-model="form.profession"
+                    @change="validateProfession"
+                    :class="[
+                      errors.profession ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
+                      form.profession ? 'text-gray-800 dark:text-white/90' : ''
+                    ]"
+                    class="dark:bg-dark-900 h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-400 shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:placeholder:text-white/30"
+                  >
+                    <option value="" disabled>Pilih profesi</option>
+                    <option value="Caregiver" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Caregiver</option>
+                    <option value="Perawat" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perawat</option>
+                    <option value="Dokter" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Dokter</option>
+                    <option value="Bidan" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Bidan</option>
+                    <option value="Fisioterapis" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Fisioterapis</option>
+                  </select>
+                  <span class="absolute z-30 text-gray-700 -translate-y-1/2 pointer-events-none right-4 top-1/2 dark:text-gray-400">
+                    <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </div>
                 <p v-if="errors.profession" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
-                <p v-else class="text-theme-xs text-gray-400"></p>
-                <p :class="form.profession.length >= 100 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                  {{ form.profession.length }}/100
-                </p>
               </div>
 
             </div>
@@ -216,87 +247,118 @@
                 </p>
               </div>
 
-              <!-- ✅ Alamat Kerja — Fasyankes Autocomplete -->
+              <!-- Alamat Kerja — Fasyankes Autocomplete -->
               <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                  Tempat Kerja (Fasyankes) <span class="text-red-500">*</span>
-                </label>
-
-                <!-- Sudah dipilih: tampil card ringkasan -->
-                <div
-                  v-if="selectedFasyankes"
-                  class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10"
-                >
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
-                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
-                  </div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Tempat Kerja (Fasyankes) <span class="text-red-500">*</span>
+                  </label>
                   <button
+                    v-if="!selectedFasyankes"
                     type="button"
-                    @click="clearFasyankes"
-                    class="shrink-0 text-gray-400 hover:text-error-500 dark:hover:text-error-400 transition-colors mt-0.5"
-                    title="Ganti fasyankes"
+                    @click="toggleFasyankesManual"
+                    class="text-xs text-brand-500 hover:text-brand-600 transition"
                   >
-                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    </svg>
+                    {{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}
                   </button>
                 </div>
 
-                <!-- Belum dipilih: input search -->
-                <div v-else class="relative">
-                  <div class="relative">
-                    <input
-                      v-model="fasyankes.keyword"
-                      type="text"
-                      placeholder="Ketik nama fasyankes..."
-                      @input="onFasyankesInput"
-                      @focus="onFasyankesInput"
-                      @blur="onFasyankesBlur"
-                      :class="errors.work_fasyankes_id ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                      class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                    />
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                      </svg>
-                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/>
-                      </svg>
-                    </span>
-                  </div>
+                <!-- Mode manual -->
+                <template v-if="fasyankesManual">
+                  <input
+                    v-model="form.work_fasyankes_name"
+                    type="text"
+                    placeholder="Nama tempat kerja"
+                    class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 mb-2"
+                  />
+                  <input
+                    v-model="form.work_address"
+                    type="text"
+                    placeholder="Alamat tempat kerja"
+                    class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  />
+                </template>
 
-                  <!-- Dropdown hasil pencarian -->
+                <!-- Mode autocomplete (default) -->
+                <template v-else>
+                  <!-- Sudah dipilih: tampil card ringkasan -->
                   <div
-                    v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
-                    class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto"
+                    v-if="selectedFasyankes"
+                    class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10"
                   >
-                    <template v-if="fasyankes.results.length > 0">
-                      <button
-                        v-for="item in fasyankes.results"
-                        :key="item.kode_satusehat"
-                        type="button"
-                        @mousedown.prevent="selectFasyankes(item)"
-                        class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
-                      >
-                        <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ item.jenis_sarana }}</p>
-                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{{ item.alamat }}</p>
-                      </button>
-                    </template>
-                    <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500 text-center">
-                      Fasyankes tidak ditemukan
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
+                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
+                      <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
                     </div>
-                    <div v-else-if="fasyankes.keyword.length > 0 && fasyankes.keyword.length < 3" class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500 text-center">
-                      Ketik minimal 3 karakter...
+                    <button
+                      type="button"
+                      @click="clearFasyankes"
+                      class="shrink-0 text-gray-400 hover:text-error-500 dark:hover:text-error-400 transition-colors mt-0.5"
+                      title="Ganti fasyankes"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- Belum dipilih: input search -->
+                  <div v-else class="relative">
+                    <div class="relative">
+                      <input
+                        v-model="fasyankes.keyword"
+                        type="text"
+                        placeholder="Ketik nama fasyankes..."
+                        @input="onFasyankesInput"
+                        @focus="onFasyankesInput"
+                        @blur="onFasyankesBlur"
+                        :class="errors.work_fasyankes_id ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                        class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                      />
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                        </svg>
+                        <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none">
+                          <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/>
+                        </svg>
+                      </span>
+                    </div>
+
+                    <!-- Dropdown hasil pencarian -->
+                    <div
+                      v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
+                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto"
+                    >
+                      <template v-if="fasyankes.results.length > 0">
+                        <button
+                          v-for="item in fasyankes.results"
+                          :key="item.kode_satusehat"
+                          type="button"
+                          @mousedown.prevent="selectFasyankes(item)"
+                          class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
+                        >
+                          <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
+                          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ item.jenis_sarana }}</p>
+                          <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{{ item.alamat }}</p>
+                        </button>
+                      </template>
+                      <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">
+                        Fasyankes tidak ditemukan
+                      </div>
+                      <div v-else-if="fasyankes.keyword.length > 0 && fasyankes.keyword.length < 3" class="px-4 py-3 text-sm text-gray-400 text-center">
+                        Ketik minimal 3 karakter...
+                      </div>
                     </div>
                   </div>
-                </div>
+                </template>
 
-                <p v-if="errors.work_fasyankes_id" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.work_fasyankes_id) ? errors.work_fasyankes_id[0] : errors.work_fasyankes_id }}</p>
-                <p v-else class="mt-1 text-xs text-gray-400">Cari berdasarkan nama fasyankes</p>
+                <p v-if="errors.work_fasyankes_id" class="mt-1.5 text-theme-xs text-error-500">
+                  {{ Array.isArray(errors.work_fasyankes_id) ? errors.work_fasyankes_id[0] : errors.work_fasyankes_id }}
+                </p>
+                <p v-else-if="!fasyankesManual" class="mt-1 text-xs text-gray-400">Cari berdasarkan nama fasyankes</p>
               </div>
 
               <!-- Deskripsi -->
@@ -387,6 +449,28 @@
         </form>
       </ComponentCard>
     </div>
+
+    <Modal v-if="showSuccessModal">
+      <template #body>
+        <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-gray-900 shadow-xl text-center">
+          <!-- Icon centang -->
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
+            <svg class="text-success-500" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Caregiver Berhasil Ditambahkan</h4>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Mengalihkan ke halaman caregiver...</p>
+          <!-- Loading dots -->
+          <div class="mt-4 flex items-center justify-center gap-1">
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.3s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]"></span>
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce"></span>
+          </div>
+        </div>
+      </template>
+    </Modal>
+
   </AdminLayout>
 </template>
 
@@ -399,6 +483,7 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
+import Modal from '@/components/ui/Modal.vue'
 
 const router = useRouter()
 const currentPageTitle = ref('Tambah Caregiver')
@@ -407,12 +492,23 @@ const generalError = ref('')
 const errors = ref({})
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
+const showSuccessModal = ref(false)
+const showErrorModal = ref(false)
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
   altInput: true,
   altFormat: 'D, d F Y',
   maxDate: 'today',
+}
+
+// ── Fasyankes manual mode ──
+const fasyankesManual = ref(false)
+
+const toggleFasyankesManual = () => {
+  fasyankesManual.value = !fasyankesManual.value
+  // reset semua data fasyankes saat toggle
+  clearFasyankes()
 }
 
 // -----------------------------------------------------------------------
@@ -444,6 +540,7 @@ const form = ref({
   work_fasyankes_type: '', // jenis sarana
   description: '',
   email: '',
+  phone: '',
   password: '',
   password_confirmation: '',
   photo_profile: null,
@@ -526,8 +623,13 @@ const handleFile = (field, event) => {
 // Submit
 // -----------------------------------------------------------------------
 const handleSubmit = async () => {
-  if (!form.value.work_fasyankes_id) {
+  // validasi fasyankes: wajib pilih dari dropdown ATAU isi manual
+  if (!fasyankesManual.value && !form.value.work_fasyankes_id) {
     errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+  } else if (fasyankesManual.value && !form.value.work_fasyankes_name) {
+    errors.value.work_fasyankes_id = 'Nama tempat kerja wajib diisi.'
+  } else {
+    delete errors.value.work_fasyankes_id
   }
 
   if (Object.keys(errors.value).length > 0) return
@@ -538,19 +640,30 @@ const handleSubmit = async () => {
   const formData = new FormData()
   Object.entries(form.value).forEach(([key, value]) => {
     if (value !== null && value !== '') {
-      formData.append(key, value)
+      if (key === 'phone') {
+        if (value !== null && value !== '') {
+          formData.append(key, '0' + value)
+        }
+      } else {
+        formData.append(key, value)
+      }
     }
   })
 
   try {
-    await axios.post('/api/caregiver/register', formData, {
+    const res = await axios.post('/admin/caregivers', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    router.push('/caregiver')
+    showSuccessModal.value = true
+    setTimeout(() => {
+      showSuccessModal.value = false
+      router.push(`/caregiver/${res.data.data.user_id}`)
+    }, 2000)
   } catch (err) {
     if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
     } else {
+      showErrorModal.value = true
       generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
     }
   } finally {
@@ -565,6 +678,21 @@ const validateEmail = () => {
   if (!form.value.email) errors.value.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
   else delete errors.value.email
+}
+
+const validatePhone = () => {
+  const val = form.value.phone
+  if (!val) {
+    errors.value.phone = 'Nomor telepon wajib diisi.'
+  } else if (!/^\d+$/.test(val)) {
+    errors.value.phone = 'Nomor telepon hanya boleh berisi angka.'
+  } else if (!val.startsWith('8')) {
+    errors.value.phone = 'Nomor telepon harus diawali angka 8.'
+  } else if (val.length < 9 || val.length > 13) {
+    errors.value.phone = 'Nomor telepon harus 9–13 digit (tanpa +62).'
+  } else {
+    delete errors.value.phone
+  }
 }
 
 const validatePassword = () => {
@@ -629,10 +757,11 @@ const validateGender = () => {
   else delete errors.value.gender
 }
 
+const profesiOptions = ['Caregiver', 'Perawat', 'Dokter', 'Bidan', 'Fisioterapis']
+
 const validateProfession = () => {
-  const val = form.value.profession
-  if (!val) errors.value.profession = 'Profesi wajib diisi.'
-  else if (val.length > 100) errors.value.profession = 'Profesi maksimal 100 karakter.'
+  if (!form.value.profession) errors.value.profession = 'Profesi wajib dipilih.'
+  else if (!profesiOptions.includes(form.value.profession)) errors.value.profession = 'Profesi tidak valid.'
   else delete errors.value.profession
 }
 

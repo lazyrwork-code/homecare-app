@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class CaregiverResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $user = $this->user;
+
+        return [
+            'id'            => $this->id,
+            'user_id'       => $user->id,
+            'name'          => $user->name,
+            'email'         => $user->email,
+            'phone'         => $user->phone,
+            'gender'        => $user->gender,
+            'birth_place'   => $user->birth_place,
+            'birth_date'    => $user->birth_date,
+            'nik'           => $this->nik,
+            'profession'    => $this->profession,
+            'description'   => $this->description,
+            'home_address'  => $this->home_address,
+            'work_address'  => $this->work_address,
+            'status'        => $this->status,
+            'photo_profile' => $this->profile_photo_path
+                ? asset('storage/' . $this->profile_photo_path)
+                : null,
+            'ktp'           => $this->ktp_photo_path
+                ? asset('storage/' . $this->ktp_photo_path)
+                : null,
+            'document'      => $this->document_path
+                ? asset('storage/' . $this->document_path)
+                : null,
+            'created_at'    => $this->created_at?->toDateTimeString(),
+            'updated_at'    => $this->updated_at?->toDateTimeString(),
+        ];
+    }
+}
