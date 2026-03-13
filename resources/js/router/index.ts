@@ -248,6 +248,31 @@ const router = createRouter({
       component: () => import('../views/Pages/HakAkses.vue'),
       meta: { title: 'Manajemen Hak Akses', requiresAuth: true },
     },
+    // Section: Role Management
+    {
+      path: '/roles',
+      name: 'Roles',
+      component: () => import('../views/Pages/Roles.vue'),
+      meta: { title: 'Manajemen Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/add',
+      name: 'RoleAdd',
+      component: () => import('../components/forms/Role/RoleAdd.vue'),
+      meta: { title: 'Tambah Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/:id',
+      name: 'RoleDetail',
+      component: () => import('../components/forms/Role/RoleDetail.vue'),
+      meta: { title: 'Detail Role', requiresAuth: true },
+    },
+    {
+      path: '/roles/:id/edit',
+      name: 'RoleEdit',
+      component: () => import('../components/forms/Role/RoleEdit.vue'),
+      meta: { title: 'Edit Role', requiresAuth: true },
+    },
     {
       path: '/line-chart',
       name: 'Line Chart',
