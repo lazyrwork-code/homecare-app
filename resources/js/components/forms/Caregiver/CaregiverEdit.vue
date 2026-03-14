@@ -19,10 +19,9 @@
       <template v-else>
         <form @submit.prevent="handleSubmit" class="space-y-5 sm:space-y-6">
 
-          <!-- Header Card: mirip detail -->
+          <!-- Header Card -->
           <ComponentCard>
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-              <!-- Foto Profil dengan overlay ganti -->
               <div class="shrink-0 relative group">
                 <img
                   :src="photoPreview || currentPhotoUrl || '/images/user/default.jpg'"
@@ -41,7 +40,6 @@
                 <input id="photo-upload" type="file" accept="image/jpg,image/jpeg,image/png" class="hidden" @change="handlePhotoChange" />
               </div>
 
-              <!-- Nama, email, badge -->
               <div class="flex-1 text-center sm:text-left">
                 <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ form.name || 'Nama Caregiver' }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ form.email }}</p>
@@ -49,7 +47,6 @@
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                     {{ form.profession || 'Profesi' }}
                   </span>
-                  <!-- Status toggle badge -->
                   <button
                     type="button"
                     @click="form.status = form.status === 'active' ? 'inactive' : 'active'"
@@ -74,7 +71,6 @@
                 <p v-else class="mt-2 text-xs text-gray-400">Hover foto untuk mengganti • Klik badge status untuk mengubah</p>
               </div>
 
-              <!-- Tombol Simpan & Batal -->
               <div class="flex gap-2 shrink-0">
                 <button
                   type="submit"
@@ -255,7 +251,6 @@
             <!-- Tempat Kerja -->
             <ComponentCard title="Tempat Kerja (Fasyankes)">
               <dl class="space-y-3">
-                <!-- Sudah dipilih -->
                 <div v-if="selectedFasyankes" class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
                   <div class="flex-1 min-w-0">
                     <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ selectedFasyankes.nama }}</p>
@@ -266,8 +261,6 @@
                     <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
                   </button>
                 </div>
-
-                <!-- Input search -->
                 <div v-else class="relative">
                   <div class="relative">
                     <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
@@ -294,51 +287,31 @@
                     <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">Ketik minimal 3 karakter...</div>
                   </div>
                 </div>
-
                 <p v-if="errors.work_fasyankes_id" class="text-xs text-error-500">{{ Array.isArray(errors.work_fasyankes_id) ? errors.work_fasyankes_id[0] : errors.work_fasyankes_id }}</p>
                 <p v-else class="text-xs text-gray-400">Cari berdasarkan nama fasyankes</p>
               </dl>
             </ComponentCard>
 
-            <!-- Dokumen & Foto -->
-            <ComponentCard title="Dokumen & Foto" class="sm:col-span-2">
-              <p class="text-xs text-gray-400 mb-4">Kosongkan jika tidak ingin mengganti file yang sudah ada.</p>
-              <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-
-                <!-- Foto KTP -->
-                <div>
-                  <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Foto KTP</p>
-                  <div v-if="currentKtpUrl && !newFiles.ktp" class="relative group mb-2">
-                    <img :src="currentKtpUrl" alt="Foto KTP" class="w-full h-32 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
-                    <a :href="currentKtpUrl" target="_blank" class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span class="text-white text-xs font-medium">Lihat Penuh</span>
-                    </a>
-                  </div>
-                  <input @change="handleFile('ktp', $event); validateKtp($event)" type="file" accept="image/jpg,image/jpeg,image/png"
-                    class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400" />
-                  <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 10MB</p>
-                  <p v-if="errors.ktp" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.ktp) ? errors.ktp[0] : errors.ktp }}</p>
-                </div>
-
-                <!-- Dokumen -->
-                <div>
-                  <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Dokumen</p>
-                  <div v-if="currentDocumentUrl && !newFiles.document" class="mb-2">
-                    <a :href="currentDocumentUrl" target="_blank"
-                      class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 transition">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      Lihat Dokumen
-                    </a>
-                  </div>
-                  <input @change="handleFile('document', $event); validateDocument($event)" type="file" accept=".pdf,.doc,.docx,image/jpg,image/jpeg,image/png"
-                    class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400" />
-                  <p class="mt-1 text-xs text-gray-400">PDF, DOC, DOCX, JPG, PNG. Maks 10MB</p>
-                  <p v-if="errors.document" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.document) ? errors.document[0] : errors.document }}</p>
-                </div>
-
+            <!-- Foto KTP -->
+            <ComponentCard title="Foto KTP">
+              <div v-if="currentKtpUrl && !newFiles.ktp" class="relative group mb-3">
+                <img :src="currentKtpUrl" alt="Foto KTP" class="w-full h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
+                <a :href="currentKtpUrl" target="_blank" class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span class="text-white text-xs font-medium">Lihat Penuh</span>
+                </a>
               </div>
+              <input @change="handleFile('ktp', $event); validateKtp($event)" type="file" accept="image/jpg,image/jpeg,image/png"
+                class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400" />
+              <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 10MB. Kosongkan jika tidak ingin mengganti.</p>
+              <p v-if="errors.ktp" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.ktp) ? errors.ktp[0] : errors.ktp }}</p>
+            </ComponentCard>
+
+            <!-- Dokumen -->
+            <ComponentCard title="Dokumen">
+              <DocumentUploader
+                :caregiver-id="Number(route.params.id)"
+                :initial-documents="initialDocuments"
+              />
             </ComponentCard>
 
           </div>
@@ -358,24 +331,25 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
+import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
 const route  = useRoute()
 const router = useRouter()
 const currentPageTitle = ref('Edit Caregiver')
 
-const pageLoading    = ref(true)
-const pageError      = ref('')
-const submitLoading  = ref(false)
-const generalError   = ref('')
-const errors         = ref({})
+const pageLoading   = ref(true)
+const pageError     = ref('')
+const submitLoading = ref(false)
+const generalError  = ref('')
+const errors        = ref({})
 const showPassword        = ref(false)
 const showPasswordConfirm = ref(false)
 
 const photoPreview       = ref('')
 const currentPhotoUrl    = ref('')
 const currentKtpUrl      = ref('')
-const currentDocumentUrl = ref('')
-const newFiles = ref({ photo_profile: null, ktp: null, document: null })
+const newFiles = ref({ photo_profile: null, ktp: null })
+const initialDocuments   = ref([])
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
@@ -394,13 +368,12 @@ const form = ref({
   profession: '', status: 'active', home_address: '',
   work_address: '', work_fasyankes_id: '', work_fasyankes_name: '', work_fasyankes_type: '',
   description: '', email: '', password: '', password_confirmation: '',
-  photo_profile: null, ktp: null, document: null,
 })
 
 onMounted(async () => {
   try {
     const res  = await axios.get(`/admin/caregivers/${route.params.id}`)
-    const data = res.data.data  || res.data
+    const data = res.data.data || res.data
 
     form.value.name                = data.name                || ''
     form.value.email               = data.email               || ''
@@ -417,7 +390,6 @@ onMounted(async () => {
     form.value.work_fasyankes_name = data.work_fasyankes_name || ''
     form.value.work_fasyankes_type = data.work_fasyankes_type || ''
 
-    // ✅ Prefill fasyankes — gunakan fallback supaya selalu tampil jika ada data kerja
     if (data.work_fasyankes_id || data.work_fasyankes_name || data.work_address) {
       selectedFasyankes.value = {
         kode_satusehat: data.work_fasyankes_id   || '',
@@ -427,9 +399,9 @@ onMounted(async () => {
       }
     }
 
-    currentPhotoUrl.value    = data.photo_profile || ''
-    currentKtpUrl.value      = data.ktp           || ''
-    currentDocumentUrl.value = data.document      || ''
+    currentPhotoUrl.value  = data.photo_profile || ''
+    currentKtpUrl.value    = data.ktp           || ''
+    initialDocuments.value = data.documents     || []
 
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data caregiver.'
@@ -441,7 +413,6 @@ onMounted(async () => {
 const handlePhotoChange = (event) => {
   const file = event.target.files[0]
   if (!file) return
-  form.value.photo_profile = file
   newFiles.value.photo_profile = file
   photoPreview.value = URL.createObjectURL(file)
   validatePhotoProfile(event)
@@ -481,12 +452,13 @@ const clearFasyankes = () => {
 
 const handleFile = (field, event) => {
   const file = event.target.files[0] || null
-  form.value[field] = file
   newFiles.value[field] = file
 }
 
 const handleSubmit = async () => {
-  if (!form.value.work_address) errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+  if (!form.value.work_address) {
+    errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+  }
   if (Object.keys(errors.value).length > 0) return
 
   submitLoading.value = true
@@ -494,20 +466,27 @@ const handleSubmit = async () => {
 
   const fd = new FormData()
   fd.append('_method', 'PUT')
-  ;['name','nik','birth_place','birth_date','gender','profession','status','home_address','work_address','work_fasyankes_id','work_fasyankes_name','work_fasyankes_type','description']
+  ;['name','nik','birth_place','birth_date','gender','profession','status','home_address',
+    'work_address','work_fasyankes_id','work_fasyankes_name','work_fasyankes_type','description']
     .forEach((k) => { if (form.value[k] !== null && form.value[k] !== '') fd.append(k, form.value[k]) })
-  if (form.value.password) { fd.append('password', form.value.password); fd.append('password_confirmation', form.value.password_confirmation) }
-  if (form.value.photo_profile) fd.append('photo_profile', form.value.photo_profile)
-  if (form.value.ktp)           fd.append('ktp', form.value.ktp)
-  if (form.value.document)      fd.append('document', form.value.document)
+  if (form.value.password) {
+    fd.append('password', form.value.password)
+    fd.append('password_confirmation', form.value.password_confirmation)
+  }
+  if (newFiles.value.photo_profile) fd.append('photo_profile', newFiles.value.photo_profile)
+  if (newFiles.value.ktp)           fd.append('ktp', newFiles.value.ktp)
 
   try {
-    await axios.post(`/admin/caregivers/${route.params.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    await axios.post(`/admin/caregivers/${route.params.id}`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
     router.push(`/caregiver/${route.params.id}`)
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
     else generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
-  } finally { submitLoading.value = false }
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 const validatePassword = () => {
@@ -583,13 +562,5 @@ const validateKtp = (event) => {
   if (!['image/jpeg','image/png'].includes(file.type)) errors.value.ktp = ['Harus JPG atau PNG.']
   else if (file.size > 10 * 1024 * 1024)              errors.value.ktp = ['Maks 10MB.']
   else delete errors.value.ktp
-}
-const validateDocument = (event) => {
-  const file = event.target.files[0]
-  if (!file) { delete errors.value.document; return }
-  const ok = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png']
-  if (!ok.includes(file.type))          errors.value.document = ['Format tidak didukung.']
-  else if (file.size > 10 * 1024 * 1024) errors.value.document = ['Maks 10MB.']
-  else delete errors.value.document
 }
 </script>

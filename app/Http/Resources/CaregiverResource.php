@@ -32,9 +32,7 @@ class CaregiverResource extends JsonResource
             'ktp'           => $this->ktp_photo_path
                 ? asset('storage/' . $this->ktp_photo_path)
                 : null,
-            'document'      => $this->document_path
-                ? asset('storage/' . $this->document_path)
-                : null,
+            'documents'     => CaregiverDocumentResource::collection($this->whenLoaded('documents')),
             'created_at'    => $this->created_at?->toDateTimeString(),
             'updated_at'    => $this->updated_at?->toDateTimeString(),
         ];
