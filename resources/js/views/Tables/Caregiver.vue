@@ -97,7 +97,6 @@ const currentPageTitle = ref('Caregiver')
 const caregivers = ref([])
 const router = useRouter()
 
-// Delete modal state
 const deleteModal = ref({
   show: false,
   caregiver: null,
@@ -105,29 +104,24 @@ const deleteModal = ref({
   error: '',
 })
 
-// Navigasi
 const handleAdd  = () => router.push('/caregiver/register')
 const handleView = (c) => router.push(`/caregiver/${c.user_id}`)
-const handleEdit = (c) => router.push(`/caregiver/${c.userid}/edit`)
+const handleEdit = (c) => router.push(`/caregiver/${c.user_id}/edit`)
 
-// Buka modal delete
 const handleDeleteClick = (c) => {
   deleteModal.value = { show: true, caregiver: c, loading: false, error: '' }
 }
 
-// Tutup modal
 const closeDeleteModal = () => {
   if (deleteModal.value.loading) return
   deleteModal.value.show = false
 }
 
-// Konfirmasi hapus
 const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''
   try {
     await axios.delete(`/admin/caregivers/${deleteModal.value.caregiver.user_id}`)
-    // Hapus dari list lokal tanpa reload
     caregivers.value = caregivers.value.filter(
       (c) => c.user_id !== deleteModal.value.caregiver.user_id
     )
@@ -139,7 +133,6 @@ const confirmDelete = async () => {
   }
 }
 
-// Load data
 onMounted(async () => {
   try {
     const res = await axios.get('/admin/caregivers')

@@ -46,8 +46,8 @@
                 <p v-if="errors.phone" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
               </div>
 
-            <!-- Password & Konfirmasi - 2 kolom -->
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <!-- Password & Konfirmasi -->
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
                 <!-- Password -->
                 <div>
@@ -240,11 +240,12 @@
                   :class="errors.home_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                   class="dark:bg-dark-900 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
                 ></textarea>
-                <p v-if="errors.home_address" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.home_address) ? errors.home_address[0] : errors.home_address }}</p>
-                <p v-else class="text-theme-xs text-gray-400"></p>
-                <p :class="form.home_address.length >= 255 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
-                  {{ form.home_address.length }}/255
-                </p>
+                <div class="flex justify-between mt-1">
+                  <p v-if="errors.home_address" class="text-theme-xs text-error-500">{{ Array.isArray(errors.home_address) ? errors.home_address[0] : errors.home_address }}</p>
+                  <p :class="form.home_address.length >= 255 ? 'text-error-500' : 'text-gray-400'" class="text-theme-xs ml-auto">
+                    {{ form.home_address.length }}/255
+                  </p>
+                </div>
               </div>
 
               <!-- Alamat Kerja — Fasyankes Autocomplete -->
@@ -263,7 +264,6 @@
                   </button>
                 </div>
 
-                <!-- Mode manual -->
                 <template v-if="fasyankesManual">
                   <input
                     v-model="form.work_fasyankes_name"
@@ -279,9 +279,7 @@
                   />
                 </template>
 
-                <!-- Mode autocomplete (default) -->
                 <template v-else>
-                  <!-- Sudah dipilih: tampil card ringkasan -->
                   <div
                     v-if="selectedFasyankes"
                     class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10"
@@ -291,19 +289,11 @@
                       <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
                       <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
                     </div>
-                    <button
-                      type="button"
-                      @click="clearFasyankes"
-                      class="shrink-0 text-gray-400 hover:text-error-500 dark:hover:text-error-400 transition-colors mt-0.5"
-                      title="Ganti fasyankes"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                      </svg>
+                    <button type="button" @click="clearFasyankes" class="shrink-0 text-gray-400 hover:text-error-500 dark:hover:text-error-400 transition-colors mt-0.5" title="Ganti fasyankes">
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
                     </button>
                   </div>
 
-                  <!-- Belum dipilih: input search -->
                   <div v-else class="relative">
                     <div class="relative">
                       <input
@@ -317,17 +307,10 @@
                         class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
                       />
                       <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                        </svg>
-                        <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none">
-                          <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/>
-                        </svg>
+                        <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                        <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
                       </span>
                     </div>
-
-                    <!-- Dropdown hasil pencarian -->
                     <div
                       v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
                       class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto"
@@ -345,12 +328,8 @@
                           <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{{ item.alamat }}</p>
                         </button>
                       </template>
-                      <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">
-                        Fasyankes tidak ditemukan
-                      </div>
-                      <div v-else-if="fasyankes.keyword.length > 0 && fasyankes.keyword.length < 3" class="px-4 py-3 text-sm text-gray-400 text-center">
-                        Ketik minimal 3 karakter...
-                      </div>
+                      <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">Fasyankes tidak ditemukan</div>
+                      <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">Ketik minimal 3 karakter...</div>
                     </div>
                   </div>
                 </template>
@@ -377,9 +356,9 @@
 
           <hr class="border-gray-200 dark:border-gray-700" />
 
-          <!-- Section: Dokumen & Foto -->
+          <!-- Section: Foto -->
           <div>
-            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Dokumen & Foto</h4>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Foto</h4>
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
               <div>
@@ -406,22 +385,23 @@
                 <p v-if="errors.ktp" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.ktp) ? errors.ktp[0] : errors.ktp }}</p>
               </div>
 
-              <div class="sm:col-span-2">
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Dokumen <span class="text-red-500">*</span></label>
-                <input
-                  @change="handleFile('document', $event); validateDocument($event)"
-                  type="file"
-                  accept=".pdf,.doc,.docx,image/jpg,image/jpeg,image/png"
-                  class="focus:border-ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 shadow-theme-xs transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3.5 file:pr-3 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
-                />
-                <p class="mt-1 text-xs text-gray-400">PDF, DOC, DOCX, JPG, JPEG, PNG. Maks 10MB</p>
-                <p v-if="errors.document" class="mt-1.5 text-theme-xs text-error-500">{{ Array.isArray(errors.document) ? errors.document[0] : errors.document }}</p>
-              </div>
-
             </div>
           </div>
 
           <hr class="border-gray-200 dark:border-gray-700" />
+
+          <!-- Section: Dokumen -->
+          <div>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Dokumen</h4>
+            <p class="text-xs text-gray-400 mb-4">Opsional. Bisa ditambah/diubah setelah caregiver disimpan.</p>
+            <DocumentUploader
+              :caregiver-id="0"
+              :offline-mode="true"
+              :initial-documents="[]"
+              @queued="onDocumentQueued"
+              @deleted="onDocumentRemoved"
+            />
+          </div>
 
           <!-- Error Umum -->
           <div v-if="generalError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
@@ -450,26 +430,42 @@
       </ComponentCard>
     </div>
 
-    <Modal v-if="showSuccessModal">
-      <template #body>
-        <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-gray-900 shadow-xl text-center">
-          <!-- Icon centang -->
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
-            <svg class="text-success-500" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+    <!-- Modal Upload Dokumen (muncul setelah register berhasil) -->
+    <Teleport to="body">
+      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
+          <!-- Icon success -->
+          <div class="flex flex-col items-center text-center gap-3">
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
+              <svg class="h-7 w-7 text-success-500" viewBox="0 0 24 24" fill="none">
+                <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Caregiver Berhasil Ditambahkan!</h4>
+              <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Data dan dokumen telah berhasil disimpan.</p>
+            </div>
           </div>
-          <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-1">Caregiver Berhasil Ditambahkan</h4>
-          <p class="text-sm text-gray-500 dark:text-gray-400">Mengalihkan ke halaman caregiver...</p>
-          <!-- Loading dots -->
-          <div class="mt-4 flex items-center justify-center gap-1">
-            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.3s]"></span>
-            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce [animation-delay:-0.15s]"></span>
-            <span class="h-2 w-2 rounded-full bg-brand-500 animate-bounce"></span>
+
+          <!-- Tombol -->
+          <div class="mt-6 flex justify-center">
+            <button
+              type="button"
+              @click="finishAndRedirect"
+              class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition"
+            >
+              Lihat Detail Caregiver
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
           </div>
+
         </div>
-      </template>
-    </Modal>
+      </div>
+    </Teleport>
 
   </AdminLayout>
 </template>
@@ -483,7 +479,7 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
-import Modal from '@/components/ui/Modal.vue'
+import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
 const router = useRouter()
 const currentPageTitle = ref('Tambah Caregiver')
@@ -493,7 +489,7 @@ const errors = ref({})
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
 const showSuccessModal = ref(false)
-const showErrorModal = ref(false)
+const newCaregiverId = ref(null)
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
@@ -502,95 +498,68 @@ const flatpickrConfig = {
   maxDate: 'today',
 }
 
-// ── Fasyankes manual mode ──
 const fasyankesManual = ref(false)
-
 const toggleFasyankesManual = () => {
   fasyankesManual.value = !fasyankesManual.value
-  // reset semua data fasyankes saat toggle
   clearFasyankes()
 }
 
-// -----------------------------------------------------------------------
-// Fasyankes autocomplete state
-// -----------------------------------------------------------------------
 const selectedFasyankes = ref(null)
 const fasyankes = ref({
-  keyword: '',
-  results: [],
-  loading: false,
-  showDropdown: false,
-  debounceTimer: null,
+  keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null,
 })
 
-// -----------------------------------------------------------------------
-// Form state
-// -----------------------------------------------------------------------
 const form = ref({
-  name: '',
-  nik: '',
-  birth_place: '',
-  birth_date: '',
-  gender: '',
-  profession: '',
-  home_address: '',
-  work_address: '',        // alamat fasyankes yang dipilih
-  work_fasyankes_id: '',   // kode_satusehat
-  work_fasyankes_name: '', // nama fasyankes
-  work_fasyankes_type: '', // jenis sarana
-  description: '',
-  email: '',
-  phone: '',
-  password: '',
-  password_confirmation: '',
-  photo_profile: null,
-  ktp: null,
-  document: null,
+  name: '', nik: '', birth_place: '', birth_date: '', gender: '',
+  profession: '', home_address: '', work_address: '',
+  work_fasyankes_id: '', work_fasyankes_name: '', work_fasyankes_type: '',
+  description: '', email: '', phone: '',
+  password: '', password_confirmation: '',
+  photo_profile: null, ktp: null,
 })
 
-// -----------------------------------------------------------------------
-// Fasyankes handlers
-// -----------------------------------------------------------------------
+const documentQueue = ref([])
+
+const onDocumentQueued = (doc) => {
+  documentQueue.value.push(doc)
+}
+
+const onDocumentRemoved = (doc) => {
+  documentQueue.value = documentQueue.value.filter((d) => d._tempId !== doc._tempId)
+}
+
+const uploadQueuedDocuments = async (caregiverId) => {
+  for (const doc of documentQueue.value) {
+    const formData = new FormData()
+    formData.append('file', doc.file)
+    if (doc.name) formData.append('name', doc.name)
+    if (doc.type) formData.append('type', doc.type)
+
+    await axios.post(`/admin/caregivers/${caregiverId}/documents`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  }
+}
+
 const onFasyankesInput = () => {
   fasyankes.value.showDropdown = true
   clearTimeout(fasyankes.value.debounceTimer)
-
-  if (fasyankes.value.keyword.length < 3) {
-    fasyankes.value.results = []
-    return
-  }
-
-  fasyankes.value.debounceTimer = setTimeout(() => {
-    searchFasyankes()
-  }, 400)
+  if (fasyankes.value.keyword.length < 3) { fasyankes.value.results = []; return }
+  fasyankes.value.debounceTimer = setTimeout(searchFasyankes, 400)
 }
-
-const onFasyankesBlur = () => {
-  setTimeout(() => {
-    fasyankes.value.showDropdown = false
-  }, 150)
-}
-
+const onFasyankesBlur = () => { setTimeout(() => { fasyankes.value.showDropdown = false }, 150) }
 const searchFasyankes = async () => {
   fasyankes.value.loading = true
   try {
-    const res = await axios.get('/api/satusehat/fasyankes', {
-      params: { keyword: fasyankes.value.keyword, limit: 10 },
-    })
+    const res = await axios.get('/api/satusehat/fasyankes', { params: { keyword: fasyankes.value.keyword, limit: 10 } })
     const items = res.data?.data ?? res.data ?? []
-      fasyankes.value.results = items.map((item) => ({
-      kode_satusehat: item.kode_satusehat,
-      nama:           item.nama,
-      jenis_sarana:   item.jenis_sarana,
-      alamat:         item.alamat
+    fasyankes.value.results = items.map((item) => ({
+      kode_satusehat: item.kode_satusehat, nama: item.nama,
+      jenis_sarana: item.jenis_sarana, alamat: item.alamat,
     }))
-  } catch {
-    fasyankes.value.results = []
-  } finally {
-    fasyankes.value.loading = false
-  }
+  } catch { fasyankes.value.results = [] }
+  finally { fasyankes.value.loading = false }
 }
-
 const selectFasyankes = (item) => {
   selectedFasyankes.value        = item
   form.value.work_fasyankes_id   = item.kode_satusehat
@@ -601,49 +570,40 @@ const selectFasyankes = (item) => {
   fasyankes.value.keyword        = ''
   delete errors.value.work_fasyankes_id
 }
-
 const clearFasyankes = () => {
-  selectedFasyankes.value        = null
-  form.value.work_fasyankes_id   = ''
-  form.value.work_fasyankes_name = ''
-  form.value.work_fasyankes_type = ''
-  form.value.work_address        = ''
-  fasyankes.value.keyword        = ''
-  fasyankes.value.results        = []
+  selectedFasyankes.value = null
+  form.value.work_fasyankes_id = form.value.work_fasyankes_name = form.value.work_fasyankes_type = form.value.work_address = ''
+  fasyankes.value.keyword = ''; fasyankes.value.results = []
 }
 
-// -----------------------------------------------------------------------
-// File handler
-// -----------------------------------------------------------------------
 const handleFile = (field, event) => {
   form.value[field] = event.target.files[0] || null
 }
 
-// -----------------------------------------------------------------------
-// Submit
-// -----------------------------------------------------------------------
+const finishAndRedirect = () => {
+  router.push(`/caregiver/${newCaregiverId.value}`)
+}
+
 const handleSubmit = async () => {
-  // validasi fasyankes: wajib pilih dari dropdown ATAU isi manual
+  errors.value = {}
+  generalError.value = ''
+
+  // Validasi fasyankes
   if (!fasyankesManual.value && !form.value.work_fasyankes_id) {
     errors.value.work_fasyankes_id = 'Tempat kerja wajib dipilih.'
+    return
   } else if (fasyankesManual.value && !form.value.work_fasyankes_name) {
     errors.value.work_fasyankes_id = 'Nama tempat kerja wajib diisi.'
-  } else {
-    delete errors.value.work_fasyankes_id
+    return
   }
 
-  if (Object.keys(errors.value).length > 0) return
-
   loading.value = true
-  generalError.value = ''
 
   const formData = new FormData()
   Object.entries(form.value).forEach(([key, value]) => {
     if (value !== null && value !== '') {
       if (key === 'phone') {
-        if (value !== null && value !== '') {
-          formData.append(key, '0' + value)
-        }
+        formData.append(key, '0' + value)
       } else {
         formData.append(key, value)
       }
@@ -654,16 +614,19 @@ const handleSubmit = async () => {
     const res = await axios.post('/admin/caregivers', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
+
+    const caregiverId = res.data.data.user_id
+
+    if (documentQueue.value.length > 0) {
+      await uploadQueuedDocuments(caregiverId)
+    }
+
+    newCaregiverId.value = res.data.data.user_id
     showSuccessModal.value = true
-    setTimeout(() => {
-      showSuccessModal.value = false
-      router.push(`/caregiver/${res.data.data.user_id}`)
-    }, 2000)
   } catch (err) {
     if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
     } else {
-      showErrorModal.value = true
       generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
     }
   } finally {
@@ -671,134 +634,92 @@ const handleSubmit = async () => {
   }
 }
 
-// -----------------------------------------------------------------------
-// Validators
-// -----------------------------------------------------------------------
 const validateEmail = () => {
   if (!form.value.email) errors.value.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
   else delete errors.value.email
 }
-
 const validatePhone = () => {
   const val = form.value.phone
-  if (!val) {
-    errors.value.phone = 'Nomor telepon wajib diisi.'
-  } else if (!/^\d+$/.test(val)) {
-    errors.value.phone = 'Nomor telepon hanya boleh berisi angka.'
-  } else if (!val.startsWith('8')) {
-    errors.value.phone = 'Nomor telepon harus diawali angka 8.'
-  } else if (val.length < 9 || val.length > 13) {
-    errors.value.phone = 'Nomor telepon harus 9–13 digit (tanpa +62).'
-  } else {
-    delete errors.value.phone
-  }
+  if (!val) errors.value.phone = 'Nomor telepon wajib diisi.'
+  else if (!/^\d+$/.test(val)) errors.value.phone = 'Hanya boleh angka.'
+  else if (!val.startsWith('8')) errors.value.phone = 'Harus diawali angka 8.'
+  else if (val.length < 9 || val.length > 13) errors.value.phone = 'Harus 9–13 digit (tanpa +62).'
+  else delete errors.value.phone
 }
-
 const validatePassword = () => {
   const val = form.value.password
   if (!val) errors.value.password = 'Password wajib diisi.'
-  else if (val.length < 8) errors.value.password = 'Password minimal 8 karakter.'
-  else if (!/[a-z]/.test(val)) errors.value.password = 'Password harus mengandung huruf kecil.'
-  else if (!/[A-Z]/.test(val)) errors.value.password = 'Password harus mengandung huruf kapital.'
-  else if (!/[0-9]/.test(val)) errors.value.password = 'Password harus mengandung angka.'
+  else if (val.length < 8) errors.value.password = 'Minimal 8 karakter.'
+  else if (!/[a-z]/.test(val)) errors.value.password = 'Harus ada huruf kecil.'
+  else if (!/[A-Z]/.test(val)) errors.value.password = 'Harus ada huruf kapital.'
+  else if (!/[0-9]/.test(val)) errors.value.password = 'Harus ada angka.'
   else delete errors.value.password
   if (form.value.password_confirmation) validatePasswordConfirm()
 }
-
 const validatePasswordConfirm = () => {
-  if (!form.value.password_confirmation) errors.value.password_confirmation = 'Konfirmasi password wajib diisi.'
+  if (!form.value.password_confirmation) errors.value.password_confirmation = 'Wajib diisi.'
   else if (form.value.password_confirmation !== form.value.password) errors.value.password_confirmation = 'Password tidak cocok.'
   else delete errors.value.password_confirmation
 }
-
 const validateNik = () => {
   const val = form.value.nik
   if (!val) errors.value.nik = 'NIK wajib diisi.'
-  else if (!/^\d+$/.test(val)) errors.value.nik = 'NIK hanya boleh berisi angka.'
-  else if (val.length !== 16) errors.value.nik = 'NIK harus 16 digit.'
+  else if (!/^\d+$/.test(val)) errors.value.nik = 'Hanya angka.'
+  else if (val.length !== 16) errors.value.nik = 'Harus 16 digit.'
   else delete errors.value.nik
 }
-
 const validateName = () => {
   const val = form.value.name
   if (!val) errors.value.name = 'Nama wajib diisi.'
-  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.name = 'Nama hanya boleh berisi huruf.'
-  else if (val.length > 255) errors.value.name = 'Nama maksimal 255 karakter.'
+  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.name = 'Hanya huruf.'
+  else if (val.length > 255) errors.value.name = 'Maks 255 karakter.'
   else delete errors.value.name
 }
-
 const validateBirthPlace = () => {
   const val = form.value.birth_place
-  if (!val) errors.value.birth_place = 'Tempat lahir wajib diisi.'
-  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.birth_place = 'Tempat lahir hanya boleh berisi huruf.'
-  else if (val.length > 255) errors.value.birth_place = 'Tempat lahir maksimal 255 karakter.'
+  if (!val) errors.value.birth_place = 'Wajib diisi.'
+  else if (!/^[a-zA-Z\s]+$/.test(val)) errors.value.birth_place = 'Hanya huruf.'
+  else if (val.length > 255) errors.value.birth_place = 'Maks 255 karakter.'
   else delete errors.value.birth_place
 }
-
 const validateBirthDate = () => {
   const val = form.value.birth_date
-  if (!val) {
-    errors.value.birth_date = 'Tanggal lahir wajib diisi.'
-  } else {
-    const selected = new Date(val)
-    const today = new Date()
-    const minAge = new Date()
-    minAge.setFullYear(today.getFullYear() - 17)
-    if (selected > today) errors.value.birth_date = 'Tanggal lahir tidak boleh lebih dari hari ini.'
-    else if (selected > minAge) errors.value.birth_date = 'Caregiver minimal berusia 17 tahun.'
-    else delete errors.value.birth_date
-  }
+  if (!val) { errors.value.birth_date = 'Wajib diisi.'; return }
+  const sel = new Date(val), minAge = new Date()
+  minAge.setFullYear(minAge.getFullYear() - 17)
+  if (sel > new Date()) errors.value.birth_date = 'Tidak boleh lebih dari hari ini.'
+  else if (sel > minAge) errors.value.birth_date = 'Minimal berusia 17 tahun.'
+  else delete errors.value.birth_date
 }
-
 const validateGender = () => {
-  if (!form.value.gender) errors.value.gender = 'Jenis kelamin wajib dipilih.'
-  else if (!['male', 'female'].includes(form.value.gender)) errors.value.gender = 'Jenis kelamin tidak valid.'
+  if (!form.value.gender) errors.value.gender = 'Wajib dipilih.'
+  else if (!['male', 'female'].includes(form.value.gender)) errors.value.gender = 'Tidak valid.'
   else delete errors.value.gender
 }
-
 const profesiOptions = ['Caregiver', 'Perawat', 'Dokter', 'Bidan', 'Fisioterapis']
-
 const validateProfession = () => {
-  if (!form.value.profession) errors.value.profession = 'Profesi wajib dipilih.'
-  else if (!profesiOptions.includes(form.value.profession)) errors.value.profession = 'Profesi tidak valid.'
+  if (!form.value.profession) errors.value.profession = 'Wajib dipilih.'
+  else if (!profesiOptions.includes(form.value.profession)) errors.value.profession = 'Tidak valid.'
   else delete errors.value.profession
 }
-
 const validateHomeAddress = () => {
-  if (!form.value.home_address) errors.value.home_address = 'Alamat rumah wajib diisi.'
-  else if (form.value.home_address.length > 255) errors.value.home_address = 'Alamat rumah maksimal 255 karakter.'
+  if (!form.value.home_address) errors.value.home_address = 'Wajib diisi.'
+  else if (form.value.home_address.length > 255) errors.value.home_address = 'Maks 255 karakter.'
   else delete errors.value.home_address
 }
-
 const validatePhotoProfile = (event) => {
   const file = event.target.files[0]
   if (!file) errors.value.photo_profile = ['Foto profil wajib diupload.']
-  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.photo_profile = ['Foto profil harus berformat JPG atau PNG.']
-  else if (file.size > 5 * 1024 * 1024) errors.value.photo_profile = ['Foto profil maksimal 5MB.']
+  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.photo_profile = ['Harus JPG atau PNG.']
+  else if (file.size > 5 * 1024 * 1024) errors.value.photo_profile = ['Maks 5MB.']
   else delete errors.value.photo_profile
 }
-
 const validateKtp = (event) => {
   const file = event.target.files[0]
   if (!file) errors.value.ktp = ['Foto KTP wajib diupload.']
-  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.ktp = ['Foto KTP harus berformat JPG atau PNG.']
-  else if (file.size > 10 * 1024 * 1024) errors.value.ktp = ['Foto KTP maksimal 10MB.']
+  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.ktp = ['Harus JPG atau PNG.']
+  else if (file.size > 10 * 1024 * 1024) errors.value.ktp = ['Maks 10MB.']
   else delete errors.value.ktp
-}
-
-const validateDocument = (event) => {
-  const file = event.target.files[0]
-  const allowedTypes = [
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'image/jpeg',
-    'image/png',
-  ]
-  if (!file) errors.value.document = ['Dokumen wajib diupload.']
-  else if (!allowedTypes.includes(file.type)) errors.value.document = ['Dokumen harus berformat PDF, DOC, DOCX, JPG, atau PNG.']
-  else if (file.size > 10 * 1024 * 1024) errors.value.document = ['Dokumen maksimal 10MB.']
-  else delete errors.value.document
 }
 </script>

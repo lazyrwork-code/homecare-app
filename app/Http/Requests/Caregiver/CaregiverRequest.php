@@ -44,7 +44,6 @@ class CaregiverRequest extends FormRequest
             'description'   => ['nullable', 'string'],
             'photo_profile' => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'ktp'           => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
-            'document'      => [$isStore ? 'required' : 'nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
         ];
     }
 
@@ -62,9 +61,6 @@ class CaregiverRequest extends FormRequest
             'ktp.required'           => 'Foto KTP harus diunggah.',
             'ktp.image'              => 'Foto KTP harus berupa gambar JPG atau PNG.',
             'ktp.max'                => 'Foto KTP maksimal 10MB.',
-            'document.required'      => 'Dokumen harus diunggah.',
-            'document.mimes'         => 'Dokumen harus berupa PDF, DOC, DOCX, JPG, atau PNG.',
-            'document.max'           => 'Dokumen maksimal 10MB.',
         ];
     }
 }

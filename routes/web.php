@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\AdminMenuAccessController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
+use App\Http\Controllers\CaregiverDocumentController;
 use App\Http\Controllers\PenggunaWebProfileController;
 use App\Http\Controllers\AdminChatWebController;
 
@@ -64,6 +65,11 @@ Route::prefix('admin')->group(function () {
     Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
     Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
     
+    // Documents
+    Route::get('/caregivers/{id}/documents',                    [CaregiverDocumentController::class, 'index']);
+    Route::post('/caregivers/{id}/documents',                   [CaregiverDocumentController::class, 'store']);
+    Route::delete('/caregivers/{id}/documents/{documentId}',    [CaregiverDocumentController::class, 'destroy']);
+
     // Users
     Route::get('/pengguna',             [PenggunaWebProfileController::class, 'index']);
     Route::post('/pengguna',            [PenggunaWebProfileController::class, 'store']);

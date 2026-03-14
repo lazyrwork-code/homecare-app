@@ -19,7 +19,7 @@ class CaregiverRepository
 
     public function find(int $id): ?CaregiverProfile
     {
-        return CaregiverProfile::with('user')->where('user_id', $id)->first();
+        return CaregiverProfile::with(['user', 'documents'])->where('user_id', $id)->first();
     }
 
     public function store(array $validated, array $files): CaregiverProfile
@@ -46,11 +46,10 @@ class CaregiverRepository
                 'work_address'       => $validated['work_address'],
                 'profile_photo_path' => $files['photo_profile']->store('nurse-photos', 'public'),
                 'ktp_photo_path'     => $files['ktp']->store('nurse-ktp', 'public'),
-                'document_path'      => $files['document']->store('nurse-documents', 'public'),
                 'status'             => 'inactive',
             ]);
 
-            return $profile->load('user');
+            return $profile->load(['user', 'documents']);
         });
     }
 
@@ -76,15 +75,14 @@ class CaregiverRepository
             }
         }
 
-        foreach (['photo_profile' => 'profile_photo_path', 'ktp' => 'ktp_photo_path', 'document' => 'document_path'] as $input => $column) {
+        foreach (['photo_profile' => 'profile_photo_path', 'ktp' => 'ktp_photo_path'] as $input => $column) {
             if (isset($files[$input])) {
                 if ($profile->$column) {
                     Storage::disk('public')->delete($profile->$column);
                 }
-                $folder           = match ($input) {
+                $folder = match ($input) {
                     'photo_profile' => 'nurse-photos',
                     'ktp'           => 'nurse-ktp',
-                    'document'      => 'nurse-documents',
                 };
                 $profile->$column = $files[$input]->store($folder, 'public');
             }
@@ -92,17 +90,22 @@ class CaregiverRepository
 
         $profile->save();
 
-        return $profile->fresh('user');
+        return $profile->fresh(['user', 'documents']);
     }
 
     public function destroy(CaregiverProfile $profile): void
     {
         DB::transaction(function () use ($profile) {
-            foreach (['document_path', 'profile_photo_path', 'ktp_photo_path'] as $field) {
+            foreach (['profile_photo_path', 'ktp_photo_path'] as $field) {
                 if ($profile->$field) {
                     Storage::disk('public')->delete($profile->$field);
                 }
             }
+
+            foreach ($profile->documents as $document) {
+                Storage::disk('public')->delete($document->file_path);
+            }
+
             CaregiverSession::where('user_id', $profile->user_id)->delete();
             $profile->user->delete();
             $profile->delete();

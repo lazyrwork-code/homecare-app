@@ -18,10 +18,9 @@
 
       <template v-else-if="caregiver">
 
-        <!-- Header Card: Foto + Info Utama -->
+        <!-- Header Card -->
         <ComponentCard>
           <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-            <!-- Foto Profil -->
             <div class="shrink-0">
               <img
                 :src="caregiver.photo_profile || '/images/user/default.jpg'"
@@ -29,7 +28,6 @@
                 class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
               />
             </div>
-            <!-- Info -->
             <div class="flex-1 text-center sm:text-left">
               <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ caregiver.name }}</h2>
               <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ caregiver.user?.email || caregiver.email }}</p>
@@ -53,7 +51,6 @@
                 </span>
               </div>
             </div>
-            <!-- Tombol Aksi -->
             <div class="flex gap-2 shrink-0">
               <button
                 @click="$router.push(`/caregiver/${caregiver.user_id}/edit`)"
@@ -64,7 +61,6 @@
                 </svg>
                 Edit
               </button>
-              <!-- TOMBOL HAPUS BARU -->
               <button
                 @click="showDeleteModal = true"
                 class="inline-flex items-center gap-2 rounded-lg bg-error-500 px-4 py-2 text-sm font-medium text-white hover:bg-error-600 transition"
@@ -165,9 +161,9 @@
             </dl>
           </ComponentCard>
 
-          <!-- Dokumen & Foto -->
-          <ComponentCard title="Dokumen & Foto" class="sm:col-span-2">
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <!-- Foto -->
+          <ComponentCard title="Foto" class="sm:col-span-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
               <!-- Foto Profil -->
               <div>
@@ -209,26 +205,16 @@
                 <p v-else class="text-sm text-gray-400">-</p>
               </div>
 
-              <!-- Dokumen -->
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Dokumen</p>
-                <div v-if="caregiver.document">
-                  <!-- Kalau PDF/DOC: tampil link download -->
-                  <a
-                    :href="caregiver.document"
-                    target="_blank"
-                    class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Buka Dokumen
-                  </a>
-                </div>
-                <p v-else class="text-sm text-gray-400">-</p>
-              </div>
-
             </div>
+          </ComponentCard>
+
+          <!-- Dokumen -->
+          <ComponentCard title="Dokumen" class="sm:col-span-2">
+            <DocumentUploader
+              :caregiver-id="caregiver.user_id"
+              :initial-documents="caregiver.documents || []"
+              :readonly="true"
+            />
           </ComponentCard>
 
           <!-- Layanan yang Dikuasai -->
@@ -255,41 +241,16 @@
                   />
                 </button>
               </div>
-
-              <!-- Empty state -->
-              <p v-if="allServices.length === 0" class="text-sm text-gray-400 text-center py-4">
-                Belum ada layanan tersedia.
-              </p>
-
-              <div v-if="serviceToggleLoading" class="mt-3 text-xs text-gray-400 text-center animate-pulse">
-                Menyimpan...
-              </div>
+              <p v-if="allServices.length === 0" class="text-sm text-gray-400 text-center py-4">Belum ada layanan tersedia.</p>
+              <div v-if="serviceToggleLoading" class="mt-3 text-xs text-gray-400 text-center animate-pulse">Menyimpan...</div>
             </div>
-
-            <!-- Error -->
             <div v-if="serviceToggleError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
               {{ serviceToggleError }}
-            </div>
-
-            <!-- Tombol Simpan -->
-            <div class="flex justify-end mt-5">
-              <!-- <button
-                @click="saveServices"
-                :disabled="serviceToggleLoading"
-                class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition"
-              >
-                <svg v-if="serviceToggleLoading" class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                {{ serviceToggleLoading ? 'Menyimpan...' : 'Simpan Pilihan' }}
-              </button> -->
             </div>
           </ComponentCard>
 
           <!-- Harga Khusus Layanan -->
           <ComponentCard title="Harga Khusus Layanan">
-            <!-- Tombol Tambah -->
             <div class="flex justify-end mb-4">
               <button
                 @click="openAddPrice"
@@ -301,174 +262,88 @@
                 Tambah Harga
               </button>
             </div>
-
-            <!-- Tabel -->
             <div class="max-w-full overflow-x-auto">
               <table class="min-w-full">
                 <thead>
                   <tr class="border-b border-gray-200 dark:border-gray-700">
-                    <th class="px-4 py-3 text-left">
-                      <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Layanan</p>
-                    </th>
-                    <th class="px-4 py-3 text-left">
-                      <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Opsi</p>
-                    </th>
-                    <th class="px-4 py-3 text-left">
-                      <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Dasar</p>
-                    </th>
-                    <th class="px-4 py-3 text-left">
-                      <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Khusus</p>
-                    </th>
-                    <th class="px-4 py-3 text-left">
-                      <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p>
-                    </th>
+                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Layanan</p></th>
+                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Opsi</p></th>
+                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Dasar</p></th>
+                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Khusus</p></th>
+                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Aksi</p></th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                   <tr v-for="(price, i) in prices" :key="i" class="border-t border-gray-100 dark:border-gray-800">
-                    <td class="px-4 py-4">
-                      <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ price.service_option?.service?.name || '-' }}</p>
-                    </td>
-                    <td class="px-4 py-4">
-                      <p class="text-sm text-gray-500 dark:text-gray-400">{{ price.service_option?.option_name || '-' }}</p>
-                    </td>
-                    <td class="px-4 py-4">
-                      <p class="text-sm text-gray-500 dark:text-gray-400">{{ formatPrice(price.service_option?.base_price) }}</p>
-                    </td>
-                    <td class="px-4 py-4">
-                      <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ formatPrice(price.custom_price) }}</p>
-                    </td>
+                    <td class="px-4 py-4"><p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ price.service_option?.service?.name || '-' }}</p></td>
+                    <td class="px-4 py-4"><p class="text-sm text-gray-500 dark:text-gray-400">{{ price.service_option?.option_name || '-' }}</p></td>
+                    <td class="px-4 py-4"><p class="text-sm text-gray-500 dark:text-gray-400">{{ formatPrice(price.service_option?.base_price) }}</p></td>
+                    <td class="px-4 py-4"><p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ formatPrice(price.custom_price) }}</p></td>
                     <td class="px-4 py-4">
                       <div class="flex items-center gap-2">
-                        <!-- Edit -->
-                        <button
-                          @click="openEditPrice(price)"
-                          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition"
-                          title="Edit"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
+                        <button @click="openEditPrice(price)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition" title="Edit">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                         </button>
-                        <!-- Delete -->
-                        <button
-                          @click="openDeletePrice(price)"
-                          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
-                          title="Delete"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
+                        <button @click="openDeletePrice(price)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition" title="Hapus">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
                       </div>
                     </td>
                   </tr>
-
-                  <!-- Empty state -->
                   <tr v-if="prices.length === 0">
-                    <td colspan="5" class="px-4 py-6 text-center text-gray-400 text-theme-sm">
-                      Belum ada harga khusus.
-                    </td>
+                    <td colspan="5" class="px-4 py-6 text-center text-gray-400 text-theme-sm">Belum ada harga khusus.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </ComponentCard>
+
         </div>
       </template>
 
     </div>
+
     <!-- Modal Tambah/Edit Harga -->
     <Teleport to="body">
-      <div
-        v-if="priceModal.show"
-        class="fixed inset-0 z-50 flex items-center justify-center"
-      >
+      <div v-if="priceModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closePriceModal" />
         <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-5">
             {{ priceModal.isEdit ? 'Edit Harga Khusus' : 'Tambah Harga Khusus' }}
           </h3>
-
           <form @submit.prevent="submitPrice" class="space-y-4">
-
-            <!-- Pilih Opsi Layanan -->
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Opsi Layanan <span class="text-red-500">*</span>
-              </label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Opsi Layanan <span class="text-red-500">*</span></label>
               <div class="relative z-20">
-                <select
-                  v-model="priceForm.service_option_id"
-                  :disabled="priceModal.isEdit"
-                  class="dark:bg-dark-900 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50"
-                >
+                <select v-model="priceForm.service_option_id" :disabled="priceModal.isEdit"
+                  class="dark:bg-dark-900 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50">
                   <option value="" disabled>Pilih opsi layanan</option>
-                  <optgroup
-                    v-for="service in serviceOptions"
-                    :key="service.id"
-                    :label="service.name"
-                  >
-                    <option
-                      v-for="opt in service.options"
-                      :key="opt.id"
-                      :value="opt.id"
-                    >
+                  <optgroup v-for="service in serviceOptions" :key="service.id" :label="service.name">
+                    <option v-for="opt in service.options" :key="opt.id" :value="opt.id">
                       {{ opt.option_name }} — {{ formatPrice(opt.base_price) }}
                     </option>
                   </optgroup>
                 </select>
                 <span class="absolute z-30 text-gray-700 -translate-y-1/2 pointer-events-none right-4 top-1/2 dark:text-gray-400">
-                  <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
+                  <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </span>
               </div>
               <p v-if="priceErrors.service_option_id" class="mt-1.5 text-theme-xs text-error-500">{{ priceErrors.service_option_id }}</p>
             </div>
-
-            <!-- Harga Khusus -->
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Harga Khusus <span class="text-red-500">*</span>
-              </label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Harga Khusus <span class="text-red-500">*</span></label>
               <div class="relative">
                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500">Rp</span>
-                <input
-                  v-model="priceForm.custom_price"
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
+                <input v-model="priceForm.custom_price" type="number" min="0" placeholder="0"
+                  class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
               </div>
-              <!-- Info harga dasar -->
-              <p v-if="selectedBasePrice" class="mt-1 text-xs text-gray-400">
-                Harga dasar: {{ formatPrice(selectedBasePrice) }} (tidak boleh kurang dari ini)
-              </p>
+              <p v-if="selectedBasePrice" class="mt-1 text-xs text-gray-400">Harga dasar: {{ formatPrice(selectedBasePrice) }}</p>
               <p v-if="priceErrors.custom_price" class="mt-1.5 text-theme-xs text-error-500">{{ priceErrors.custom_price }}</p>
             </div>
-
-            <!-- Error umum -->
-            <div v-if="priceModal.error" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-              {{ priceModal.error }}
-            </div>
-
-            <!-- Tombol -->
+            <div v-if="priceModal.error" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ priceModal.error }}</div>
             <div class="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                @click="closePriceModal"
-                :disabled="priceModal.loading"
-                class="px-5 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                :disabled="priceModal.loading"
-                class="px-5 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition"
-              >
+              <button type="button" @click="closePriceModal" :disabled="priceModal.loading" class="px-5 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">Batal</button>
+              <button type="submit" :disabled="priceModal.loading" class="px-5 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition">
                 {{ priceModal.loading ? 'Menyimpan...' : 'Simpan' }}
               </button>
             </div>
@@ -479,10 +354,7 @@
 
     <!-- Modal Konfirmasi Hapus Harga -->
     <Teleport to="body">
-      <div
-        v-if="deletePriceModal.show"
-        class="fixed inset-0 z-50 flex items-center justify-center"
-      >
+      <div v-if="deletePriceModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeletePriceModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <div class="mb-4 flex items-center justify-center">
@@ -499,29 +371,12 @@
               <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deletePriceModal.price?.service_option?.option_name }}</span>?
             </p>
           </div>
-          <div v-if="deletePriceModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-            {{ deletePriceModal.error }}
-          </div>
+          <div v-if="deletePriceModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ deletePriceModal.error }}</div>
           <div class="mt-6 flex gap-3">
-            <button
-              type="button"
-              @click="closeDeletePriceModal"
-              :disabled="deletePriceModal.loading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              @click="confirmDeletePrice"
-              :disabled="deletePriceModal.loading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
-            >
+            <button type="button" @click="closeDeletePriceModal" :disabled="deletePriceModal.loading" class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">Batal</button>
+            <button type="button" @click="confirmDeletePrice" :disabled="deletePriceModal.loading" class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
               <span v-if="deletePriceModal.loading" class="flex items-center justify-center gap-2">
-                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
                 Menghapus...
               </span>
               <span v-else>Ya, Hapus</span>
@@ -531,6 +386,7 @@
       </div>
     </Teleport>
 
+    <!-- Modal Konfirmasi Hapus Caregiver -->
     <Teleport to="body">
       <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!deleteLoading && (showDeleteModal = false)" />
@@ -550,29 +406,12 @@
               <br />Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
-          <div v-if="deleteError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-            {{ deleteError }}
-          </div>
+          <div v-if="deleteError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ deleteError }}</div>
           <div class="mt-6 flex gap-3">
-            <button
-              type="button"
-              @click="showDeleteModal = false"
-              :disabled="deleteLoading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              @click="confirmDelete"
-              :disabled="deleteLoading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
-            >
+            <button type="button" @click="showDeleteModal = false" :disabled="deleteLoading" class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">Batal</button>
+            <button type="button" @click="confirmDelete" :disabled="deleteLoading" class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
               <span v-if="deleteLoading" class="flex items-center justify-center gap-2">
-                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
                 Menghapus...
               </span>
               <span v-else>Ya, Hapus</span>
@@ -592,14 +431,15 @@ import axios from 'axios'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
+import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
-const route = useRoute()
+const route  = useRoute()
 const router = useRouter()
 const currentPageTitle = ref('Detail Caregiver')
 
 const caregiver = ref(null)
-const loading = ref(true)
-const error = ref('')
+const loading   = ref(true)
+const error     = ref('')
 
 const showDeleteModal = ref(false)
 const deleteLoading   = ref(false)
@@ -609,7 +449,7 @@ const confirmDelete = async () => {
   deleteLoading.value = true
   deleteError.value   = ''
   try {
-    await axios.delete(`/admin/caregivers/${route.params.user_id}`)
+    await axios.delete(`/admin/caregivers/${route.params.id}`)
     router.push('/caregiver')
   } catch (err) {
     deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver, coba lagi.'
@@ -627,10 +467,8 @@ onMounted(async () => {
       axios.get(`/admin/caregivers/${route.params.id}/layanan`),
     ])
     caregiver.value = caregiverRes.data.data || caregiverRes.data
+    prices.value    = pricesRes.data || []
 
-    prices.value = pricesRes.data || []
-
-    // Ambil options per layanan
     const servicesWithOptions = await Promise.all(
       servicesRes.data.data.map(async (s) => {
         const optRes = await axios.get(`/admin/layanan/${s.id}/options`)
@@ -639,7 +477,7 @@ onMounted(async () => {
     )
     serviceOptions.value = servicesWithOptions
 
-    allServices.value = caregiverServicesRes.data.data.services || []
+    allServices.value        = caregiverServicesRes.data.data.services    || []
     selectedServiceIds.value = caregiverServicesRes.data.data.selected_ids || []
 
   } catch (err) {
@@ -652,20 +490,18 @@ onMounted(async () => {
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 // -----------------------------------------------------------------------
 // Harga Khusus
 // -----------------------------------------------------------------------
-const prices = ref([])
-const serviceOptions = ref([]) // list semua layanan + opsinya
+const prices         = ref([])
+const serviceOptions = ref([])
 
 const formatPrice = (val) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val)
 
-// computed: harga dasar dari opsi yang dipilih
 const selectedBasePrice = computed(() => {
   if (!priceForm.value.service_option_id) return null
   for (const service of serviceOptions.value) {
@@ -675,10 +511,9 @@ const selectedBasePrice = computed(() => {
   return null
 })
 
-// Price Modal
-const priceModal = ref({ show: false, isEdit: false, loading: false, error: '' })
+const priceModal  = ref({ show: false, isEdit: false, loading: false, error: '' })
 const priceErrors = ref({})
-const priceForm = ref({ service_option_id: '', custom_price: '' })
+const priceForm   = ref({ service_option_id: '', custom_price: '' })
 const editingPriceId = ref(null)
 
 const resetPriceForm = () => {
@@ -686,82 +521,60 @@ const resetPriceForm = () => {
   priceErrors.value = {}
   editingPriceId.value = null
 }
-
 const openAddPrice = () => {
   resetPriceForm()
   priceModal.value = { show: true, isEdit: false, loading: false, error: '' }
 }
-
 const openEditPrice = (price) => {
-  priceForm.value = {
-    service_option_id: price.service_option_id,
-    custom_price: price.custom_price,
-  }
+  priceForm.value = { service_option_id: price.service_option_id, custom_price: price.custom_price }
   editingPriceId.value = price.id
   priceModal.value = { show: true, isEdit: true, loading: false, error: '' }
 }
-
 const closePriceModal = () => {
   if (priceModal.value.loading) return
   priceModal.value.show = false
 }
-
 const validatePriceForm = () => {
   priceErrors.value = {}
   if (!priceForm.value.service_option_id) priceErrors.value.service_option_id = 'Opsi layanan wajib dipilih.'
   if (!priceForm.value.custom_price && priceForm.value.custom_price !== 0) {
     priceErrors.value.custom_price = 'Harga khusus wajib diisi.'
   } else if (selectedBasePrice.value && Number(priceForm.value.custom_price) < Number(selectedBasePrice.value)) {
-    priceErrors.value.custom_price = `Harga khusus tidak boleh kurang dari harga dasar (${formatPrice(selectedBasePrice.value)}).`
+    priceErrors.value.custom_price = `Harga tidak boleh kurang dari harga dasar (${formatPrice(selectedBasePrice.value)}).`
   }
   return Object.keys(priceErrors.value).length === 0
 }
-
 const submitPrice = async () => {
   if (!validatePriceForm()) return
   priceModal.value.loading = true
   priceModal.value.error   = ''
-
   try {
-    const caregiverId = route.params.id
+    const id = route.params.id
     if (priceModal.value.isEdit) {
-      const res = await axios.put(`/admin/caregivers/${caregiverId}/prices/${editingPriceId.value}`, priceForm.value)
+      const res = await axios.put(`/admin/caregivers/${id}/prices/${editingPriceId.value}`, priceForm.value)
       const idx = prices.value.findIndex((p) => p.id === editingPriceId.value)
       if (idx !== -1) prices.value[idx] = res.data
     } else {
-      const res = await axios.post(`/admin/caregivers/${caregiverId}/prices`, priceForm.value)
+      const res = await axios.post(`/admin/caregivers/${id}/prices`, priceForm.value)
       prices.value.push(res.data)
     }
     priceModal.value.show = false
   } catch (err) {
-    if (err.response?.status === 422) {
-      priceErrors.value = err.response.data.errors || {}
-    } else {
-      priceModal.value.error = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
-    }
+    if (err.response?.status === 422) priceErrors.value = err.response.data.errors || {}
+    else priceModal.value.error = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
   } finally {
     priceModal.value.loading = false
   }
 }
 
-// Delete Price Modal
 const deletePriceModal = ref({ show: false, price: null, loading: false, error: '' })
-
-const openDeletePrice = (price) => {
-  deletePriceModal.value = { show: true, price, loading: false, error: '' }
-}
-
-const closeDeletePriceModal = () => {
-  if (deletePriceModal.value.loading) return
-  deletePriceModal.value.show = false
-}
-
+const openDeletePrice      = (price) => { deletePriceModal.value = { show: true, price, loading: false, error: '' } }
+const closeDeletePriceModal = () => { if (deletePriceModal.value.loading) return; deletePriceModal.value.show = false }
 const confirmDeletePrice = async () => {
   deletePriceModal.value.loading = true
   deletePriceModal.value.error   = ''
   try {
-    const caregiverId = route.params.id
-    await axios.delete(`/admin/caregivers/${caregiverId}/prices/${deletePriceModal.value.price.id}`)
+    await axios.delete(`/admin/caregivers/${route.params.id}/prices/${deletePriceModal.value.price.id}`)
     prices.value = prices.value.filter((p) => p.id !== deletePriceModal.value.price.id)
     deletePriceModal.value.show = false
   } catch (err) {
@@ -774,10 +587,10 @@ const confirmDeletePrice = async () => {
 // -----------------------------------------------------------------------
 // Layanan yang Dikuasai
 // -----------------------------------------------------------------------
-const allServices = ref([])
+const allServices        = ref([])
 const selectedServiceIds = ref([])
 const serviceToggleLoading = ref(false)
-const serviceToggleError = ref('')
+const serviceToggleError   = ref('')
 
 const toggleService = async (id) => {
   if (selectedServiceIds.value.includes(id)) {
@@ -785,28 +598,10 @@ const toggleService = async (id) => {
   } else {
     selectedServiceIds.value.push(id)
   }
-
-  serviceToggleLoading.value = true
-  serviceToggleError.value = ''
-  try {
-    await axios.put(`/admin/caregivers/${route.params.id}/layanan`, {
-      service_ids: selectedServiceIds.value
-    })
-  } catch (err) {
-    serviceToggleError.value = err.response?.data?.message || 'Gagal menyimpan layanan, coba lagi.'
-  } finally {
-    serviceToggleLoading.value = false
-  }
-}
-
-const saveServices = async () => {
   serviceToggleLoading.value = true
   serviceToggleError.value   = ''
   try {
-    await axios.put(
-      `/admin/caregivers/${route.params.id}/layanan`, {
-         service_ids: selectedServiceIds.value 
-        })
+    await axios.put(`/admin/caregivers/${route.params.id}/layanan`, { service_ids: selectedServiceIds.value })
   } catch (err) {
     serviceToggleError.value = err.response?.data?.message || 'Gagal menyimpan layanan, coba lagi.'
   } finally {

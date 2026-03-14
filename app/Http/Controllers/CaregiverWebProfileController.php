@@ -18,9 +18,6 @@ class CaregiverWebProfileController extends Controller
         private readonly CaregiverRepository $repository
     ) {}
 
-    /**
-     * Menampilkan daftar semua caregiver.
-     */
     public function index(): JsonResponse
     {
         $profiles = $this->repository->all();
@@ -28,22 +25,16 @@ class CaregiverWebProfileController extends Controller
         return $this->success('Daftar caregiver berhasil diambil.', CaregiverResource::collection($profiles));
     }
 
-    /**
-     * Menyimpan caregiver baru.
-     */
     public function store(CaregiverRequest $request): JsonResponse
     {
         $profile = $this->repository->store(
             $request->validated(),
-            $request->only(['photo_profile', 'ktp', 'document'])
+            $request->only(['photo_profile', 'ktp']) // hapus 'document'
         );
 
         return $this->success('Caregiver berhasil ditambahkan.', new CaregiverResource($profile), 201);
     }
 
-    /**
-     * Menampilkan detail caregiver berdasarkan ID.
-     */
     public function showById(int $id): JsonResponse
     {
         $profile = $this->repository->find($id);
@@ -55,9 +46,6 @@ class CaregiverWebProfileController extends Controller
         return $this->success('Detail caregiver berhasil diambil.', new CaregiverResource($profile));
     }
 
-    /**
-     * Memperbarui data caregiver berdasarkan ID.
-     */
     public function updateById(CaregiverRequest $request, int $id): JsonResponse
     {
         $profile = $this->repository->find($id);
@@ -66,7 +54,7 @@ class CaregiverWebProfileController extends Controller
             return $this->error('Caregiver tidak ditemukan.', status: 404);
         }
 
-        $files = collect(['photo_profile', 'ktp', 'document'])
+        $files = collect(['photo_profile', 'ktp']) // hapus 'document'
             ->filter(fn($key) => $request->hasFile($key))
             ->mapWithKeys(fn($key) => [$key => $request->file($key)])
             ->all();
@@ -76,9 +64,6 @@ class CaregiverWebProfileController extends Controller
         return $this->success('Caregiver berhasil diperbarui.', new CaregiverResource($updated));
     }
 
-    /**
-     * Menghapus caregiver beserta seluruh data terkait berdasarkan ID.
-     */
     public function destroyById(int $id): JsonResponse
     {
         $profile = $this->repository->find($id);
@@ -92,9 +77,6 @@ class CaregiverWebProfileController extends Controller
         return $this->success('Caregiver berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan daftar layanan beserta layanan yang sudah dipilih caregiver.
-     */
     public function getServices(int $id): JsonResponse
     {
         $profile = $this->repository->find($id);
@@ -109,9 +91,6 @@ class CaregiverWebProfileController extends Controller
         ]);
     }
 
-    /**
-     * Memperbarui layanan yang dikuasai caregiver.
-     */
     public function updateServices(Request $request, int $id): JsonResponse
     {
         $profile = $this->repository->find($id);
