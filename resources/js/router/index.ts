@@ -273,6 +273,33 @@ const router = createRouter({
       component: () => import('../components/forms/Role/RoleEdit.vue'),
       meta: { title: 'Edit Role', requiresAuth: true },
     },
+    // Section: Wilayah
+    {
+      path: '/wilayah/sync',
+      name: 'WilayahSync',
+      component: () => import('../views/Pages/WilayahSync.vue'),
+      meta: { title: 'Sinkronisasi Wilayah', requiresAuth: true },
+    },
+    // Section: Region
+    {
+      path: '/regions',
+      name: 'Regions',
+      component: () => import('../views/Tables/Regions.vue'),
+      meta: { title: 'Wilayah Operasional', requiresAuth: true },
+    },
+    {
+      path: '/regions/add',
+      name: 'RegionAdd',
+      component: () => import('../components/forms/Region/RegionAdd.vue'),
+      meta: { title: 'Tambah Wilayah', requiresAuth: true },
+    },
+    {
+      path: '/regions/:id/edit',
+      name: 'RegionEdit',
+      component: () => import('../components/forms/Region/RegionEdit.vue'),
+      meta: { title: 'Edit Wilayah', requiresAuth: true },
+    },
+    // Last
     {
       path: '/line-chart',
       name: 'Line Chart',

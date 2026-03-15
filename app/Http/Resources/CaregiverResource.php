@@ -26,6 +26,10 @@ class CaregiverResource extends JsonResource
             'home_address'  => $this->home_address,
             'work_address'  => $this->work_address,
             'status'        => $this->status,
+            'region' => $user->region ? [
+                'id'   => $user->region->id,
+                'name' => $user->region->name,
+            ] : null,
             'photo_profile' => $this->profile_photo_path
                 ? asset('storage/' . $this->profile_photo_path)
                 : null,

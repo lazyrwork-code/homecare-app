@@ -34,6 +34,7 @@ class AdminRepository
             'password'           => Hash::make($validated['password']),
             'role'               => 'admin',
             'role_id'            => $roleId,
+            'region_id'          => $validated['region_id'],
             'status'             => 'active',
             'birth_place'        => $validated['birth_place'] ?? null,
             'birth_date'         => $validated['birth_date'] ?? null,
