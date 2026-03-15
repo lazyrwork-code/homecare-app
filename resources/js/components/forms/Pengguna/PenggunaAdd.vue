@@ -139,7 +139,7 @@ const validateGender = () => {
 
               <!-- Email -->
               <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-gray-400 font-normal text-xs">(opsional)</span></label>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
                 <input v-model="form.email" type="email" placeholder="email@example.com"
                   @input="validateEmail" @blur="validateEmail"
                   :class="errors.email ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"

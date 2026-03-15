@@ -132,6 +132,24 @@
               </div>
 
               <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  No. STR <span class="text-red-500">*</span>
+                </label>
+                <input
+                  v-model="form.no_str"
+                  type="text"
+                  placeholder="Nomor STR"
+                  @input="validateNoStr"
+                  @blur="validateNoStr"
+                  :class="errors.no_str ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                  class="dark:bg-dark-900 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                />
+                <p v-if="errors.no_str" class="mt-1.5 text-theme-xs text-error-500">
+                  {{ Array.isArray(errors.no_str) ? errors.no_str[0] : errors.no_str }}
+                </p>
+              </div>
+
+              <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
                 <input
                   v-model="form.birth_place"
@@ -510,7 +528,7 @@ const fasyankes = ref({
 })
 
 const form = ref({
-  name: '', nik: '', birth_place: '', birth_date: '', gender: '',
+  name: '', nik: '', no_str: '', birth_place: '', birth_date: '', gender: '',
   profession: '', home_address: '', work_address: '',
   work_fasyankes_id: '', work_fasyankes_name: '', work_fasyankes_type: '',
   description: '', email: '', phone: '',
@@ -669,6 +687,13 @@ const validateNik = () => {
   else if (val.length !== 16) errors.value.nik = 'Harus 16 digit.'
   else delete errors.value.nik
 }
+const validateNoStr = () => {
+  const val = form.value.no_str
+  if (!val) errors.value.no_str = 'No. STR wajib diisi.'
+  else if (val.length > 255) errors.value.no_str = 'Maks 255 karakter.'
+  else delete errors.value.no_str
+}
+
 const validateName = () => {
   const val = form.value.name
   if (!val) errors.value.name = 'Nama wajib diisi.'

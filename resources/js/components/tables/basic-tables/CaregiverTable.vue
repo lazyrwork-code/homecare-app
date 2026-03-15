@@ -24,6 +24,9 @@
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">NIK</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
+              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">No. STR</p>
+            </th>
+            <th class="px-5 py-3 text-left sm:px-6">
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Profesi</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
@@ -67,7 +70,11 @@
             <td class="px-5 py-4 sm:px-6">
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.nik }}</p>
             </td>
-
+            
+            <!-- STR -->
+            <td class="px-5 py-4 sm:px-6">
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.no_str || '-' }}</p>
+            </td>
             <!-- Profesi -->
             <td class="px-5 py-4 sm:px-6">
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.profession }}</p>
@@ -160,7 +167,7 @@
 
           <!-- Empty state -->
           <tr v-if="items.length === 0">
-            <td colspan="8" class="px-5 py-6 text-center text-gray-400 text-theme-sm">
+            <td colspan="9" class="px-5 py-6 text-center text-gray-400 text-theme-sm">
               Belum ada data caregiver.
             </td>
           </tr>
