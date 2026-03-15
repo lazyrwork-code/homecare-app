@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
 use App\Http\Controllers\Admin\AdminMenuController;
 use App\Http\Controllers\Admin\AdminMenuAccessController;
+use App\Http\Controllers\Admin\AdminRoleController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
@@ -138,6 +139,18 @@ Route::prefix('admin')->group(function () {
         Route::get('/users/{user}',       [AdminMenuAccessController::class, 'show']);
         Route::post('/users/{user}',      [AdminMenuAccessController::class, 'update']);
         Route::delete('/users/{user}/reset', [AdminMenuAccessController::class, 'reset']);
+    });
+
+    // Role Management
+    Route::prefix('roles')->group(function () {
+        Route::get('/',                  [AdminRoleController::class, 'index']);
+        Route::post('/',                 [AdminRoleController::class, 'store']);
+        Route::get('/users/search',      [AdminRoleController::class, 'searchUsers']);
+        Route::post('/assign',           [AdminRoleController::class, 'assignRole']);
+        Route::get('/{role}',            [AdminRoleController::class, 'show']);
+        Route::put('/{role}',            [AdminRoleController::class, 'update']);
+        Route::delete('/{role}',         [AdminRoleController::class, 'destroy']);
+        Route::get('/{role}/users',      [AdminRoleController::class, 'users']);
     });
 
     // Admin restore chat clearance
