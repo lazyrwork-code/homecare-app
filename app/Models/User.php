@@ -25,6 +25,7 @@ class User extends Authenticatable
         'role',
         'role_id',
         'status',
+        'region_id',
         'password',
         'phone',
         'birth_place',
@@ -87,5 +88,10 @@ class User extends Authenticatable
     public function scopePengguna($query)
     {
         return $query->where('role', 'pengguna');
+    }
+
+    public function region()
+    {
+        return $this->belongsTo(Region::class);
     }
 }

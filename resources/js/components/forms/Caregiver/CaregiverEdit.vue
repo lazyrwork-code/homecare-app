@@ -233,6 +233,17 @@
                     <p :class="form.profession.length >= 100 ? 'text-error-500' : 'text-gray-400'" class="text-xs ml-auto">{{ form.profession.length }}/100</p>
                   </div>
                 </div>
+                <!-- Wilayah (read-only) -->
+                <div>
+                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Wilayah</dt>
+                  <input
+                    :value="regionName"
+                    type="text"
+                    disabled
+                    class="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500"
+                  />
+                  <p class="mt-1 text-xs text-gray-400">Wilayah mengikuti wilayah admin yang mendaftarkan</p>
+                </div>
                 <div>
                   <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Deskripsi</dt>
                   <textarea v-model="form.description" placeholder="Deskripsi singkat (opsional)" rows="3"
@@ -360,6 +371,7 @@ const currentPhotoUrl    = ref('')
 const currentKtpUrl      = ref('')
 const newFiles = ref({ photo_profile: null, ktp: null })
 const initialDocuments   = ref([])
+const regionName = ref('')
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
@@ -398,6 +410,7 @@ onMounted(async () => {
     form.value.home_address        = data.home_address        || ''
     form.value.work_address        = data.work_address        || ''
     form.value.work_fasyankes_id   = data.work_fasyankes_id   || ''
+    regionName.value = data.region?.name ?? '-'
     form.value.work_fasyankes_name = data.work_fasyankes_name || ''
     form.value.work_fasyankes_type = data.work_fasyankes_type || ''
 

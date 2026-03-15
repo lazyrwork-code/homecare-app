@@ -15,12 +15,16 @@ use App\Http\Controllers\Admin\CaregiverServicePriceController;
 use App\Http\Controllers\Admin\AdminMenuController;
 use App\Http\Controllers\Admin\AdminMenuAccessController;
 use App\Http\Controllers\Admin\AdminRoleController;
+use App\Http\Controllers\Admin\WilayahSyncController;
+use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
 use App\Http\Controllers\CaregiverDocumentController;
 use App\Http\Controllers\PenggunaWebProfileController;
 use App\Http\Controllers\AdminChatWebController;
+
+use App\Models\Kabupaten;
 
 
 Route::post('/api/login', [AuthController::class, 'login']);
@@ -48,6 +52,19 @@ Route::get('/test-token', function () {
 
 Route::prefix('admin')->group(function () {
     Route::get('me', [PenggunaWebProfileController::class, 'showMe'])->middleware('auth');
+
+    //Wilayah Sync
+    Route::post('/wilayah/sync', [WilayahSyncController::class, 'sync']);
+    Route::get('/wilayah/sync/status', [WilayahSyncController::class, 'status']);
+    Route::get('/wilayah/kabupaten', function () {
+    return response()->json([
+        'success' => true,
+        'message' => 'Daftar kabupaten berhasil diambil.',
+        'data'    => Kabupaten::orderBy('name')
+                    ->where('provinsi_code', '35')
+                    ->get(['id', 'code', 'name']),
+    ]);
+});
     
     //Admin
     Route::post('/admins',              [AdminWebProfileController::class, 'store']);
@@ -107,6 +124,13 @@ Route::prefix('admin')->group(function () {
     Route::get('/layanan/{service}', [ServiceController::class, 'show']);
     Route::put('/layanan/{service}', [ServiceController::class, 'update']);
     Route::delete('/layanan/{service}', [ServiceController::class, 'destroy']);
+
+    // Regions
+    Route::get('/regions',        [RegionController::class, 'index']);
+    Route::post('/regions',       [RegionController::class, 'store']);
+    Route::get('/regions/{id}',   [RegionController::class, 'show']);
+    Route::put('/regions/{id}',   [RegionController::class, 'update']);
+    Route::delete('/regions/{id}',[RegionController::class, 'destroy']);
 
     // Service Options (nested under services)
     Route::get('/layanan/{service}/options', [ServiceOptionController::class, 'index']);

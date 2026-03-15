@@ -35,6 +35,7 @@ class CaregiverRepository
                 'birth_place' => $validated['birth_place'],
                 'birth_date'  => $validated['birth_date'],
                 'gender'      => $validated['gender'],
+                'region_id'   => auth()->user()->region_id,
             ]);
 
             $profile = CaregiverProfile::create([

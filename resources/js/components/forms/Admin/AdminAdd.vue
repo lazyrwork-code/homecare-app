@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -10,6 +10,11 @@ import 'flatpickr/dist/flatpickr.css'
 import Modal from '@/components/ui/Modal.vue'
 
 const router = useRouter()
+
+onMounted(() => {
+  fetchRegions()
+})
+
 const currentPageTitle = ref('Tambah Admin')
 const loading = ref(false)
 const generalError = ref('')
@@ -34,7 +39,24 @@ const form = ref({
   birth_place: '',
   birth_date: '',
   gender: '',
+  region_id: '',
 })
+
+const regionList = ref([])
+
+const fetchRegions = async () => {
+  try {
+    const res = await axios.get('/admin/regions')
+    regionList.value = res.data.data || []
+  } catch (e) {
+    console.error('Gagal load regions', e)
+  }
+}
+
+const validateRegion = () => {
+  if (!form.value.region_id) errors.value.region_id = 'Wilayah wajib dipilih.'
+  else delete errors.value.region_id
+}
 
 const handleSubmit = async () => {
   validateName()
@@ -45,6 +67,7 @@ const handleSubmit = async () => {
   validateBirthPlace()
   validateBirthDate()
   validateGender()
+  validateRegion()
   if (Object.keys(errors.value).length > 0) return
 
   loading.value = true
@@ -254,6 +277,38 @@ const validateGender = () => {
                   </span>
                 </div>
                 <p v-if="errors.gender" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.gender) ? errors.gender[0] : errors.gender }}</p>
+              </div>
+
+              <!-- Wilayah -->
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah <span class="text-red-500">*</span></label>
+                <div class="relative z-20 bg-transparent">
+                  <select
+                    v-model="form.region_id"
+                    @change="validateRegion"
+                    :class="[
+                      errors.region_id ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
+                      form.region_id ? 'text-gray-800 dark:text-white/90' : ''
+                    ]"
+                    class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-400 shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
+                  >
+                    <option value="" disabled>Pilih wilayah</option>
+                    <option
+                      v-for="region in regionList"
+                      :key="region.id"
+                      :value="region.id"
+                      class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                    >
+                      {{ region.name }}
+                    </option>
+                  </select>
+                  <span class="absolute z-30 text-gray-500 -translate-y-1/2 pointer-events-none right-4 top-1/2">
+                    <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+                <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}</p>
               </div>
 
             </div>

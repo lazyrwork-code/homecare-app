@@ -123,6 +123,10 @@
                 <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Profesi</dt>
                 <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.profession || '-' }}</dd>
               </div>
+              <div>
+                <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Wilayah</dt>
+                <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.region?.name ?? '-' }}</dd>
+              </div>
               <div v-if="caregiver.description">
                 <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Deskripsi</dt>
                 <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.description }}</dd>
