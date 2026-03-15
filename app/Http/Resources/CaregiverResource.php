@@ -21,6 +21,7 @@ class CaregiverResource extends JsonResource
             'birth_place'   => $user->birth_place,
             'birth_date'    => $user->birth_date,
             'nik'           => $this->nik,
+            'no_str'        => $this->no_str,
             'profession'    => $this->profession,
             'description'   => $this->description,
             'home_address'  => $this->home_address,

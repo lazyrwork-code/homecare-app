@@ -165,6 +165,16 @@
                     <p v-if="errors.nik" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.nik) ? errors.nik[0] : errors.nik }}</p>
                   </div>
                   <div>
+                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">No. STR</dt>
+                    <input
+                      :value="form.no_str"
+                      type="text"
+                      disabled
+                      class="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500"
+                    />
+                    <p class="mt-1 text-xs text-gray-400">No. STR tidak dapat diubah</p>
+                  </div>
+                  <div>
                     <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Jenis Kelamin</dt>
                     <div class="relative mt-1">
                       <select v-model="form.gender" @change="validateGender"
@@ -364,7 +374,7 @@ const fasyankes = ref({
 })
 
 const form = ref({
-  name: '', nik: '', birth_place: '', birth_date: '', gender: '',
+  name: '', nik: '', no_str: '', birth_place: '', birth_date: '', gender: '',
   profession: '', status: 'active', home_address: '',
   work_address: '', work_fasyankes_id: '', work_fasyankes_name: '', work_fasyankes_type: '',
   description: '', email: '', password: '', password_confirmation: '',
@@ -378,6 +388,7 @@ onMounted(async () => {
     form.value.name                = data.name                || ''
     form.value.email               = data.email               || ''
     form.value.nik                 = data.nik                 || ''
+    form.value.no_str              = data.no_str              || ''
     form.value.birth_place         = data.birth_place         || ''
     form.value.birth_date          = data.birth_date          || ''
     form.value.gender              = data.gender              || ''

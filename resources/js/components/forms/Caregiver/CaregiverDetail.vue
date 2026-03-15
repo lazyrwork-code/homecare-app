@@ -101,6 +101,10 @@
                   <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 font-mono">{{ caregiver.nik || '-' }}</dd>
                 </div>
                 <div>
+                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">No. STR</dt>
+                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 font-mono">{{ caregiver.no_str || '-' }}</dd>
+                </div>
+                <div>
                   <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Jenis Kelamin</dt>
                   <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.gender === 'male' ? 'Laki-laki' : caregiver.gender === 'female' ? 'Perempuan' : '-' }}</dd>
                 </div>
