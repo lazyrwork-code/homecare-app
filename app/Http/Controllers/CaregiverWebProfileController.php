@@ -64,9 +64,9 @@ class CaregiverWebProfileController extends Controller
         return $this->success('Caregiver berhasil diperbarui.', new CaregiverResource($updated));
     }
 
-    public function destroyById(int $id): JsonResponse
+    public function destroyById(int|string $id): JsonResponse
     {
-        $profile = $this->repository->find($id);
+        $profile = $this->repository->find((int) $id);
 
         if (!$profile) {
             return $this->error('Caregiver tidak ditemukan.', status: 404);

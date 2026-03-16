@@ -6,20 +6,20 @@ import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 
-const route = useRoute()
+const route  = useRoute()
 const router = useRouter()
-const currentPageTitle = ref('Detail Admin')
 
-const user = ref(null)
-const pageLoading = ref(true)
-const pageError = ref('')
-const showDeleteModal = ref(false)
-const deleteLoading = ref(false)
-const deleteError = ref('')
+const currentPageTitle  = ref('Detail Admin')
+const user              = ref(null)
+const pageLoading       = ref(true)
+const pageError         = ref('')
+const showDeleteModal   = ref(false)
+const deleteLoading     = ref(false)
+const deleteError       = ref('')
 
 onMounted(async () => {
   try {
-    const res = await axios.get(`/admin/admins/${route.params.id}`)
+    const res  = await axios.get(`/admin/admins/${route.params.id}`)
     user.value = res.data.data || res.data
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data admin.'
@@ -28,16 +28,9 @@ onMounted(async () => {
   }
 })
 
-const formatDate = (date) => {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('id-ID', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
-}
-
 const confirmDelete = async () => {
   deleteLoading.value = true
-  deleteError.value = ''
+  deleteError.value   = ''
   try {
     await axios.delete(`/admin/admins/${route.params.id}`)
     router.push('/admins')
@@ -73,6 +66,8 @@ const confirmDelete = async () => {
         <!-- Header Card -->
         <ComponentCard>
           <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+
+            <!-- Foto -->
             <div class="shrink-0">
               <img
                 :src="user.profile_photo_url || '/images/user/default.jpg'"
@@ -80,18 +75,24 @@ const confirmDelete = async () => {
                 class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
               />
             </div>
+
+            <!-- Info -->
             <div class="flex-1 text-center sm:text-left">
               <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ user.name }}</h2>
               <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ user.email }}</p>
-              <div class="flex flex-wrap gap-2 mt-3 justify-center sm:justify-start">
-                <span class="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                  {{ user.role }}
-                </span>
-                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                  {{ user.gender === 'male' ? '♂ Laki-laki' : user.gender === 'female' ? '♀ Perempuan' : '-' }}
+              <div class="mt-3">
+                <span
+                  :class="user.role === 'admin'
+                    ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'
+                    : 'bg-yellow-50 text-yellow-600 dark:bg-yellow-500/15 dark:text-yellow-400'"
+                  class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
+                >
+                  {{ user.role === 'admin' ? 'Admin' : 'Customer Service' }}
                 </span>
               </div>
             </div>
+
+            <!-- Tombol -->
             <div class="flex gap-2 shrink-0">
               <button
                 @click="router.push(`/admins/${user.id}/edit`)"
@@ -118,57 +119,78 @@ const confirmDelete = async () => {
                 Kembali
               </button>
             </div>
+
           </div>
         </ComponentCard>
 
         <!-- Detail -->
         <ComponentCard title="Informasi Admin">
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
             <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Nama</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Nama</p>
               <p class="text-sm text-gray-800 dark:text-white/90">{{ user.name }}</p>
             </div>
+
             <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Email</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
               <p class="text-sm text-gray-800 dark:text-white/90">{{ user.email }}</p>
             </div>
+
             <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Username</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Username</p>
               <p class="text-sm text-gray-800 dark:text-white/90">{{ user.username || '—' }}</p>
             </div>
+
             <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">No. Telepon</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.phone || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Tempat Lahir</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.birth_place || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Tanggal Lahir</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ formatDate(user.birth_date) }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Jenis Kelamin</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.gender === 'male' ? 'Laki-laki' : user.gender === 'female' ? 'Perempuan' : '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Role</p>
-              <span class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                {{ user.role }}
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jabatan</p>
+              <span
+                :class="user.role === 'admin'
+                  ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'
+                  : 'bg-yellow-50 text-yellow-600 dark:bg-yellow-500/15 dark:text-yellow-400'"
+                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              >
+                {{ user.role === 'admin' ? 'Admin' : 'Customer Service' }}
               </span>
             </div>
+
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Wilayah</p>
+              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.region?.name || '—' }}</p>
+            </div>
+
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Status</p>
+              <span
+                :class="user.status === 'active'
+                  ? 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400'
+                  : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'"
+                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize"
+              >
+                {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+              </span>
+            </div>
+
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Dibuat</p>
+              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.created_at || '—' }}</p>
+            </div>
+
           </div>
         </ComponentCard>
 
       </template>
     </div>
 
-    <!-- Modal Delete -->
+    <!-- Modal Hapus -->
     <Teleport to="body">
       <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">
-        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!deleteLoading && (showDeleteModal = false)" />
+        <div
+          class="absolute inset-0 bg-black/50 dark:bg-black/70"
+          @click="!deleteLoading && (showDeleteModal = false)"
+        />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
           <div class="mb-4 flex items-center justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
               <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -176,6 +198,7 @@ const confirmDelete = async () => {
               </svg>
             </div>
           </div>
+
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Admin</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
@@ -184,16 +207,26 @@ const confirmDelete = async () => {
               <br />Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
+
           <div v-if="deleteError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
             {{ deleteError }}
           </div>
+
           <div class="mt-6 flex gap-3">
-            <button type="button" @click="showDeleteModal = false" :disabled="deleteLoading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
+            <button
+              type="button"
+              @click="showDeleteModal = false"
+              :disabled="deleteLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
+            >
               Batal
             </button>
-            <button type="button" @click="confirmDelete" :disabled="deleteLoading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
+            <button
+              type="button"
+              @click="confirmDelete"
+              :disabled="deleteLoading"
+              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
+            >
               <span v-if="deleteLoading" class="flex items-center justify-center gap-2">
                 <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -204,6 +237,7 @@ const confirmDelete = async () => {
               <span v-else>Ya, Hapus</span>
             </button>
           </div>
+
         </div>
       </div>
     </Teleport>

@@ -29,6 +29,7 @@ class CaregiverRequest extends FormRequest
         $profileId = $isStore ? null : \App\Models\CaregiverProfile::where('user_id', $id)->value('id');
 
         return [
+            // Akun
             'name'          => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
             'nik'           => [$isStore ? 'required' : 'sometimes', 'string', 'max:50', 'unique:caregiver_profiles,nik,' . $profileId],
             'email'         => [$isStore ? 'required' : 'sometimes', 'email:rfc,dns', 'unique:users,email,' . $userId . ',id'],
@@ -39,12 +40,26 @@ class CaregiverRequest extends FormRequest
             'no_str'        => [$isStore ? 'required' : 'prohibited', 'string', 'max:255'],
             'gender'        => [$isStore ? 'required' : 'sometimes', 'in:male,female'],
             'profession'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
-            'home_address'  => [$isStore ? 'required' : 'sometimes', 'string'],
-            'work_address'  => [$isStore ? 'required' : 'sometimes', 'string'],
             'status'        => ['sometimes', 'in:active,inactive'],
             'description'   => ['nullable', 'string'],
             'photo_profile' => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'ktp'           => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
+
+            // Alamat Rumah
+            'home_street_address' => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
+            'home_district'       => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'home_sub_district'   => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'home_city'           => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'home_province'       => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'home_postal_code'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:10'],
+
+            // Alamat Kerja
+            'work_street_address' => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
+            'work_district'       => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'work_sub_district'   => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'work_city'           => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'work_province'       => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
+            'work_postal_code'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:10'],
         ];
     }
 
@@ -63,6 +78,20 @@ class CaregiverRequest extends FormRequest
             'ktp.required'           => 'Foto KTP harus diunggah.',
             'ktp.image'              => 'Foto KTP harus berupa gambar JPG atau PNG.',
             'ktp.max'                => 'Foto KTP maksimal 10MB.',
+
+            'home_street_address.required' => 'Alamat jalan rumah wajib diisi.',
+            'home_district.required'       => 'Kecamatan rumah wajib diisi.',
+            'home_sub_district.required'   => 'Kelurahan rumah wajib diisi.',
+            'home_city.required'           => 'Kota/kabupaten rumah wajib diisi.',
+            'home_province.required'       => 'Provinsi rumah wajib diisi.',
+            'home_postal_code.required'    => 'Kode pos rumah wajib diisi.',
+
+            'work_street_address.required' => 'Alamat tempat kerja wajib diisi.',
+            'work_district.required'       => 'Kecamatan tempat kerja wajib diisi.',
+            'work_sub_district.required'   => 'Kelurahan tempat kerja wajib diisi.',
+            'work_city.required'           => 'Kota/kabupaten tempat kerja wajib diisi.',
+            'work_province.required'       => 'Provinsi tempat kerja wajib diisi.',
+            'work_postal_code.required'    => 'Kode pos tempat kerja wajib diisi.',
         ];
     }
 }
