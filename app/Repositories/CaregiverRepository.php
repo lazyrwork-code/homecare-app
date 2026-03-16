@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Models\Address;
 use App\Models\CaregiverProfile;
 use App\Models\CaregiverSession;
 use App\Models\User;
@@ -14,7 +15,9 @@ class CaregiverRepository
 {
     public function all(): Collection
     {
-        return CaregiverProfile::with('user')->get();
+        return CaregiverProfile::with('user')
+            ->whereHas('user', fn($q) => $q->whereNull('deleted_at'))
+            ->get();
     }
 
     public function find(int $id): ?CaregiverProfile
@@ -38,13 +41,38 @@ class CaregiverRepository
                 'region_id'   => auth()->user()->region_id,
             ]);
 
+            $homeAddress = Address::create([
+                'addressable_type' => User::class,
+                'addressable_id'   => $user->id,
+                'street_address'   => $validated['home_street_address'],
+                'district'         => $validated['home_district'],
+                'sub_district'     => $validated['home_sub_district'],
+                'city'             => $validated['home_city'],
+                'province'         => $validated['home_province'],
+                'postal_code'      => $validated['home_postal_code'],
+                'country'          => 'Indonesia',
+            ]);
+
+            $workAddress = Address::create([
+                'addressable_type' => User::class,
+                'addressable_id'   => $user->id,
+                'street_address'   => $validated['work_street_address'],
+                'district'         => $validated['work_district'],
+                'sub_district'     => $validated['work_sub_district'],
+                'city'             => $validated['work_city'],
+                'province'         => $validated['work_province'],
+                'postal_code'      => $validated['work_postal_code'],
+                'country'          => 'Indonesia',
+            ]);
+
             $profile = CaregiverProfile::create([
                 'user_id'            => $user->id,
                 'nik'                => $validated['nik'],
+                'no_str'             => $validated['no_str'],
                 'profession'         => $validated['profession'],
                 'description'        => $validated['description'] ?? null,
-                'home_address'       => $validated['home_address'],
-                'work_address'       => $validated['work_address'],
+                'home_address'       => $homeAddress->id,
+                'work_address'       => $workAddress->id,
                 'profile_photo_path' => $files['photo_profile']->store('nurse-photos', 'public'),
                 'ktp_photo_path'     => $files['ktp']->store('nurse-ktp', 'public'),
                 'status'             => 'inactive',
@@ -70,7 +98,63 @@ class CaregiverRepository
 
         $user->save();
 
-        foreach (['nik', 'description', 'home_address', 'work_address', 'profession', 'status'] as $field) {
+        // Update home address
+        if ($profile->home_address) {
+            $homeAddress = Address::find($profile->home_address);
+            if ($homeAddress) {
+                $homeAddress->update([
+                    'street_address' => $validated['home_street_address'] ?? $homeAddress->street_address,
+                    'district'       => $validated['home_district']       ?? $homeAddress->district,
+                    'sub_district'   => $validated['home_sub_district']   ?? $homeAddress->sub_district,
+                    'city'           => $validated['home_city']           ?? $homeAddress->city,
+                    'province'       => $validated['home_province']       ?? $homeAddress->province,
+                    'postal_code'    => $validated['home_postal_code']    ?? $homeAddress->postal_code,
+                ]);
+            }
+        } else {
+            $homeAddress = Address::create([
+                'addressable_type' => User::class,
+                'addressable_id'   => $user->id,
+                'street_address'   => $validated['home_street_address'],
+                'district'         => $validated['home_district'],
+                'sub_district'     => $validated['home_sub_district'],
+                'city'             => $validated['home_city'],
+                'province'         => $validated['home_province'],
+                'postal_code'      => $validated['home_postal_code'],
+                'country'          => 'Indonesia',
+            ]);
+            $profile->home_address = $homeAddress->id;
+        }
+
+        // Update work address
+        if ($profile->work_address) {
+            $workAddress = Address::find($profile->work_address);
+            if ($workAddress) {
+                $workAddress->update([
+                    'street_address' => $validated['work_street_address'] ?? $workAddress->street_address,
+                    'district'       => $validated['work_district']       ?? $workAddress->district,
+                    'sub_district'   => $validated['work_sub_district']   ?? $workAddress->sub_district,
+                    'city'           => $validated['work_city']           ?? $workAddress->city,
+                    'province'       => $validated['work_province']       ?? $workAddress->province,
+                    'postal_code'    => $validated['work_postal_code']    ?? $workAddress->postal_code,
+                ]);
+            }
+        } else {
+            $workAddress = Address::create([
+                'addressable_type' => User::class,
+                'addressable_id'   => $user->id,
+                'street_address'   => $validated['work_street_address'],
+                'district'         => $validated['work_district'],
+                'sub_district'     => $validated['work_sub_district'],
+                'city'             => $validated['work_city'],
+                'province'         => $validated['work_province'],
+                'postal_code'      => $validated['work_postal_code'],
+                'country'          => 'Indonesia',
+            ]);
+            $profile->work_address = $workAddress->id;
+        }
+
+        foreach (['nik', 'profession', 'description', 'status'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }
@@ -97,19 +181,15 @@ class CaregiverRepository
     public function destroy(CaregiverProfile $profile): void
     {
         DB::transaction(function () use ($profile) {
-            foreach (['profile_photo_path', 'ktp_photo_path'] as $field) {
-                if ($profile->$field) {
-                    Storage::disk('public')->delete($profile->$field);
-                }
-            }
+            $profile->status = 'inactive';
+            $profile->save();
 
-            foreach ($profile->documents as $document) {
-                Storage::disk('public')->delete($document->file_path);
-            }
+            $profile->user->status = 'inactive';
+            $profile->user->save();
 
             CaregiverSession::where('user_id', $profile->user_id)->delete();
+
             $profile->user->delete();
-            $profile->delete();
         });
     }
 }

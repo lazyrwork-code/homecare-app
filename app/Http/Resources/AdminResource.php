@@ -14,17 +14,14 @@ class AdminResource extends JsonResource
             'name'              => $this->name,
             'username'          => $this->username,
             'email'             => $this->email,
-            'phone'             => $this->phone,
             'role'              => $this->role,
             'status'            => $this->status,
-            'birth_place'       => $this->birth_place,
-            'birth_date'        => $this->birth_date,
-            'gender'            => $this->gender,
+            'region_id'         => $this->region_id,
             'profile_photo_url' => $this->profile_photo_path
-            ? (str_starts_with($this->profile_photo_path, 'images/')
-                ? asset($this->profile_photo_path)
-                : asset('storage/' . $this->profile_photo_path))
-            : null,
+                ? (str_starts_with($this->profile_photo_path, 'images/')
+                    ? asset($this->profile_photo_path)
+                    : asset('storage/' . $this->profile_photo_path))
+                : null,
             'created_at'        => $this->created_at?->toDateTimeString(),
         ];
     }

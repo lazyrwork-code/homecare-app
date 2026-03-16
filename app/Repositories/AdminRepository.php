@@ -4,9 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserSession;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,23 +22,18 @@ class AdminRepository
 
     public function store(array $validated, array $files = []): User
     {
-        $roleId = Role::where('slug', 'admin')->value('id');
+        $roleId = Role::where('slug', $validated['role'])->value('id');
 
         return User::create([
             'name'               => $validated['name'],
-            'email'              => $validated['email'] ?? null,
+            'email'              => $validated['email'],
             'username'           => $validated['username'],
-            'phone'              => $validated['phone'] ?? null,
-            'password'           => Hash::make($validated['password']),
-            'role'               => 'admin',
+            'role'               => $validated['role'],
             'role_id'            => $roleId,
             'region_id'          => $validated['region_id'],
+            'password'           => Hash::make($validated['password']),
             'status'             => 'active',
-            'birth_place'        => $validated['birth_place'] ?? null,
-            'birth_date'         => $validated['birth_date'] ?? null,
-            'gender'             => $validated['gender'] ?? null,
             'email_verified_at'  => now(),
-            'phone_verified_at'  => now(),
             'profile_photo_path' => isset($files['photo'])
                 ? $files['photo']->store('profile-photos', 'public')
                 : 'images/user/default.png',
@@ -49,10 +42,15 @@ class AdminRepository
 
     public function update(User $admin, array $validated): User
     {
-        foreach (['name', 'email', 'username', 'phone', 'birth_place', 'birth_date', 'gender'] as $field) {
+        foreach (['name', 'email', 'username', 'region_id'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $admin->$field = $validated[$field];
             }
+        }
+
+        if (array_key_exists('role', $validated)) {
+            $admin->role    = $validated['role'];
+            $admin->role_id = Role::where('slug', $validated['role'])->value('id');
         }
 
         if (!empty($validated['password'])) {
@@ -66,7 +64,10 @@ class AdminRepository
 
     public function updatePhoto(User $admin, string $path): User
     {
-        if ($admin->profile_photo_path && $admin->profile_photo_path !== 'images/user/user.png') {
+        if (
+            $admin->profile_photo_path &&
+            $admin->profile_photo_path !== 'images/user/default.png'
+        ) {
             Storage::disk('public')->delete($admin->profile_photo_path);
         }
 
@@ -78,14 +79,9 @@ class AdminRepository
 
     public function destroy(User $admin): void
     {
-        DB::transaction(function () use ($admin) {
-            if ($admin->profile_photo_path && $admin->profile_photo_path !== 'images/user/user.png') {
-                Storage::disk('public')->delete($admin->profile_photo_path);
-            }
+        $admin->status = 'inactive';
+        $admin->save();
 
-            UserSession::where('user_id', $admin->id)->delete();
-
-            $admin->delete();
-        });
+        $admin->delete();
     }
 }

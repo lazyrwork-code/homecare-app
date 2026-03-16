@@ -82,12 +82,16 @@
 
             <!-- Alamat Rumah -->
             <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">{{ c.home_address }}</p>
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">
+                {{ c.home_address?.street_address || '-' }}
+              </p>
             </td>
 
             <!-- Tempat Kerja -->
             <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">{{ c.work_address }}</p>
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">
+                {{ c.work_address?.street_address || '-' }}
+              </p>
             </td>
 
             <!-- Status -->
