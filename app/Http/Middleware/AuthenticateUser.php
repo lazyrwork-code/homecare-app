@@ -31,6 +31,15 @@ class AuthenticateUser
             ], 401);
         }
 
+        if ($session->user->status && $session->user->status !== 'active') {
+            UserSession::where('user_id', $session->user_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+            return response()->json([
+                'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
+            ], 403);
+        }
+
         $request->attributes->set('user_user', $session->user);
         $request->attributes->set('user_session', $session);
 

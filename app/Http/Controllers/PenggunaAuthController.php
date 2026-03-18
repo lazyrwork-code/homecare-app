@@ -315,14 +315,9 @@ class PenggunaAuthController extends Controller
         }
 
         if (! Hash::check($validated['password'], $user->password)) {
-            if ($user->password === $validated['password']) {
-                $user->password = $validated['password'];
-                $user->save();
-            } else {
-                return response()->json([
-                    'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
-                ], 401);
-            }
+            return response()->json([
+                'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
+            ], 401);
         }
 
         if (!empty($validated['email'])) {
@@ -360,6 +355,112 @@ class PenggunaAuthController extends Controller
 
         return response()->json([
             'message' => 'Login berhasil',
+            'token' => $token,
+            'expires_at' => now()->addMinutes(120)->toIso8601String(),
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+            ],
+        ]);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/pengguna/reactivate",
+     *     tags={"User - Auth"},
+     *     summary="Aktifkan kembali akun pengguna dan terbitkan token baru",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"password"},
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="phone", type="string"),
+     *             @OA\Property(property="password", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
+     */
+    public function reactivate(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
+            'phone' => ['sometimes', 'required_without:email', 'string'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Pastikan email atau nomor HP dan password sudah diisi dengan benar.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        $user = null;
+        if (!empty($validated['email'])) {
+            $user = User::where('email', $validated['email'])->first();
+        } else {
+            $user = User::where('phone', $validated['phone'])->first();
+        }
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'Akun tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
+            ], 401);
+        }
+
+        if ($user->role !== 'pengguna') {
+            return response()->json([
+                'message' => 'Akun ini bukan akun pengguna.',
+            ], 403);
+        }
+
+        if (! Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Password yang kamu masukkan salah.',
+            ], 401);
+        }
+
+        if (!empty($validated['email'])) {
+            if (! $user->email_verified_at) {
+                return response()->json([
+                    'message' => 'Akunmu belum diverifikasi melalui email.',
+                ], 403);
+            }
+        } else {
+            if (! $user->phone_verified_at) {
+                return response()->json([
+                    'message' => 'Akunmu belum diverifikasi melalui nomor HP.',
+                ], 403);
+            }
+        }
+
+        if ($user->status !== 'active') {
+            $user->status = 'active';
+            $user->save();
+        }
+
+        $token = Str::random(60);
+
+        UserSession::where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+
+        UserSession::create([
+            'id' => $token,
+            'user_id' => $user->id,
+            'expires_at' => now()->addMinutes(120),
+            'last_used_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Akun berhasil diaktifkan kembali',
             'token' => $token,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
             'user' => [

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 
 class User extends Authenticatable
 {
@@ -92,8 +93,11 @@ class User extends Authenticatable
         return $query->where('role', 'pengguna');
     }
 
-    public function region()
+    public function setPasswordAttribute($value): void
     {
-        return $this->belongsTo(Region::class);
+        if ($value === null || $value === '') {
+            return;
+        }
+        $this->attributes['password'] = Hash::needsRehash($value) ? Hash::make($value) : $value;
     }
 }

@@ -31,6 +31,16 @@ class AuthenticateCaregiver
             ], 401);
         }
 
+        $profile = \App\Models\CaregiverProfile::where('user_id', $session->user_id)->first();
+        if (($session->user->status && $session->user->status !== 'active') || ($profile && $profile->status !== 'active')) {
+            \App\Models\CaregiverSession::where('user_id', $session->user_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+            return response()->json([
+                'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
+            ], 403);
+        }
+
         $request->attributes->set('caregiver_user', $session->user);
         $request->attributes->set('caregiver_session', $session);
 
