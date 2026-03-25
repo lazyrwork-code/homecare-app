@@ -39,7 +39,7 @@ class SyncWilayah extends Command
             $this->syncKelurahan();
         }
 
-        $this->info('✅ Sync wilayah selesai!');
+        $this->info('Sync wilayah selesai!');
     }
 
     private function syncProvinsi(): void
