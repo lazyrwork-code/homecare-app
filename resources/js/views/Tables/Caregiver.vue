@@ -17,7 +17,7 @@
     <Teleport to="body">
       <div
         v-if="deleteModal.show"
-        class="fixed inset-0 z-50 flex items-center justify-center"
+        class="fixed inset-0 z-[99999] flex items-center justify-center"
       >
         <!-- Backdrop -->
         <div
