@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\AdminRoleController;
 use App\Http\Controllers\Admin\WilayahSyncController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
+use App\Http\Controllers\Admin\WilayahController;
 use App\Http\Controllers\AdminWebProfileController;
 use App\Http\Controllers\CaregiverWebProfileController;
 use App\Http\Controllers\CaregiverDocumentController;
@@ -57,14 +58,20 @@ Route::prefix('admin')->group(function () {
     Route::post('/wilayah/sync', [WilayahSyncController::class, 'sync']);
     Route::get('/wilayah/sync/status', [WilayahSyncController::class, 'status']);
     Route::get('/wilayah/kabupaten', function () {
-    return response()->json([
-        'success' => true,
-        'message' => 'Daftar kabupaten berhasil diambil.',
-        'data'    => Kabupaten::orderBy('name')
-                    ->where('provinsi_code', '35')
-                    ->get(['id', 'code', 'name']),
-    ]);
-});
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar kabupaten berhasil diambil.',
+            'data'    => Kabupaten::orderBy('name')
+                        ->where('provinsi_code', '35')
+                        ->get(['id', 'code', 'name']),
+        ]);
+    });
+    // Wilayah CRUD
+    Route::get('/wilayah/{type}',        [WilayahController::class, 'index']);
+    Route::post('/wilayah/{type}',       [WilayahController::class, 'store']);
+    Route::get('/wilayah/{type}/{id}',   [WilayahController::class, 'show']);
+    Route::put('/wilayah/{type}/{id}',   [WilayahController::class, 'update']);
+    Route::delete('/wilayah/{type}/{id}',[WilayahController::class, 'destroy']);
     
     //Admin
     Route::post('/admins',              [AdminWebProfileController::class, 'store']);
