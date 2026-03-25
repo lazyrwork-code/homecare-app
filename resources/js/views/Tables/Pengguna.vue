@@ -71,7 +71,7 @@ const confirmDelete = async () => {
     </div>
 
     <Teleport to="body">
-      <div v-if="deleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div v-if="deleteModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 

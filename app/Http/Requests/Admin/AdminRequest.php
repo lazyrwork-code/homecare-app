@@ -31,7 +31,7 @@ class AdminRequest extends FormRequest
             ],
             'role'      => [$isStore ? 'required' : 'sometimes', Rule::in(['admin', 'cs'])],
             'region_id' => [$isStore ? 'required' : 'sometimes', 'exists:regions,id'],
-            'password'  => [$isStore ? 'required' : 'nullable', 'string', 'confirmed'],
+            'password'  => [$isStore ? 'required' : 'nullable', 'string'/*, 'confirmed'*/],
         ];
     }
 
@@ -51,7 +51,7 @@ class AdminRequest extends FormRequest
             'region_id.required' => 'Wilayah wajib dipilih.',
             'region_id.exists'   => 'Wilayah tidak valid.',
             'password.required'  => 'Password wajib diisi.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            // 'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ];
     }
 }
