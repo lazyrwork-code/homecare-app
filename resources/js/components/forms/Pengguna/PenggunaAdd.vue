@@ -18,7 +18,6 @@ const showPasswordConfirm = ref(false)
 const showSuccessModal    = ref(false)
 
 const form = ref({
-  name:                  '',
   email:                 '',
   phone:                 '',
   password:              '',
@@ -26,7 +25,6 @@ const form = ref({
 })
 
 const handleSubmit = async () => {
-  validateName()
   validateEmail()
   validatePhone()
   validatePassword()
@@ -49,14 +47,6 @@ const handleSubmit = async () => {
   } finally {
     loading.value = false
   }
-}
-
-const validateName = () => {
-  const v = form.value.name
-  if (!v)                             errors.value.name = 'Nama wajib diisi.'
-  else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.name = 'Hanya huruf.'
-  else if (v.length > 255)           errors.value.name = 'Maks 255 karakter.'
-  else delete errors.value.name
 }
 
 const validateEmail = () => {
@@ -83,8 +73,9 @@ const validatePhone = () => {
 
 const validatePassword = () => {
   const v = form.value.password
-  if (!v) errors.value.password = 'Password wajib diisi.'
-  else    delete errors.value.password
+  if (!v)            errors.value.password = 'Password wajib diisi.'
+  else if (v.length < 8) errors.value.password = 'Password minimal 8 karakter.'
+  else               delete errors.value.password
   if (form.value.password_confirmation) validatePasswordConfirm()
 }
 
@@ -104,28 +95,8 @@ const validatePasswordConfirm = () => {
       <ComponentCard title="Tambah Pengguna">
         <form @submit.prevent="handleSubmit" class="space-y-5">
 
-          <!-- Baris 1: Nama & Email -->
+          <!-- Email & No. Telp -->
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Nama Lengkap <span class="text-red-500">*</span>
-              </label>
-              <input
-                v-model="form.name"
-                type="text"
-                placeholder="Nama lengkap"
-                @input="validateName"
-                @blur="validateName"
-                :class="errors.name
-                  ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
-                  : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-              />
-              <p v-if="errors.name" class="mt-1.5 text-xs text-error-500">
-                {{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}
-              </p>
-            </div>
 
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
@@ -147,38 +118,37 @@ const validatePasswordConfirm = () => {
               </p>
             </div>
 
-          </div>
-
-          <!-- Baris 2: No. Telp -->
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-              No. Telp <span class="text-red-500">*</span>
-            </label>
-            <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
-                +62
-              </span>
-              <input
-                v-model="form.phone"
-                type="text"
-                placeholder="8xxxxxxxxxx"
-                maxlength="13"
-                @input="validatePhone"
-                @blur="validatePhone"
-                :class="errors.phone
-                  ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
-                  : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                class="h-11 w-full rounded-lg border bg-transparent pl-12 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-              />
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                No. Telp <span class="text-red-500">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
+                  +62
+                </span>
+                <input
+                  v-model="form.phone"
+                  type="text"
+                  placeholder="8xxxxxxxxxx"
+                  maxlength="13"
+                  @input="validatePhone"
+                  @blur="validatePhone"
+                  :class="errors.phone
+                    ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                    : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                  class="h-11 w-full rounded-lg border bg-transparent pl-12 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                />
+              </div>
+              <p v-if="errors.phone" class="mt-1.5 text-xs text-error-500">
+                {{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}
+              </p>
             </div>
-            <p v-if="errors.phone" class="mt-1.5 text-xs text-error-500">
-              {{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}
-            </p>
+
           </div>
 
           <hr class="border-gray-200 dark:border-gray-700" />
 
-          <!-- Baris 3: Password -->
+          <!-- Password & Ulangi Password -->
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
             <div>
@@ -209,7 +179,7 @@ const validatePasswordConfirm = () => {
 
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Konfirmasi Password <span class="text-red-500">*</span>
+                Ulangi Password <span class="text-red-500">*</span>
               </label>
               <div class="relative">
                 <input
