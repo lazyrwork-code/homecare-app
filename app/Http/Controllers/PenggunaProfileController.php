@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 
 class PenggunaProfileController extends Controller
@@ -93,6 +94,7 @@ class PenggunaProfileController extends Controller
             'birth_date' => ['sometimes', 'nullable', 'date'],
             'gender'     => ['sometimes', 'nullable', 'in:male,female'],
             'password'   => ['sometimes', 'nullable', 'string', 'min:8', 'confirmed'],
+            'status'     => ['sometimes', 'in:active,inactive'],
         ]);
 
         if (!empty($validated['password'])) {
@@ -102,7 +104,18 @@ class PenggunaProfileController extends Controller
         }
 
         $user->fill($validated);
+        if (array_key_exists('status', $validated)) {
+            if ($validated['status'] === 'inactive') {
+                $user->status = 'inactive';
+            }
+        }
         $user->save();
+
+        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
+            \App\Models\UserSession::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui',
@@ -240,10 +253,19 @@ class PenggunaProfileController extends Controller
         ]);
 
         $user->fill($validated);
+        if (array_key_exists('status', $validated)) {
+            $user->status = $validated['status'];
+        }
         $user->save();
 
         $session->last_used_at = now();
         $session->save();
+
+        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
+            \App\Models\UserSession::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui',

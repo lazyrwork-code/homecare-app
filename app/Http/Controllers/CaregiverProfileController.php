@@ -123,6 +123,12 @@ class CaregiverProfileController extends Controller
         if (array_key_exists('gender', $validated)) {
             $user->gender = $validated['gender'];
         }
+        if (array_key_exists('status', $validated)) {
+            $user->status = $validated['status'];
+        }
+        if (array_key_exists('status', $validated)) {
+            $user->status = $validated['status'];
+        }
 
         $user->save();
 
@@ -134,6 +140,12 @@ class CaregiverProfileController extends Controller
 
         $session->last_used_at = now();
         $session->save();
+
+        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
+            \App\Models\CaregiverSession::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
 
         return response()->json([
             'message' => 'Profil perawat berhasil diperbarui',
@@ -376,12 +388,16 @@ class CaregiverProfileController extends Controller
         $profileFields = [
             'nik', 'description', 'home_address', 'work_address',
             // 'work_fasyankes_id', 'work_fasyankes_name', 'work_fasyankes_type',
-            'profession', 'status',
+            'profession',
         ];
         foreach ($profileFields as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }
+        }
+        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
+            $user->status = 'inactive';
+            $profile->status = 'inactive';
         }
 
         // Handle foto profil
@@ -410,8 +426,14 @@ class CaregiverProfileController extends Controller
 
         $profile->save();
 
+        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
+            \App\Models\CaregiverSession::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
+
         return response()->json([
-            'message' => 'Profil caregiver berhasil diperbarui',
+            'message' => 'Profil perawat berhasil diperbarui',
             'profile' => $this->formatProfile($user, $profile),
         ]);
     }

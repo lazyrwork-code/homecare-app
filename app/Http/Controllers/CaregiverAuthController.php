@@ -173,14 +173,9 @@ class CaregiverAuthController extends Controller
         }
 
         if (! Hash::check($validated['password'], $user->password)) {
-            if ($user->password === $validated['password']) {
-                $user->password = $validated['password'];
-                $user->save();
-            } else {
-                return response()->json([
-                    'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
-                ], 401);
-            }
+            return response()->json([
+                'message' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
+            ], 401);
         }
 
         if (! $user->email_verified_at) {

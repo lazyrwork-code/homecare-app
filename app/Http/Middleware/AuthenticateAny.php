@@ -37,6 +37,14 @@ class AuthenticateAny
             ->first();
 
         if ($userSession && $userSession->user) {
+            if ($userSession->user->status && $userSession->user->status !== 'active') {
+                UserSession::where('user_id', $userSession->user_id)
+                    ->whereNull('revoked_at')
+                    ->update(['revoked_at' => now()]);
+                return response()->json([
+                    'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
+                ], 403);
+            }
             // Store session info di request untuk digunakan controller
             $request->merge(['_authenticated_user' => $userSession->user, '_session' => $userSession]);
             return $next($request);
@@ -48,9 +56,18 @@ class AuthenticateAny
             ->where('expires_at', '>', now())
             ->first();
 
-        if ($caregiverSession && $caregiverSession->caregiverProfile) {
+        if ($caregiverSession && $caregiverSession->user) {
+            $profile = \App\Models\CaregiverProfile::where('user_id', $caregiverSession->user_id)->first();
+            if (($caregiverSession->user->status && $caregiverSession->user->status !== 'active') || ($profile && $profile->status !== 'active')) {
+                CaregiverSession::where('user_id', $caregiverSession->user_id)
+                    ->whereNull('revoked_at')
+                    ->update(['revoked_at' => now()]);
+                return response()->json([
+                    'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
+                ], 403);
+            }
             // Store session info di request untuk digunakan controller
-            $request->merge(['_authenticated_caregiver' => $caregiverSession->caregiverProfile, '_session' => $caregiverSession]);
+            $request->merge(['_authenticated_caregiver' => $profile, '_session' => $caregiverSession]);
             return $next($request);
         }
 
