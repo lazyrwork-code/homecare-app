@@ -9,17 +9,7 @@ use Illuminate\Http\Request;
 
 class AdminUserController extends Controller
 {
-    /**
-     * @OA\Get(
-     *     path="/api/admin/users/search",
-     *     tags={"Admin - Users"},
-     *     summary="Cari user berdasarkan nama atau email",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="search", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="limit", in="query", required=false, @OA\Schema(type="integer", default=10)),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
+    
     public function search(Request $request): JsonResponse
     {
         $search = $request->query('search', '');

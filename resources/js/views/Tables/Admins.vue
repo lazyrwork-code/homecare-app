@@ -20,7 +20,7 @@ const deleteModal = ref({
 
 onMounted(async () => {
   try {
-    const res   = await axios.get('/admin/admins')
+    const res    = await axios.get('/admin/admins')
     admins.value = res.data.data || []
   } catch (e) {
     console.error('Failed to load admins', e)
@@ -72,7 +72,10 @@ const confirmDelete = async () => {
 
     <Teleport to="body">
       <div v-if="deleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
-        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
+
+        <!-- FIX: fixed agar cover navbar -->
+        <div class="fixed inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
+
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <div class="mb-4 flex items-center justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
@@ -81,24 +84,33 @@ const confirmDelete = async () => {
               </svg>
             </div>
           </div>
+
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Admin</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah kamu yakin ingin menghapus akun
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.admin?.name }}</span>?
-              <br />Tindakan ini tidak dapat dibatalkan.
+              Apakah Anda yakin ingin menghapus akun ini? Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
+
           <div v-if="deleteModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
             {{ deleteModal.error }}
           </div>
+
           <div class="mt-6 flex gap-3">
-            <button type="button" @click="closeDeleteModal" :disabled="deleteModal.loading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
+            <button
+              type="button"
+              @click="closeDeleteModal"
+              :disabled="deleteModal.loading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
+            >
               Batal
             </button>
-            <button type="button" @click="confirmDelete" :disabled="deleteModal.loading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
+            <button
+              type="button"
+              @click="confirmDelete"
+              :disabled="deleteModal.loading"
+              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
+            >
               <span v-if="deleteModal.loading" class="flex items-center justify-center gap-2">
                 <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>

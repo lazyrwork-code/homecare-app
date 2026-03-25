@@ -21,6 +21,7 @@
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Email</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Jabatan</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
         </thead>
@@ -63,6 +64,18 @@
               </span>
             </td>
 
+            <!-- Status -->
+            <td class="px-5 py-4 sm:px-6">
+              <span
+                :class="u.status === 'active'
+                  ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
+                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
+                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              >
+                {{ u.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+              </span>
+            </td>
+
             <!-- Action -->
             <td class="px-5 py-4 sm:px-6">
               <div class="flex items-center gap-2">
@@ -101,7 +114,7 @@
 
           <!-- Empty state -->
           <tr v-if="items.length === 0">
-            <td colspan="5" class="px-5 py-8 text-center text-gray-400 text-theme-sm">
+            <td colspan="6" class="px-5 py-8 text-center text-gray-400 text-theme-sm">
               Tidak ada data admin.
             </td>
           </tr>

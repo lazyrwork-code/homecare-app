@@ -28,7 +28,6 @@ class PenggunaRequest extends FormRequest
         $isStore = is_null($id);
 
         return [
-            'name'     => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
             'email'    => [$isStore ? 'required' : 'sometimes', 'email', Rule::unique('users', 'email')->ignore($id)],
             'phone'    => [$isStore ? 'required' : 'sometimes', 'string', 'min:9', 'max:20', Rule::unique('users', 'phone')->ignore($id)],
             'password' => [$isStore ? 'required' : 'nullable', 'string', 'min:8', 'confirmed'],
@@ -39,8 +38,6 @@ class PenggunaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'      => 'Nama wajib diisi.',
-            'name.max'           => 'Nama terlalu panjang. Maksimal 255 karakter.',
             'email.required'     => 'Email wajib diisi.',
             'email.unique'       => 'Email sudah digunakan.',
             'phone.required'     => 'No. Telp wajib diisi.',

@@ -39,15 +39,6 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/admin/caregivers",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Daftar caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function index(): JsonResponse
     {
         $profiles = CaregiverProfile::with('user')->get()->map(function (CaregiverProfile $profile) {
@@ -284,17 +275,6 @@ class CaregiverProfileController extends Controller
         ];
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Detail caregiver (admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=404, description="Not found")
-     * )
-     */
     public function showById($id): JsonResponse
     {
         $profile = CaregiverProfile::with('user')->findOrFail($id);
@@ -338,16 +318,6 @@ class CaregiverProfileController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Delete(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Hapus caregiver (admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function destroyById(int $id): JsonResponse
     {
         $profile = CaregiverProfile::with('user')->findOrFail($id);
@@ -374,30 +344,6 @@ class CaregiverProfileController extends Controller
         }
     }
 
-    /**
-     * @OA\Put(
-     *     path="/api/admin/caregivers/{id}",
-     *     tags={"Admin - Caregivers"},
-     *     summary="Update caregiver (admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\RequestBody(
-     *         @OA\JsonContent(
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="nik", type="string"),
-     *             @OA\Property(property="birth_place", type="string"),
-     *             @OA\Property(property="birth_date", type="string", format="date"),
-     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
-     *             @OA\Property(property="description", type="string"),
-     *             @OA\Property(property="home_address", type="string"),
-     *             @OA\Property(property="work_address", type="string"),
-     *             @OA\Property(property="profession", type="string"),
-     *             @OA\Property(property="status", type="string", enum={"active","inactive"})
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function updateById(Request $request, int $id): JsonResponse
     {
         $profile = CaregiverProfile::findOrFail($id);
