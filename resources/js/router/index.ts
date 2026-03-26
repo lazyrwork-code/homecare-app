@@ -305,7 +305,20 @@ const router = createRouter({
       component: () => import('../components/forms/Region/RegionEdit.vue'),
       meta: { title: 'Edit Wilayah', requiresAuth: true },
     },
-    // Last
+    // Shift
+    {
+      path: '/shifts',
+      name: 'Shifts',
+      component: () => import('../views/Tables/Shift.vue'),
+      meta: { title: 'Master Data Shift', requiresAuth: true },
+    },
+    {
+      path: '/assign-shift',
+      name: 'AssignShift',
+      component: () => import('../views/Tables/AssignShift.vue'),
+      meta: { title: 'Assign Shift CS', requiresAuth: true },
+    },
+    // Other Pages
     {
       path: '/line-chart',
       name: 'Line Chart',

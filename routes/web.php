@@ -9,6 +9,11 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\AdminAddressController;
 use App\Http\Controllers\AdminPatientDataController;
+use App\Http\Controllers\AdminWebProfileController;
+use App\Http\Controllers\CaregiverWebProfileController;
+use App\Http\Controllers\CaregiverDocumentController;
+use App\Http\Controllers\PenggunaWebProfileController;
+use App\Http\Controllers\AdminChatWebController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
@@ -17,13 +22,9 @@ use App\Http\Controllers\Admin\AdminMenuAccessController;
 use App\Http\Controllers\Admin\AdminRoleController;
 use App\Http\Controllers\Admin\WilayahSyncController;
 use App\Http\Controllers\Admin\RegionController;
-use App\Http\Controllers\Caregiver\CaregiverServiceController;
+use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\WilayahController;
-use App\Http\Controllers\AdminWebProfileController;
-use App\Http\Controllers\CaregiverWebProfileController;
-use App\Http\Controllers\CaregiverDocumentController;
-use App\Http\Controllers\PenggunaWebProfileController;
-use App\Http\Controllers\AdminChatWebController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 use App\Models\Kabupaten;
 
@@ -57,7 +58,7 @@ Route::prefix('admin')->group(function () {
     //Wilayah Sync
     Route::post('/wilayah/sync', [WilayahSyncController::class, 'sync']);
     Route::get('/wilayah/sync/status', [WilayahSyncController::class, 'status']);
-    Route::get('/wilayah/kabupaten', function () {
+    Route::get('/wilayah/kabupatens', function () {
         return response()->json([
             'success' => true,
             'message' => 'Daftar kabupaten berhasil diambil.',
@@ -186,6 +187,27 @@ Route::prefix('admin')->group(function () {
 
     // Admin restore chat clearance
     Route::post('/chat/conversations/{id}/restore', [AdminChatWebController::class, 'restore']);
+
+    // Master Shift
+    Route::prefix('shifts')->group(function () {
+        Route::get('/',        [ShiftController::class, 'index']);
+        Route::post('/',       [ShiftController::class, 'store']);
+        Route::get('/{id}',    [ShiftController::class, 'showById']);
+        Route::put('/{id}',    [ShiftController::class, 'updateById']);
+        Route::delete('/{id}', [ShiftController::class, 'destroyById']);
+    });
+
+    // User Shift
+    Route::prefix('user-shifts')->group(function () {
+        Route::get('/',        [ShiftController::class, 'userShiftIndex']);
+        Route::post('/',       [ShiftController::class, 'userShiftStore']);
+        Route::get('/{id}',    [ShiftController::class, 'userShiftShow']);
+        Route::put('/{id}',    [ShiftController::class, 'userShiftUpdate']);
+        Route::delete('/{id}', [ShiftController::class, 'userShiftDestroy']);
+    });
+
+    // Helper
+    Route::get('assignable-users', [ShiftController::class, 'getAssignableUsers']);
 });
 
 Route::get('/{any}', function () {

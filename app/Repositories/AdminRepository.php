@@ -22,7 +22,11 @@ class AdminRepository
 
     public function store(array $validated, array $files = []): User
     {
-        $roleId = Role::where('slug', $validated['role'])->value('id');
+        if (($validated['role']) == "cs") {
+            $role = "admin";
+        }
+
+        $roleId = Role::where('slug', $role)->value('id');
 
         return User::create([
             'name'               => $validated['name'],
