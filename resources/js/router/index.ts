@@ -280,6 +280,12 @@ const router = createRouter({
       component: () => import('../views/Pages/WilayahSync.vue'),
       meta: { title: 'Sinkronisasi Wilayah', requiresAuth: true },
     },
+    {
+      path: '/wilayah/master',
+      name: 'MasterWilayah',
+      component: () => import('../views/Pages/MasterWilayahPage.vue'),
+      meta: { title: 'Master Data Wilayah', requiresAuth: true },
+    },
     // Section: Region
     {
       path: '/regions',

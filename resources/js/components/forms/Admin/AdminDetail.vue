@@ -252,9 +252,9 @@ const closeResetModal = () => {
 
     <!-- Modal Hapus -->
     <Teleport to="body">
-      <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div v-if="showDeleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div
-          class="fixed inset-0 bg-black/50 dark:bg-black/70"
+          class="absolute inset-0 bg-black/50 dark:bg-black/70"
           @click="!deleteLoading && (showDeleteModal = false)"
         />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
@@ -310,9 +310,9 @@ const closeResetModal = () => {
 
     <!-- Modal Reset Password -->
     <Teleport to="body">
-      <div v-if="showResetModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div v-if="showResetModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div
-          class="fixed inset-0 bg-black/50 dark:bg-black/70"
+          class="absolute inset-0 bg-black/50 dark:bg-black/70"
           @click="closeResetModal"
         />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">

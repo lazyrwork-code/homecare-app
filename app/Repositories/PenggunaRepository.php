@@ -25,7 +25,7 @@ class PenggunaRepository
         $roleId = Role::where('slug', 'user')->value('id');
 
         return User::create([
-            'name'               => $validated['name'],
+            'name'               => "-",
             'email'              => $validated['email'] ?? null,
             'phone'              => $validated['phone'],
             'password'           => Hash::make($validated['password']),
