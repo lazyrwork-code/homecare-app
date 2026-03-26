@@ -15,10 +15,10 @@ class SatuSehatService
 
     public function __construct()
     {
-        $this->baseUrl      = config('services.satusehat.base_url');
-        $this->authUrl      = config('services.satusehat.auth_url');
-        $this->clientId     = config('services.satusehat.client_id');
-        $this->clientSecret = config('services.satusehat.client_secret');
+        $this->baseUrl      = (string) config('services.satusehat.base_url', '');
+        $this->authUrl      = (string) config('services.satusehat.auth_url', '');
+        $this->clientId     = (string) config('services.satusehat.client_id', '');
+        $this->clientSecret = (string) config('services.satusehat.client_secret', '');
     }
 
     // -------------------------------------------------------------------------

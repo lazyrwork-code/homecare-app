@@ -151,7 +151,64 @@
             deepLinking: true,
             filter: {!! config('l5-swagger.defaults.ui.display.filter') ? 'true' : 'false' !!},
             persistAuthorization: "{!! config('l5-swagger.defaults.ui.authorization.persist_authorization') ? 'true' : 'false' !!}",
+            tagsSorter: function(a, b) {
+                const order = [
+                    "Ping",
+                    "User - Auth",
+                    "User - Profile",
+                    "User - Patient Data",
+                    "Addresses",
+                    "Order - Pengguna",
+                    "User - Visit Notes",
+                    "User - Ratings",
+                    "Chat",
+                    "Caregiver - Auth",
+                    "Caregiver - Profile",
+                    "Caregiver - Layanan",
+                    "Caregiver - Visit Notes",
+                    "Caregiver - Ratings",
+                    "Admin - Admins",
+                    "Admin - Users",
+                    "Admin - Caregivers",
+                    "Admin - Addresses",
+                    "Admin - Patient Data",
+                    "Admin - Visit Notes",
+                    "Menus",
+                    "Information",
+                    "Customer Service",
+                    "SatuSehat"
+                ];
 
+                const getName = function(tag) {
+                    if (typeof tag === "string") {
+                        return tag;
+                    }
+                    if (tag && typeof tag === "object") {
+                        if (typeof tag.name === "string") {
+                            return tag.name;
+                        }
+                        if (typeof tag.tag === "string") {
+                            return tag.tag;
+                        }
+                    }
+                    return "";
+                };
+
+                const getIndex = function(tag) {
+                    const name = getName(tag);
+                    const idx = order.indexOf(name);
+                    return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+                };
+
+                const diff = getIndex(a) - getIndex(b);
+                if (diff !== 0) {
+                    return diff;
+                }
+
+                const nameA = getName(a);
+                const nameB = getName(b);
+                return nameA.localeCompare(nameB);
+            },
         })
 
         window.ui = ui
