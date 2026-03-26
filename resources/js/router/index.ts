@@ -318,6 +318,19 @@ const router = createRouter({
       component: () => import('../views/Tables/AssignShift.vue'),
       meta: { title: 'Assign Shift CS', requiresAuth: true },
     },
+    // Rating
+    {
+        path: '/rating',
+        name: 'Rating',
+        component: () => import('../views/Tables/Ratings.vue'),
+        meta: { title: 'Data Rating', requiresAuth: true },
+    },
+    {
+      path: '/rating-category',
+      name: 'RatingCategory',
+      component: () => import('../views/Tables/RatingCategory.vue'),
+      meta: { title: 'Kategori Rating', requiresAuth: true },
+    },
     // Other Pages
     {
       path: '/line-chart',
