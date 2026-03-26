@@ -40,15 +40,39 @@
               </span>
             </div>
 
-            <!-- Filter Parent -->
+            <!-- Filter Provinsi (untuk tab kabupaten, kecamatan, kelurahan) -->
             <select
               v-if="activeTab !== 'provinsi'"
-              v-model="filterParent"
-              @change="onFilterParent"
+              v-model="filterProvinsi"
+              @change="onFilterProvinsi"
               class="h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
             >
-              <option value="">{{ parentLabel }} (Semua)</option>
-              <option v-for="p in parentOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+              <option value="">Provinsi (Semua)</option>
+              <option v-for="p in provinsiOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+            </select>
+
+            <!-- Filter Kabupaten (untuk tab kecamatan & kelurahan, muncul setelah pilih provinsi) -->
+            <select
+              v-if="activeTab === 'kecamatan' || activeTab === 'kelurahan'"
+              v-model="filterKabupaten"
+              @change="onFilterKabupaten"
+              :disabled="!filterProvinsi"
+              class="h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50"
+            >
+              <option value="">Kabupaten/Kota (Semua)</option>
+              <option v-for="p in filterKabupatenOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+            </select>
+
+            <!-- Filter Kecamatan (untuk tab kelurahan, muncul setelah pilih kabupaten) -->
+            <select
+              v-if="activeTab === 'kelurahan'"
+              v-model="filterKecamatan"
+              @change="onFilterKecamatan"
+              :disabled="!filterKabupaten"
+              class="h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50"
+            >
+              <option value="">Kecamatan (Semua)</option>
+              <option v-for="p in filterKecamatanOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
             </select>
           </div>
 
@@ -242,7 +266,7 @@
               <p v-if="formErrors.name" class="mt-1.5 text-xs text-error-500">{{ formErrors.name[0] ?? formErrors.name }}</p>
             </div>
 
-            <!-- Parent Field -->
+            <!-- Kabupaten: pilih provinsi -->
             <div v-if="activeTab === 'kabupaten'">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Provinsi <span class="text-red-500">*</span>
@@ -254,7 +278,7 @@
                   class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 dark:bg-gray-900 dark:text-white/90"
                 >
                   <option value="">-- Pilih Provinsi --</option>
-                  <option v-for="p in parentOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  <option v-for="p in provinsiOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
                 </select>
                 <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                   <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -263,45 +287,102 @@
               <p v-if="formErrors.provinsi_code" class="mt-1.5 text-xs text-error-500">{{ formErrors.provinsi_code[0] ?? formErrors.provinsi_code }}</p>
             </div>
 
-            <div v-if="activeTab === 'kecamatan'">
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Kabupaten / Kota <span class="text-red-500">*</span>
-              </label>
-              <div class="relative">
-                <select
-                  v-model="form.kabupaten_code"
-                  :class="formErrors.kabupaten_code ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 dark:bg-gray-900 dark:text-white/90"
-                >
-                  <option value="">-- Pilih Kabupaten/Kota --</option>
-                  <option v-for="p in parentOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
-                </select>
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                  <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </span>
+            <!-- Kecamatan: pilih provinsi → kabupaten -->
+            <template v-if="activeTab === 'kecamatan'">
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Provinsi <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="form.provinsi_code"
+                    class="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                  >
+                    <option value="">-- Pilih Provinsi --</option>
+                    <option v-for="p in provinsiOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </div>
               </div>
-              <p v-if="formErrors.kabupaten_code" class="mt-1.5 text-xs text-error-500">{{ formErrors.kabupaten_code[0] ?? formErrors.kabupaten_code }}</p>
-            </div>
+              <div v-if="form.provinsi_code">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Kabupaten / Kota <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="form.kabupaten_code"
+                    :class="formErrors.kabupaten_code ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+                  >
+                    <option value="">-- Pilih Kabupaten/Kota --</option>
+                    <option v-for="p in formKabupatenOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </div>
+                <p v-if="formErrors.kabupaten_code" class="mt-1.5 text-xs text-error-500">{{ formErrors.kabupaten_code[0] ?? formErrors.kabupaten_code }}</p>
+              </div>
+            </template>
 
-            <div v-if="activeTab === 'kelurahan'">
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Kecamatan <span class="text-red-500">*</span>
-              </label>
-              <div class="relative">
-                <select
-                  v-model="form.kecamatan_code"
-                  :class="formErrors.kecamatan_code ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 dark:bg-gray-900 dark:text-white/90"
-                >
-                  <option value="">-- Pilih Kecamatan --</option>
-                  <option v-for="p in parentOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
-                </select>
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                  <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </span>
+            <!-- Kelurahan: pilih provinsi → kabupaten → kecamatan -->
+            <template v-if="activeTab === 'kelurahan'">
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Provinsi <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="form.provinsi_code"
+                    class="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                  >
+                    <option value="">-- Pilih Provinsi --</option>
+                    <option v-for="p in provinsiOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </div>
               </div>
-              <p v-if="formErrors.kecamatan_code" class="mt-1.5 text-xs text-error-500">{{ formErrors.kecamatan_code[0] ?? formErrors.kecamatan_code }}</p>
-            </div>
+              <div v-if="form.provinsi_code">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Kabupaten / Kota <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="form.kabupaten_code"
+                    class="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                  >
+                    <option value="">-- Pilih Kabupaten/Kota --</option>
+                    <option v-for="p in formKabupatenOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div v-if="form.kabupaten_code">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Kecamatan <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="form.kecamatan_code"
+                    :class="formErrors.kecamatan_code ? 'border-error-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs focus:outline-none focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+                  >
+                    <option value="">-- Pilih Kecamatan --</option>
+                    <option v-for="p in formKecamatanOptions" :key="p.id" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </div>
+                <p v-if="formErrors.kecamatan_code" class="mt-1.5 text-xs text-error-500">{{ formErrors.kecamatan_code[0] ?? formErrors.kecamatan_code }}</p>
+              </div>
+            </template>
 
             <div v-if="formModal.error" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
               {{ formModal.error }}
@@ -400,125 +481,192 @@ const tabs = [
   { key: 'kecamatan', label: 'Kecamatan' },
   { key: 'kelurahan', label: 'Kelurahan' },
 ]
-const activeTab = ref('provinsi')
+const activeTab      = ref('provinsi')
 const activeTabLabel = computed(() => tabs.find(t => t.key === activeTab.value)?.label ?? '')
-
-const parentLabel = computed(() => {
-  return {
-    kabupaten: 'Provinsi',
-    kecamatan: 'Kabupaten / Kota',
-    kelurahan: 'Kecamatan',
-  }[activeTab.value] ?? ''
-})
+const parentLabel    = computed(() => ({
+  kabupaten: 'Provinsi',
+  kecamatan: 'Kabupaten / Kota',
+  kelurahan: 'Kecamatan',
+}[activeTab.value] ?? ''))
 
 // ── Data & Pagination ─────────────────────────────────────────────────────
-const items       = ref([])
+const items        = ref([])
 const tableLoading = ref(false)
-const search      = ref('')
-const filterParent = ref('')
-const pagination  = ref({ current_page: 1, last_page: 1, from: 0, to: 0, total: 0 })
+const search       = ref('')
+const pagination   = ref({ current_page: 1, last_page: 1, from: 0, to: 0, total: 0 })
+const parentMap    = ref({})
 
 const visiblePages = computed(() => {
   const current = pagination.value.current_page
   const last    = pagination.value.last_page
   const pages   = []
-  for (let i = Math.max(1, current - 2); i <= Math.min(last, current + 2); i++) {
-    pages.push(i)
-  }
+  for (let i = Math.max(1, current - 2); i <= Math.min(last, current + 2); i++) pages.push(i)
   return pages
 })
-
-// ── Parent Options ─────────────────────────────────────────────────────────
-const parentOptions  = ref([])
-const parentMap      = ref({}) // code -> name
-
-const loadParentOptions = async () => {
-  parentOptions.value = []
-  parentMap.value     = {}
-
-  const parentType = {
-    kabupaten: 'provinsi',
-    kecamatan: 'kabupaten',
-    kelurahan: 'kecamatan',
-  }[activeTab.value]
-
-  if (!parentType) return
-
-  try {
-    const res = await axios.get(`/admin/wilayah/${parentType}`, { params: { per_page: 999 } })
-    const data = res.data?.data?.data ?? res.data?.data ?? []
-    parentOptions.value = data
-    data.forEach(p => { parentMap.value[p.code] = p.name })
-  } catch {}
-}
 
 const getParentName = (item) => {
   const code = item.provinsi_code ?? item.kabupaten_code ?? item.kecamatan_code
   return code ? (parentMap.value[code] ?? code) : '-'
 }
 
-// ── Fetch ──────────────────────────────────────────────────────────────────
+// ── Provinsi Options (shared toolbar & form) ──────────────────────────────
+const provinsiOptions = ref([])
+
+const loadProvinsiOptions = async () => {
+  try {
+    const res = await axios.get('/admin/wilayah/provinsi', { params: { per_page: 999 } })
+    provinsiOptions.value = res.data?.data?.data ?? res.data?.data ?? []
+  } catch (e) {
+    console.error('loadProvinsiOptions error:', e)
+  }
+}
+
+// ── Toolbar Filter ────────────────────────────────────────────────────────
+const filterProvinsi         = ref('')
+const filterKabupaten        = ref('')
+const filterKecamatan        = ref('')
+const filterKabupatenOptions = ref([])
+const filterKecamatanOptions = ref([])
+
+const onFilterProvinsi = async () => {
+  filterKabupaten.value        = ''
+  filterKecamatan.value        = ''
+  filterKabupatenOptions.value = []
+  filterKecamatanOptions.value = []
+
+  if (filterProvinsi.value && (activeTab.value === 'kecamatan' || activeTab.value === 'kelurahan')) {
+    try {
+      const res = await axios.get('/admin/wilayah/kabupaten', { params: { per_page: 999, parent_code: filterProvinsi.value } })
+      filterKabupatenOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+    } catch (e) { console.error(e) }
+  }
+
+  fetchData(1)
+}
+
+const onFilterKabupaten = async () => {
+  filterKecamatan.value        = ''
+  filterKecamatanOptions.value = []
+
+  if (filterKabupaten.value && activeTab.value === 'kelurahan') {
+    try {
+      const res = await axios.get('/admin/wilayah/kecamatan', { params: { per_page: 999, parent_code: filterKabupaten.value } })
+      filterKecamatanOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+    } catch (e) { console.error(e) }
+  }
+
+  fetchData(1)
+}
+
+const onFilterKecamatan = () => fetchData(1)
+
+// ── Fetch Table Data ──────────────────────────────────────────────────────
 const fetchData = async (page = 1) => {
   tableLoading.value = true
   try {
     const params = { page, per_page: 15, search: search.value || undefined }
 
-    const parentField = {
-      kabupaten: 'provinsi_code',
-      kecamatan: 'kabupaten_code',
-      kelurahan: 'kecamatan_code',
-    }[activeTab.value]
-
-    if (parentField && filterParent.value) {
-      params.parent_code = filterParent.value
+    if (activeTab.value === 'kabupaten' && filterProvinsi.value) {
+      params.parent_code = filterProvinsi.value
+    } else if (activeTab.value === 'kecamatan') {
+      if (filterKabupaten.value)      params.parent_code   = filterKabupaten.value
+      else if (filterProvinsi.value)  params.provinsi_code = filterProvinsi.value
+    } else if (activeTab.value === 'kelurahan') {
+      if (filterKecamatan.value)      params.parent_code    = filterKecamatan.value
+      else if (filterKabupaten.value) params.kabupaten_code = filterKabupaten.value
+      else if (filterProvinsi.value)  params.provinsi_code  = filterProvinsi.value
     }
 
-    const res  = await axios.get(`/admin/wilayah/${activeTab.value}`, { params })
-    const payload = res.data?.data
-      items.value = payload?.data ?? []
-      pagination.value = {
-        current_page: payload?.meta?.current_page ?? 1,
-        last_page:    payload?.meta?.last_page    ?? 1,
-        from:         payload?.meta?.from         ?? 0,
-        to:           payload?.meta?.to           ?? 0,
-        total:        payload?.meta?.total        ?? 0,
-      }
-  } catch {
+    const res     = await axios.get(`/admin/wilayah/${activeTab.value}`, { params })
+    const payload = res.data?.data ?? res.data
+
+    items.value = payload?.data ?? []
+    pagination.value = {
+      current_page: payload?.meta?.current_page ?? 1,
+      last_page:    payload?.meta?.last_page    ?? 1,
+      from:         payload?.meta?.from         ?? 0,
+      to:           payload?.meta?.to           ?? 0,
+      total:        payload?.meta?.total        ?? 0,
+    }
+
+    // Build parentMap untuk nama di kolom tabel
+    items.value.forEach(item => {
+      const code = item.provinsi_code ?? item.kabupaten_code ?? item.kecamatan_code
+      if (code && !parentMap.value[code]) parentMap.value[code] = code
+    })
+  } catch (e) {
+    console.error(e)
     items.value = []
   } finally {
     tableLoading.value = false
   }
 }
 
-// ── Switch Tab ─────────────────────────────────────────────────────────────
+// ── Switch Tab ────────────────────────────────────────────────────────────
 const switchTab = async (key) => {
-  activeTab.value    = key
-  search.value       = ''
-  filterParent.value = ''
-  await loadParentOptions()
+  activeTab.value              = key
+  search.value                 = ''
+  filterProvinsi.value         = ''
+  filterKabupaten.value        = ''
+  filterKecamatan.value        = ''
+  filterKabupatenOptions.value = []
+  filterKecamatanOptions.value = []
   await fetchData(1)
 }
 
-// ── Search & Filter ────────────────────────────────────────────────────────
+// ── Search & Pagination ───────────────────────────────────────────────────
 let searchTimer = null
 const onSearch = () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => fetchData(1), 400)
 }
 
-const onFilterParent = () => fetchData(1)
-
 const goToPage = (page) => {
   if (page < 1 || page > pagination.value.last_page) return
   fetchData(page)
 }
 
-// ── Form Modal ─────────────────────────────────────────────────────────────
+// ── Form Modal ────────────────────────────────────────────────────────────
 const formModal  = ref({ show: false, isEdit: false, loading: false, error: '' })
 const formErrors = ref({})
 const form       = ref({})
 const editingId  = ref(null)
 
+// ── Form Cascading Options (harus setelah form dideklarasikan) ────────────
+const formKabupatenOptions = ref([])
+const formKecamatanOptions = ref([])
+
+watch(() => form.value?.provinsi_code, async (val) => {
+  if (!form.value) return
+  form.value.kabupaten_code  = ''
+  form.value.kecamatan_code  = ''
+  formKabupatenOptions.value = []
+  formKecamatanOptions.value = []
+
+  if (!val) return
+  if (activeTab.value !== 'kecamatan' && activeTab.value !== 'kelurahan') return
+
+  try {
+    const res = await axios.get('/admin/wilayah/kabupaten', { params: { per_page: 999, parent_code: val } })
+    formKabupatenOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+  } catch (e) { console.error(e) }
+})
+
+watch(() => form.value?.kabupaten_code, async (val) => {
+  if (!form.value) return
+  form.value.kecamatan_code  = ''
+  formKecamatanOptions.value = []
+
+  if (!val) return
+  if (activeTab.value !== 'kelurahan') return
+
+  try {
+    const res = await axios.get('/admin/wilayah/kecamatan', { params: { per_page: 999, parent_code: val } })
+    formKecamatanOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+  } catch (e) { console.error(e) }
+})
+
+// ── Form Methods ──────────────────────────────────────────────────────────
 const resetForm = () => {
   form.value = {
     code:           '',
@@ -528,8 +676,10 @@ const resetForm = () => {
     kabupaten_code: '',
     kecamatan_code: '',
   }
-  formErrors.value = {}
-  editingId.value  = null
+  formErrors.value       = {}
+  editingId.value        = null
+  formKabupatenOptions.value = []
+  formKecamatanOptions.value = []
 }
 
 const openAdd = () => {
@@ -537,7 +687,7 @@ const openAdd = () => {
   formModal.value = { show: true, isEdit: false, loading: false, error: '' }
 }
 
-const openEdit = (item) => {
+const openEdit = async (item) => {
   resetForm()
   form.value = {
     code:           item.code,
@@ -548,6 +698,22 @@ const openEdit = (item) => {
     kecamatan_code: item.kecamatan_code ?? '',
   }
   editingId.value = item.id
+
+  // Pre-load cascading options saat edit
+  if (item.provinsi_code && (activeTab.value === 'kecamatan' || activeTab.value === 'kelurahan')) {
+    try {
+      const res = await axios.get('/admin/wilayah/kabupaten', { params: { per_page: 999, parent_code: item.provinsi_code } })
+      formKabupatenOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+    } catch (e) { console.error(e) }
+  }
+
+  if (item.kabupaten_code && activeTab.value === 'kelurahan') {
+    try {
+      const res = await axios.get('/admin/wilayah/kecamatan', { params: { per_page: 999, parent_code: item.kabupaten_code } })
+      formKecamatanOptions.value = res.data?.data?.data ?? res.data?.data ?? res.data ?? []
+    } catch (e) { console.error(e) }
+  }
+
   formModal.value = { show: true, isEdit: true, loading: false, error: '' }
 }
 
@@ -580,7 +746,7 @@ const submitForm = async () => {
   }
 }
 
-// ── Delete Modal ───────────────────────────────────────────────────────────
+// ── Delete Modal ──────────────────────────────────────────────────────────
 const deleteModal = ref({ show: false, item: null, loading: false, error: '' })
 
 const openDelete = (item) => {
@@ -606,8 +772,9 @@ const confirmDelete = async () => {
   }
 }
 
-// ── Init ───────────────────────────────────────────────────────────────────
+// ── Init ──────────────────────────────────────────────────────────────────
 onMounted(async () => {
+  await loadProvinsiOptions()
   await fetchData(1)
 })
 </script>

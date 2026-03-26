@@ -83,14 +83,49 @@ class User extends Authenticatable
         return $this->hasMany(CaregiverServicePrice::class, 'caregiver_id');
     }
 
+    public function scopeSuperAdmin($query)
+    {
+        return $query->where('role_id', 1);
+    }
+
     public function scopeAdmins($query)
     {
-        return $query->where('role', 'admin');
+        return $query->where('role_id', 2);
+    }
+
+    public function scopeCs($query)
+    {
+        return $query->where('role_id', 2)->where('role', 'cs');
     }
 
     public function scopePengguna($query)
     {
-        return $query->where('role', 'pengguna');
+        return $query->where('role_id', 3);
+    }
+
+    public function scopeCaregiver($query)
+    {
+        return $query->where('role_id', 4);
+    }
+
+    public function userShifts()
+    {
+        return $this->hasMany(UserShift::class);
+    }
+
+    public function todayShift()
+    {
+        return $this->hasOne(UserShift::class)
+                    ->whereDate('date', today())
+                    ->with('shift');
+    }
+
+    public function scopeAssignable($query)
+    {
+        return $query->where(function ($q) {
+            $q->where(fn($q) => $q->where('role_id', 2)->where('role', 'cs'))
+            ->orWhere('role_id', 4);
+        });
     }
 
     public function setPasswordAttribute($value): void

@@ -134,7 +134,7 @@ const form = ref({
 
 const fetchKabupaten = async () => {
   try {
-    const res = await axios.get('/admin/wilayah/kabupaten')
+    const res = await axios.get('/admin/wilayah/kabupatens')
     kabupatenList.value = res.data.data || []
   } catch (e) {
     console.error('Gagal load kabupaten', e)

@@ -18,6 +18,7 @@ import WarningIcon from "./WarningIcon.vue";
 import PlusIcon from "./PlusIcon.vue";
 import TrashIconLg from "./TrashIconLg.vue";
 import ListIcon from "./ListIcon.vue";
+import LocationIcon from "./LocationIcon.vue";
 import TableIcon from "./TableIcon.vue";
 import LogoutIcon from "./LogoutIcon.vue";
 import InfoCircleIcon from "./InfoCircleIcon.vue";
@@ -80,6 +81,7 @@ export {
   PageIcon,
   TableIcon,
   ListIcon,
+  LocationIcon,
   LogoutIcon,
   InfoCircleIcon,
   SettingsIcon,
