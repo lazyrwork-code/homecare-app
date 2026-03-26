@@ -35,7 +35,8 @@ class PenggunaAuthController extends Controller
      *             @OA\Property(property="password_confirmation", type="string")
      *         )
      *     ),
-     *     @OA\Response(response=201, description="Created")
+     *     @OA\Response(response=201, description="Registrasi berhasil, OTP dikirim"),
+     *     @OA\Response(response=422, description="Gagal validasi (email/phone/password tidak valid)")
      * )
      */
     public function register(Request $request): JsonResponse
@@ -58,7 +59,6 @@ class PenggunaAuthController extends Controller
             'name.max' => 'Nama yang kamu masukkan terlalu panjang. Maksimal 255 karakter.',
         ];
         $validated = $request->validate($rules, $messages);
-
         $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $byEmail = !empty($validated['email']);

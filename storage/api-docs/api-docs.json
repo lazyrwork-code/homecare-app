@@ -1805,7 +1805,10 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Created"
+                        "description": "Registrasi berhasil, OTP dikirim"
+                    },
+                    "422": {
+                        "description": "Gagal validasi (email/phone/password tidak valid)"
                     }
                 }
             }
