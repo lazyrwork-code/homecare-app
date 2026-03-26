@@ -24,6 +24,8 @@ use App\Http\Controllers\Admin\WilayahSyncController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\WilayahController;
+use App\Http\Controllers\Admin\RatingCategoryController;
+use App\Http\Controllers\Admin\RatingWebController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 use App\Models\Kabupaten;
@@ -206,6 +208,19 @@ Route::prefix('admin')->group(function () {
         Route::delete('/{id}', [ShiftController::class, 'userShiftDestroy']);
     });
 
+    Route::prefix('rating-category')->group(function () {
+        Route::get('/',        [RatingCategoryController::class, 'index']);
+        Route::post('/',       [RatingCategoryController::class, 'store']);
+        Route::get('/{id}',    [RatingCategoryController::class, 'show']);
+        Route::put('/{id}',    [RatingCategoryController::class, 'update']);
+        Route::delete('/{id}', [RatingCategoryController::class, 'destroy']);
+    });
+
+    Route::prefix('ratings')->group(function () {
+        Route::get('/',        [RatingWebController::class, 'index']);
+        Route::get('/{id}',    [RatingWebController::class, 'show']);
+        Route::delete('/{id}', [RatingWebController::class, 'destroy']);
+    });
     // Helper
     Route::get('assignable-users', [ShiftController::class, 'getAssignableUsers']);
 });

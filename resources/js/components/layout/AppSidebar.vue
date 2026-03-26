@@ -245,7 +245,6 @@ import {
   UserCircleIcon,
   UserGroupIcon,
   WarningIcon
-
 } from '../../icons'
 import SidebarWidget from './SidebarWidget.vue'
 // import BoxCubeIcon from '@/icons/BoxCubeIcon.vue'
