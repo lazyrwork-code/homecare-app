@@ -9,10 +9,16 @@ services:
     environment:
       - DB_HOST=db
     volumes:
+      - .:/var/www/html
       - storage:/var/www/html/storage
     networks:
       - homecare-go-admin-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-v"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
 
   web:
     build:
@@ -23,6 +29,7 @@ services:
       php:
         condition: service_healthy
     volumes:
+      - .:/var/www/html
       - storage:/var/www/html/storage
     ports:
       - "8282:8282"
@@ -49,7 +56,7 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD:-secret}"]
       interval: 10s
       timeout: 5s
-      retries: 3
+      retries: 5
 
 networks:
   homecare-go-admin-network:
