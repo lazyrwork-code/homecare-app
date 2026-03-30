@@ -33,4 +33,12 @@ trait ApiResponse
 
         return response()->json($payload, $status);
     }
+
+    protected function validationError(string $message = 'Pastikan untuk mengisi form dengan benar', $errors): JsonResponse
+    {
+        return response()->json([
+            'message' => $message,
+            'errors' => $errors,
+        ], 422);
+    }
 }
