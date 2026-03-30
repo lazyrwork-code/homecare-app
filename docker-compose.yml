@@ -9,8 +9,7 @@ services:
     environment:
       - DB_HOST=db
     volumes:
-      - .:/var/www/html
-      - storage:/var/www/html/storage
+      - homecare-storage:/var/www/html/storage
     networks:
       - homecare-go-admin-network
     restart: unless-stopped
@@ -29,8 +28,7 @@ services:
       php:
         condition: service_healthy
     volumes:
-      - .:/var/www/html
-      - storage:/var/www/html/storage
+      - homecare-storage:/var/www/html/storage
     ports:
       - "8282:8282"
     networks:
@@ -49,7 +47,7 @@ services:
     ports:
       - "33062:3306"
     volumes:
-      - db-data:/var/lib/mysql
+      - homecare-db-data:/var/lib/mysql
     networks:
       - homecare-go-admin-network
     healthcheck:
@@ -63,5 +61,5 @@ networks:
     driver: bridge
 
 volumes:
-  db-data:
-  storage:
+  homecare-db-data:
+  homecare-storage:
