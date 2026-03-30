@@ -14,6 +14,7 @@ use App\Http\Controllers\CaregiverWebProfileController;
 use App\Http\Controllers\CaregiverDocumentController;
 use App\Http\Controllers\PenggunaWebProfileController;
 use App\Http\Controllers\AdminChatWebController;
+use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
 use App\Http\Controllers\Admin\CaregiverServicePriceController;
@@ -221,6 +222,16 @@ Route::prefix('admin')->group(function () {
         Route::get('/{id}',    [RatingWebController::class, 'show']);
         Route::delete('/{id}', [RatingWebController::class, 'destroy']);
     });
+
+    Route::prefix('api-keys')->middleware('auth')->group(function () {
+        Route::get('/',                     [ApiKeyController::class, 'index']);
+        Route::get('/{apiKey}',             [ApiKeyController::class, 'show']);
+        Route::post('/',                    [ApiKeyController::class, 'store']);
+        Route::post('/{apiKey}/regenerate', [ApiKeyController::class, 'regenerate']);
+        Route::patch('/{apiKey}/toggle',    [ApiKeyController::class, 'toggle']);
+        Route::delete('/{apiKey}',          [ApiKeyController::class, 'destroy']);
+    });
+
     // Helper
     Route::get('assignable-users', [ShiftController::class, 'getAssignableUsers']);
 });

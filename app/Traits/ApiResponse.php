@@ -8,35 +8,29 @@ trait ApiResponse
 {
     protected function success(string $message, mixed $data = null, int $status = 200): JsonResponse
     {
-        $response = [
+        $payload = [
             'success' => true,
             'message' => $message,
         ];
-        if ($data != null) {
-            $response['data'] = $data;
+
+        if (! is_null($data)) {
+            $payload['data'] = $data;
         }
 
-        return response()->json($response, $status);
+        return response()->json($payload, $status);
     }
 
     protected function error(string $message, mixed $data = null, int $status = 400): JsonResponse
     {
-        $response = [
+        $payload = [
             'success' => false,
             'message' => $message,
         ];
-        if ($data != null) {
-            $response['data'] = $data;
+
+        if (! is_null($data)) {
+            $payload['data'] = $data;
         }
 
-        return response()->json($response, $status);
-    }
-
-    protected function validationError(string $message = 'Pastikan untuk mengisi form dengan benar', $errors): JsonResponse
-    {
-        return response()->json([
-            'message' => $message,
-            'errors' => $errors,
-        ], 422);
+        return response()->json($payload, $status);
     }
 }
