@@ -62,4 +62,4 @@ networks:
 
 volumes:
   homecare-db-data:
-  homecare-homecare-storage:
+  homecare-storage:
