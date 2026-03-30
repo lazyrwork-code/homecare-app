@@ -8,19 +8,29 @@ trait ApiResponse
 {
     protected function success(string $message, mixed $data = null, int $status = 200): JsonResponse
     {
-        return response()->json([
+        $payload = [
             'success' => true,
             'message' => $message,
-            'data'    => $data,
-        ], $status);
+        ];
+
+        if (! is_null($data)) {
+            $payload['data'] = $data;
+        }
+
+        return response()->json($payload, $status);
     }
 
     protected function error(string $message, mixed $data = null, int $status = 400): JsonResponse
     {
-        return response()->json([
+        $payload = [
             'success' => false,
             'message' => $message,
-            'data'    => $data,
-        ], $status);
+        ];
+
+        if (! is_null($data)) {
+            $payload['data'] = $data;
+        }
+
+        return response()->json($payload, $status);
     }
 }
