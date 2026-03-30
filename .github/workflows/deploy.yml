@@ -125,6 +125,11 @@ jobs:
             MAIL_FROM_ADDRESS=${{ secrets.MAIL_FROM_ADDRESS }}
             MAIL_FROM_NAME=${{ secrets.MAIL_FROM_NAME }}
 
+            SATUSEHAT_CLIENT_ID=${{ secrets.SATUSEHAT_CLIENT_ID }}
+            SATUSEHAT_CLIENT_SECRET=${{ secrets.SATUSEHAT_CLIENT_SECRET }}
+            SATUSEHAT_BASE_URL=${{ secrets.SATUSEHAT_BASE_URL }}
+            SATUSEHAT_AUTH_URL=${{ secrets.SATUSEHAT_AUTH_URL }}
+
             MIGRATE=true
             MIGRATE_SEED=true
             NPM_BUILD=true
