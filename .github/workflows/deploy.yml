@@ -29,11 +29,11 @@ jobs:
 
       - name: Build Docker image
         run: |
-          docker build -t ghcr.io/${{ github.repository_owner }}/homecare-go-admin:latest .
+          docker build -t ghcr.io/it-soma-team/homecare-go-admin:latest .
 
       - name: Push image to GHCR
         run: |
-          docker push ghcr.io/${{ github.repository_owner }}/homecare-go-admin:latest
+          docker push ghcr.io/it-soma-team/homecare-go-admin:latest
 
   deploy:
     name: CI/CD to VPS
@@ -135,7 +135,7 @@ jobs:
             # =========================
             # DOCKER DEPLOY
             # =========================
-            echo "${{ secrets.PAT_TOKEN }}" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin || true
+            echo "${{ secrets.PAT_TOKEN }}" | docker login ghcr.io -u it-soma-team --password-stdin || true
 
             docker compose down --remove-orphans || true
             docker compose --env-file .env up -d --build
