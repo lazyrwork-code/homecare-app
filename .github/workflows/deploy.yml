@@ -64,10 +64,10 @@ jobs:
             # ENSURE DIRECTORY & GIT SYNC
             # =========================
             if [ ! -d "$DIR/.git" ]; then
-              git clone --branch staging git@github.com:IT-SOMA-Team/homecare-go-admin.git "$DIR"
+              git clone --branch staging git@github.com:it-soma-team/homecare-go-admin.git "$DIR"
             else
               cd "$DIR"
-              git remote set-url origin git@github.com:IT-SOMA-Team/homecare-go-admin.git
+              git remote set-url origin git@github.com:it-soma-team/homecare-go-admin.git
               git fetch origin
               git reset --hard origin/staging
             fi
