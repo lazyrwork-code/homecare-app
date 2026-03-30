@@ -6,7 +6,6 @@ use App\Actions\Pengguna\PenggunaLoginAction;
 use App\Actions\Pengguna\PenggunaRegisterAction;
 use App\Http\Requests\Pengguna\PenggunaAuthRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
-use App\Http\Resources\PenggunaLoginResource;
 use App\Models\User;
 use App\Models\EmailVerification;
 use App\Models\UserSession;
@@ -19,7 +18,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Throwable;
 
 class PenggunaAuthController extends Controller
 {
