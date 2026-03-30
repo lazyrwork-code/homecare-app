@@ -40,5 +40,6 @@ class Kernel extends HttpKernel
         'auth.caregiver' => \App\Http\Middleware\AuthenticateCaregiver::class,
         'auth.any' => \App\Http\Middleware\AuthenticateAny::class,
         'sanitize' => \App\Http\Middleware\SanitizeInput::class,
+        'api.key' => \App\Http\Middleware\ValidateApiKey::class,
     ];
 }

@@ -11,8 +11,8 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             [
-                'name' => 'Super Admin',
-                'slug' => 'super_admin',
+                'name' => 'Superadmin',
+                'slug' => 'superadmin',
                 'description' => 'Akses penuh ke semua fitur sistem',
                 'is_active' => true,
             ],
@@ -23,9 +23,15 @@ class RoleSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'name' => 'Staff',
-                'slug' => 'staff',
-                'description' => 'Staff operasional',
+                'name' => 'Pengguna',
+                'slug' => 'user',
+                'description' => 'Akses pengguna di mobile',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Caregiver',
+                'slug' => 'caregiver',
+                'description' => 'Akses di mobile ke beberapa fitur',
                 'is_active' => true,
             ],
         ];
