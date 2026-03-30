@@ -20,11 +20,6 @@ class DatabaseSeeder extends Seeder
         $this->call(MenuSeeder::class);
         $this->call(RoleSeeder::class);
         $this->call(CustomerServiceSeeder::class);
-        
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
 
         User::updateOrCreate(
             ['username' => 'admin'],

@@ -1,0 +1,160 @@
+name: Deploy Homecare Go Admin App
+
+on:
+  push:
+    branches:
+      - staging
+  pull_request:
+    branches:
+      - staging
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.PAT_TOKEN }}
+
+      - name: Build Docker image
+        run: |
+          docker build -t ghcr.io/${{ github.repository_owner }}/homecare-go-admin:latest .
+
+      - name: Push image to GHCR
+        run: |
+          docker push ghcr.io/${{ github.repository_owner }}/homecare-go-admin:latest
+
+  deploy:
+    name: CI/CD to VPS
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+
+            # =========================
+            # DEFINE SECRETS AS SHELL VARS (CRITICAL)
+            # =========================
+
+            DIR='${{ secrets.VPS_PATH }}'
+            CONTAINER_PHP="homecare-go-admin-php"
+
+            # =========================
+            # ENSURE DIRECTORY & GIT SYNC
+            # =========================
+            if [ ! -d "$DIR/.git" ]; then
+              git clone --branch staging git@github.com:IT-SOMA-Team/homecare-go-admin.git "$DIR"
+            else
+              cd "$DIR"
+              git remote set-url origin git@github.com:IT-SOMA-Team/homecare-go-admin.git
+              git fetch origin
+              git reset --hard origin/staging
+            fi
+
+            cd "$DIR"
+
+            # =========================
+            # CREATE .env FILE
+            # =========================
+            echo "=== Creating Deployment ENV ==="
+            rm -f .env
+
+            cat <<EOF > .env
+            APP_PORT=${{ secrets.APP_PORT }}
+            APP_NAME=${{ secrets.APP_NAME }}
+            APP_ENV=production
+            APP_KEY=${{ secrets.APP_KEY }}
+            APP_DEBUG=true
+            APP_URL=${{ secrets.APP_URL }}
+            APP_FRONTEND_URL=${{ secrets.APP_FRONTEND_URL }}
+            APP_MOBILE_URL=${{ secrets.APP_MOBILE_URL }}
+            L5_SWAGGER_GENERATE_ALWAYS=false
+            L5_SWAGGER_USE_ABSOLUTE_PATH=false
+
+            DB_CONNECTION=mysql
+            DB_HOST=db
+            DB_PORT=3306
+            DB_DATABASE=${{ secrets.DB_DATABASE }}
+            DB_USERNAME=${{ secrets.DB_USERNAME }}
+            DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+
+            LOG_CHANNEL=stack
+            LOG_LEVEL=debug
+
+            MEMCACHED_HOST=127.0.0.1
+
+            SESSION_DRIVER=database
+            SESSION_LIFETIME=120
+            SESSION_ENCRYPT=false
+            SESSION_PATH=/
+            SESSION_DOMAIN=null
+
+            BROADCAST_CONNECTION=log
+            FILESYSTEM_DISK=local
+            QUEUE_CONNECTION=database
+
+            CACHE_STORE=database
+
+            MAIL_MAILER=smtp
+            MAIL_HOST=${{ secrets.MAIL_HOST }}
+            MAIL_PORT=${{ secrets.MAIL_PORT }}
+            MAIL_ENCRYPTION=${{ secrets.MAIL_ENCRYPTION }}
+            MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
+            MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
+            MAIL_FROM_ADDRESS=${{ secrets.MAIL_FROM_ADDRESS }}
+            MAIL_FROM_NAME=${{ secrets.MAIL_FROM_NAME }}
+
+            MIGRATE=true
+            MIGRATE_SEED=true
+            NPM_BUILD=true
+
+            VITE_APP_NAME=${{ secrets.APP_NAME }}
+            EOF
+
+            # =========================
+            # DOCKER DEPLOY
+            # =========================
+            echo "${{ secrets.PAT_TOKEN }}" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin || true
+
+            docker compose down --remove-orphans || true
+            docker compose --env-file .env up -d --build
+
+            # =========================
+            # WAIT FOR PHP CONTAINER
+            # =========================
+            echo "Waiting for php container..."
+            for i in $(seq 1 30); do
+              if docker ps --format '{{.Names}}' | grep -q "$CONTAINER_PHP"; then
+                echo "php container found"
+                break
+              fi
+              sleep 2
+            done
+
+            # =========================
+            # RUN MIGRATIONS
+            # =========================
+            if docker ps --format '{{.Names}}' | grep -q "$CONTAINER_PHP"; then
+              docker exec -u www-data "$CONTAINER_PHP" php artisan migrate --force || true
+            fi
