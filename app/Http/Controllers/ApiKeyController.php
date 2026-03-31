@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class ApiKeyController extends Controller
 {
-    // List semua API key
+    // List semua key (tanpa plain key)
     public function index()
     {
         $keys = ApiKey::latest()->get();
@@ -20,7 +18,47 @@ class ApiKeyController extends Controller
         ]);
     }
 
-    // Lihat detail 1 API key
+    // Generate key baru — plain key dikembalikan SEKALI
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:100|unique:api_keys,name',
+        ]);
+
+        [$apiKey, $plain] = ApiKey::generate($request->name);
+
+        return response()->json([
+            'success'   => true,
+            'message'   => 'API key berhasil dibuat.',
+            'data'      => $apiKey,
+            'plain_key' => $plain, // hanya muncul di response ini
+        ], 201);
+    }
+
+    // Revoke (nonaktifkan)
+    public function revoke(ApiKey $apiKey)
+    {
+        $apiKey->update(['is_active' => false]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'API key berhasil dinonaktifkan.',
+            'data'    => $apiKey->fresh(),
+        ]);
+    }
+
+    // Hapus permanen
+    public function destroy(ApiKey $apiKey)
+    {
+        $apiKey->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'API key berhasil dihapus.',
+        ]);
+    }
+
+    // Lihat detail 1 key
     public function show(ApiKey $apiKey)
     {
         return response()->json([
@@ -29,41 +67,25 @@ class ApiKeyController extends Controller
         ]);
     }
 
-    // Generate API key baru
-    public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:100|unique:api_keys,name',
-        ]);
-
-        $apiKey = ApiKey::create([
-            'name'      => $request->name,
-            'key'       => Str::random(64),
-            'is_active' => true,
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'API key berhasil dibuat.',
-            'data'    => $apiKey,
-        ], 201);
-    }
-
-    // Regenerate key (key baru, name tetap)
+    // Regenerate — generate plain key baru, name tetap
     public function regenerate(ApiKey $apiKey)
     {
+        $plain = \Illuminate\Support\Str::random(64);
+
         $apiKey->update([
-            'key' => Str::random(64),
+            'key'    => hash('sha256', $plain),
+            'prefix' => substr($plain, 0, 8),
         ]);
 
         return response()->json([
-            'success' => true,
-            'message' => 'API key berhasil di-regenerate.',
-            'data'    => $apiKey->fresh(),
+            'success'   => true,
+            'message'   => 'API key berhasil di-regenerate.',
+            'data'      => $apiKey->fresh(),
+            'plain_key' => $plain, // tampil sekali seperti saat generate
         ]);
     }
 
-    // Aktifkan / nonaktifkan API key
+    // Toggle aktif / nonaktif
     public function toggle(ApiKey $apiKey)
     {
         $apiKey->update([
@@ -76,17 +98,6 @@ class ApiKeyController extends Controller
             'success' => true,
             'message' => "API key berhasil {$status}.",
             'data'    => $apiKey->fresh(),
-        ]);
-    }
-
-    // Hapus API key
-    public function destroy(ApiKey $apiKey)
-    {
-        $apiKey->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'API key berhasil dihapus.',
         ]);
     }
 }

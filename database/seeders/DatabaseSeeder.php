@@ -83,31 +83,36 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+       ApiKey::where('prefix', '')->orWhereNull('prefix')->delete();
+
         $keys = [
-            [
-                'name'      => 'Mobile App Android',
-                'key'       => Str::random(64),
-                'is_active' => true,
-            ],
-            [
-                'name'      => 'Development / Testing',
-                'key'       => Str::random(64),
-                'is_active' => true,
-            ],
+            'Mobile App Android',
+            'Development / Testing',
         ];
 
-        foreach ($keys as $data) {
-            ApiKey::firstOrCreate(
-                ['name' => $data['name']],
-                $data
-            );
-        }
-
-        // Tampilkan key yang di-generate ke console
+        $this->command->info('');
         $this->command->info('=== API Keys Generated ===');
-        ApiKey::all()->each(function ($apiKey) {
-            $status = $apiKey->is_active ? 'Active' : 'Inactive';
-            $this->command->line("{$status} | {$apiKey->name}: {$apiKey->key}");
-        });
+        $this->command->info('Simpan key-key berikut sekarang, tidak akan bisa dilihat lagi!');
+        $this->command->info('');
+
+        foreach ($keys as $name) {
+            if (ApiKey::where('name', $name)->exists()) {
+                $this->command->warn("Skip (sudah ada): {$name}");
+                continue;
+            }
+
+            $plain = Str::random(64);
+
+            ApiKey::create([
+                'name'      => $name,
+                'key'       => hash('sha256', $plain),
+                'prefix'    => substr($plain, 0, 8),
+                'is_active' => true,
+            ]);
+
+            $this->command->line("✓ {$name}");
+            $this->command->line("  Key: {$plain}");
+            $this->command->info('');
+        }
     }
 }

@@ -21,25 +21,16 @@
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Caregiver</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">NIK</p>
+              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Email</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">No. STR</p>
+              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">No. HP</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Profesi</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Alamat Rumah</p>
-            </th>
-            <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Tempat Kerja</p>
-            </th>
-            <th class="px-5 py-3 text-left sm:px-6">
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p>
-            </th>
-            <th class="px-5 py-3 text-left sm:px-6">
-              <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Dokumen</p>
             </th>
             <th class="px-5 py-3 text-left sm:px-6">
               <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Aksi</p>
@@ -61,37 +52,23 @@
                 </div>
                 <div>
                   <span class="block font-medium text-gray-800 text-theme-sm dark:text-white/90">{{ c.name }}</span>
-                  <span class="block text-gray-500 text-theme-xs dark:text-gray-400">{{ c.email }}</span>
+                  <!-- <span class="block text-gray-500 text-theme-xs dark:text-gray-400">{{ c.email }}</span> -->
                 </div>
               </div>
             </td>
 
             <!-- NIK -->
             <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.nik }}</p>
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.email }}</p>
             </td>
             
             <!-- STR -->
             <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.no_str || '-' }}</p>
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.phone || '-' }}</p>
             </td>
             <!-- Profesi -->
             <td class="px-5 py-4 sm:px-6">
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.profession }}</p>
-            </td>
-
-            <!-- Alamat Rumah -->
-            <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">
-                {{ c.home_address?.street_address || '-' }}
-              </p>
-            </td>
-
-            <!-- Tempat Kerja -->
-            <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400 max-w-[160px] truncate">
-                {{ c.work_address?.street_address || '-' }}
-              </p>
             </td>
 
             <!-- Status -->
@@ -104,29 +81,6 @@
               ]">
                 {{ c.status === 'active' ? 'Aktif' : 'Nonaktif' }}
               </span>
-            </td>
-
-            <!-- Dokumen -->
-            <td class="px-5 py-4 sm:px-6">
-              <div class="flex items-center gap-2">
-                <a
-                  v-if="c.document"
-                  :href="c.document"
-                  target="_blank"
-                  class="text-brand-500 hover:underline text-theme-xs"
-                >
-                  Dokumen
-                </a>
-                <a
-                  v-if="c.ktp"
-                  :href="c.ktp"
-                  target="_blank"
-                  class="text-brand-500 hover:underline text-theme-xs"
-                >
-                  KTP
-                </a>
-                <span v-if="!c.document && !c.ktp" class="text-gray-400 text-theme-xs">-</span>
-              </div>
             </td>
 
             <!-- Aksi -->
