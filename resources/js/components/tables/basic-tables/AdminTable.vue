@@ -17,10 +17,10 @@
       <table class="min-w-full">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">User</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Nama</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Email</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Jabatan</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Wilayah</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
@@ -47,11 +47,6 @@
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.username || '-' }}</p>
             </td>
 
-            <!-- Email -->
-            <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.email || '-' }}</p>
-            </td>
-
             <!-- Jabatan -->
             <td class="px-5 py-4 sm:px-6">
               <span
@@ -62,6 +57,11 @@
               >
                 {{ u.role === 'admin' ? 'Admin' : 'Customer Service' }}
               </span>
+            </td>
+
+            <!-- Wilayah -->
+            <td class="px-5 py-4 sm:px-6">
+              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.region || '-' }}</p>
             </td>
 
             <!-- Status -->
