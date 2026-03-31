@@ -22,12 +22,9 @@ class AdminRepository
 
     public function store(array $validated, array $files = []): User
     {
-        if (($validated['role']) == "cs") {
-            $role = "admin";
-        }
 
-        $roleId = Role::where('slug', $role)->value('id');
-
+        $roleId = Role::where('slug', 'admin')->value('id');
+        
         return User::create([
             'name'               => $validated['name'],
             'email'              => $validated['email'],
@@ -38,8 +35,8 @@ class AdminRepository
             'password'           => Hash::make($validated['password']),
             'status'             => 'active',
             'email_verified_at'  => now(),
-            'profile_photo_path' => isset($files['photo'])
-                ? $files['photo']->store('profile-photos', 'public')
+            'profile_photo_path' => isset($files['photo_profile'])
+                ? $files['photo_profile']->store('profile-photos', 'public')
                 : 'images/user/default.png',
         ]);
     }

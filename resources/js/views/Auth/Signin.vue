@@ -4,6 +4,21 @@
       <div class="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900">
         
         <!-- Panel Kiri (Form) -->
+        <div class="relative items-center hidden w-full h-full lg:w-1/2 bg-gray-800 dark:bg-gray-900 lg:grid">
+          <div class="flex items-center justify-center z-1">
+            <CommonGridShape />
+            <div class="flex flex-col items-center max-w-xs">
+              <router-link to="/" class="block mb-4">
+                <img width="200" height="40" src="/images/logo/logo.png" alt="Logo" />
+              </router-link>
+              <p class="text-center text-white/70 dark:text-white/70 text-sm leading-relaxed">
+                Platform manajemen homecare terintegrasi untuk memudahkan pengelolaan caregiver, pasien, dan layanan kesehatan di rumah.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Kanan -->
         <div class="flex flex-col flex-1 w-full lg:w-1/2">
           <div class="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
             <div>
@@ -12,7 +27,7 @@
                   Sign In
                 </h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                  Masukkan username dan password untuk sign-in
+                  Silahkan masuk menggunakan username dan kata sandi untuk mengakses Homecare-Go.
                 </p>
               </div>
 
@@ -48,7 +63,7 @@
                   <!-- Password -->
                   <div>
                     <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                      Password<span class="text-error-500">*</span>
+                      Kata Sandi<span class="text-error-500">*</span>
                     </label>
                     <div class="relative">
                       <input
@@ -85,21 +100,6 @@
 
                 </div>
               </form>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel Kanan -->
-        <div class="relative items-center hidden w-full h-full lg:w-1/2 bg-gray-800 dark:bg-gray-900 lg:grid">
-          <div class="flex items-center justify-center z-1">
-            <CommonGridShape />
-            <div class="flex flex-col items-center max-w-xs">
-              <router-link to="/" class="block mb-4">
-                <img width="200" height="40" src="/images/logo/logo.png" alt="Logo" />
-              </router-link>
-              <p class="text-center text-white/70 dark:text-white/70 text-sm leading-relaxed">
-                Platform manajemen homecare terintegrasi untuk memudahkan pengelolaan caregiver, pasien, dan layanan kesehatan di rumah.
-              </p>
             </div>
           </div>
         </div>

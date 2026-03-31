@@ -27,8 +27,8 @@ class AdminWebProfileController extends Controller
     public function store(AdminRequest $request): JsonResponse
     {
         $files = [];
-        if ($request->hasFile('photo')) {
-            $files['photo'] = $request->file('photo');
+        if ($request->hasFile('photo_profile')) {
+            $files['photo_profile'] = $request->file('photo_profile');
         }
 
         $admin = $this->repository->store($request->validated(), $files);

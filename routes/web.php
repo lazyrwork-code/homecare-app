@@ -227,6 +227,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/',                     [ApiKeyController::class, 'index']);
         Route::get('/{apiKey}',             [ApiKeyController::class, 'show']);
         Route::post('/',                    [ApiKeyController::class, 'store']);
+        Route::post('/{apiKey}/revoke',     [ApiKeyController::class, 'revoke']);
         Route::post('/{apiKey}/regenerate', [ApiKeyController::class, 'regenerate']);
         Route::patch('/{apiKey}/toggle',    [ApiKeyController::class, 'toggle']);
         Route::delete('/{apiKey}',          [ApiKeyController::class, 'destroy']);
