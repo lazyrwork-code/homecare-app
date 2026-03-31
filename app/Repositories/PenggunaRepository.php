@@ -42,7 +42,7 @@ class PenggunaRepository
 
     public function update(User $user, array $validated): User
     {
-        foreach (['name', 'phone'] as $field) {
+        foreach (['name', 'phone', 'birth_place', 'birth_date', 'gender'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $user->$field = $validated[$field];
             }
