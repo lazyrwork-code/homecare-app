@@ -130,6 +130,9 @@ jobs:
             SATUSEHAT_BASE_URL=${{ secrets.SATUSEHAT_BASE_URL }}
             SATUSEHAT_AUTH_URL=${{ secrets.SATUSEHAT_AUTH_URL }}
 
+            WA_GATEWAY_URL=${{ secrets.WA_GATEWAY_URL }}
+            WA_GATEWAY_API_KEY=${{ secrets.WA_GATEWAY_API_KEY }}
+
             MIGRATE=true
             MIGRATE_SEED=true
             NPM_BUILD=true
