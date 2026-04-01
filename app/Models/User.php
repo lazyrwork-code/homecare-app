@@ -34,6 +34,9 @@ class User extends Authenticatable
         'birth_date',
         'gender',
         'profile_photo_path',
+        'email_verified_at',
+        'phone_verified_at',
+        'auth_provider',
     ];
 
     /**

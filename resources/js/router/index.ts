@@ -331,6 +331,13 @@ const router = createRouter({
       component: () => import('../views/Tables/RatingCategory.vue'),
       meta: { title: 'Kategori Rating', requiresAuth: true },
     },
+    // API Keys
+    {
+      path: '/api-keys',
+      name: 'APIKeys',
+      component: () => import('../views/Pages/ApiKeys.vue'),
+      meta: { title: 'Kategori Rating', requiresAuth: true },
+    },
     // Other Pages
     {
       path: '/line-chart',

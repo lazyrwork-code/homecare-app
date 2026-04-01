@@ -2,19 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\UserSession;
-use App\Models\User;
+use App\Repositories\PenggunaRepository;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Models\UserSession;
+use App\Http\Requests\Pengguna\PenggunaUpdateProfileRequest;
+use App\Http\Requests\Pengguna\PenggunaUpdatePhotoRequest;
+use App\Http\Requests\Pengguna\PenggunaDeleteAccountRequest;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
-
 
 class PenggunaProfileController extends Controller
 {
+    use ApiResponse;
+
+    public function __construct(
+        private readonly PenggunaRepository $repository
+    ) {}
+
     /**
      * @OA\Get(
      *     path="/api/pengguna/profile",
@@ -26,187 +32,22 @@ class PenggunaProfileController extends Controller
      */
     public function show(Request $request): JsonResponse
     {
-        $result = $this->resolveUserFromToken($request);
+        $user = $request->user();
 
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
-        [$user, $session] = $result;
-
-        $session->last_used_at = now();
-        $session->save();
-
-        return response()->json([
-            'profile' => $this->formatProfile($user),
+        return $this->success('Profil berhasil diambil', [
+            'id'                => $user->id,
+            'name'              => $user->name,
+            'username'          => $user->username,
+            'email'             => $user->email,
+            'phone'             => $user->phone,
+            'role'              => $user->role,
+            'birth_place'       => $user->birth_place,
+            'birth_date'        => $user->birth_date,
+            'gender'            => $user->gender,
+            'profile_photo_url' => $user->profile_photo_path
+                ? asset('storage/' . $user->profile_photo_path)
+                : null,
         ]);
-    }
-    
-    public function showById(int $id): JsonResponse
-    {
-        $user = User::findOrFail($id);
-
-        return response()->json([
-            'user' => $this->formatProfile($user),
-        ]);
-    }
-
-    public function showMe(Request $request): JsonResponse
-    {
-        $user = Auth::user();
-
-        if (!$user) {
-            return response()->json(['message' => 'Unauthenticated'], 401);
-        }
-
-        return response()->json([
-            'user' => $this->formatProfile($user),
-        ]);
-    }
-
-    public function destroyById(int $id): JsonResponse
-    {
-        $user = User::findOrFail($id);
-
-        DB::transaction(function () use ($user) {
-            UserSession::where('user_id', $user->id)->delete();
-
-            if ($user->profile_photo_path) {
-                Storage::disk('public')->delete($user->profile_photo_path);
-            }
-
-            $user->delete();
-        });
-
-        return response()->json([
-            'message' => 'Akun berhasil dihapus',
-        ]);
-    }
-
-    public function updateById(Request $request, int $id): JsonResponse
-    {
-        $user = User::findOrFail($id);
-
-        $validated = $request->validate([
-            'name'       => ['sometimes', 'string', 'max:255'],
-            'phone'      => ['sometimes', 'nullable', 'string', 'max:20'],
-            'birth_place'=> ['sometimes', 'nullable', 'string', 'max:255'],
-            'birth_date' => ['sometimes', 'nullable', 'date'],
-            'gender'     => ['sometimes', 'nullable', 'in:male,female'],
-            'password'   => ['sometimes', 'nullable', 'string', 'min:8', 'confirmed'],
-            'status'     => ['sometimes', 'in:active,inactive'],
-        ]);
-
-        if (!empty($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
-            unset($validated['password']);
-        }
-
-        $user->fill($validated);
-        if (array_key_exists('status', $validated)) {
-            if ($validated['status'] === 'inactive') {
-                $user->status = 'inactive';
-            }
-        }
-        $user->save();
-
-        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
-            \App\Models\UserSession::where('user_id', $user->id)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
-        }
-
-        return response()->json([
-            'message' => 'Profil berhasil diperbarui',
-            'user'    => $this->formatProfile($user),
-        ]);
-    }
-
-    public function updatePhotoById(Request $request, int $id): JsonResponse
-    {
-        $user = User::findOrFail($id);
-
-        $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
-        ]);
-
-        $path = $request->file('photo')->store('profile-photos', 'public');
-
-        if ($user->profile_photo_path) {
-            Storage::disk('public')->delete($user->profile_photo_path);
-        }
-
-        $user->profile_photo_path = $path;
-        $user->save();
-
-        return response()->json([
-            'message' => 'Foto profil berhasil diperbarui',
-            'user'    => $this->formatProfile($user),
-        ]);
-    }
-   
-    public function storeAdmin(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'name'       => ['required', 'string', 'max:255'],
-            'email'      => ['required', 'email', 'unique:users,email'],
-            'username' => ['required','string','min:3','max:50','alpha_dash','unique:users,username'],
-            'password'   => ['required', 'string', 'min:8', 'confirmed'],
-            'phone'      => ['nullable', 'string', 'max:20'],
-            'birth_place'=> ['nullable', 'string', 'max:255'],
-            'birth_date' => ['nullable', 'date'],
-            'gender'     => ['nullable', 'in:male,female'],
-        ]);
-
-        $user = User::create([
-            'name'              => $validated['name'],
-            'email'             => $validated['email'],
-            'username'          => $validated['username'],
-            'password'          => Hash::make($validated['password']),
-            'role'              => 'admin',
-            'status'            => 'active',
-            'phone'             => $validated['phone'] ?? null,
-            'birth_place'       => $validated['birth_place'] ?? null,
-            'birth_date'        => $validated['birth_date'] ?? null,
-            'gender'            => $validated['gender'] ?? null,
-            'email_verified_at' => now(),
-        ]);
-
-        return response()->json([
-            'message' => 'Admin berhasil ditambahkan',
-            'user'    => $this->formatProfile($user),
-        ], 201);
-    }
-
-    public function index(): JsonResponse
-    {
-        $users = User::where('role', 'pengguna')->get()->map(function (User $user) {
-            $data = $this->formatProfile($user);
-
-            if ($user->profile_photo_path) {
-                $data['profile_photo_url'] = asset('storage/'.$user->profile_photo_path);
-            }
-
-            return $data;
-        });
-
-        return response()->json(['users' => $users]);
-    }
-
-    public function indexAdmins(): JsonResponse
-    {
-        $users = User::where('role', 'admin')->get()->map(function (User $user) {
-            $data = $this->formatProfile($user);
-
-            if ($user->profile_photo_path) {
-                $data['profile_photo_url'] = asset('storage/'.$user->profile_photo_path);
-            }
-
-            return $data;
-        });
-
-        return response()->json(['users' => $users]);
     }
 
     /**
@@ -221,55 +62,30 @@ class PenggunaProfileController extends Controller
      *             @OA\Property(property="phone", type="string"),
      *             @OA\Property(property="birth_place", type="string"),
      *             @OA\Property(property="birth_date", type="string", format="date"),
-     *             @OA\Property(property="gender", type="string", enum={"male","female"}),
-     *             @OA\Property(property="status", type="string", enum={"active","inactive"})
+     *             @OA\Property(property="gender", type="string", enum={"male","female"})
      *         )
      *     ),
      *     @OA\Response(response=200, description="OK")
      * )
      */
-    public function update(Request $request): JsonResponse
+    public function update(PenggunaUpdateProfileRequest $request): JsonResponse
     {
-        $result = $this->resolveUserFromToken($request);
+        $user    = $request->user();
+        $updated = $this->repository->update($user, $request->validated());
 
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
-        [$user, $session] = $result;
-
-        $validated = $request->validate([
-            'name' => ['sometimes', 'string', 'max:255'],
-            'phone' => ['sometimes', 'string', 'max:20'],
-            'birth_place' => ['sometimes', 'string', 'max:255'],
-            'birth_date' => ['sometimes', 'date'],
-            'gender' => ['sometimes', 'in:male,female'],
-            'status' => ['sometimes', 'in:active,inactive'],
-        ], [
-            'name.max' => 'Nama yang kamu masukkan terlalu panjang. Maksimal 255 karakter.',
-            'phone.max' => 'Nomor telepon yang kamu masukkan terlalu panjang. Maksimal 20 karakter.',
-            'gender.in' => 'Pilihan jenis kelamin tidak valid. Silakan pilih antara Laki-laki atau Perempuan.',
-            'status.in' => 'Status yang kamu kirim tidak valid. Gunakan nilai active atau inactive.',
-        ]);
-
-        $user->fill($validated);
-        if (array_key_exists('status', $validated)) {
-            $user->status = $validated['status'];
-        }
-        $user->save();
-
-        $session->last_used_at = now();
-        $session->save();
-
-        if (array_key_exists('status', $validated) && $validated['status'] === 'inactive') {
-            \App\Models\UserSession::where('user_id', $user->id)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
-        }
-
-        return response()->json([
-            'message' => 'Profil berhasil diperbarui',
-            'profile' => $this->formatProfile($user),
+        return $this->success('Profil berhasil diperbarui', [
+            'id'                => $updated->id,
+            'name'              => $updated->name,
+            'username'          => $updated->username,
+            'email'             => $updated->email,
+            'phone'             => $updated->phone,
+            'role'              => $updated->role,
+            'birth_place'       => $updated->birth_place,
+            'birth_date'        => $updated->birth_date,
+            'gender'            => $updated->gender,
+            'profile_photo_url' => $updated->profile_photo_path
+                ? asset('storage/' . $updated->profile_photo_path)
+                : null,
         ]);
     }
 
@@ -292,37 +108,20 @@ class PenggunaProfileController extends Controller
      *     @OA\Response(response=200, description="OK")
      * )
      */
-    public function updatePhoto(Request $request): JsonResponse
+    public function updatePhoto(PenggunaUpdatePhotoRequest $request): JsonResponse
     {
-        $result = $this->resolveUserFromToken($request);
+        $user = $request->user();
 
-        if ($result instanceof JsonResponse) {
-            return $result;
+        try {
+            $path = $request->file('photo')->store('profile-photos', 'public');
+        } catch (\Exception $e) {
+            return $this->error('Gagal mengupload foto.', null, 500);
         }
 
-        [$user, $session] = $result;
+        $updated = $this->repository->updatePhoto($user, $path);
 
-        $validated = $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
-        ]);
-
-        $file = $request->file('photo');
-
-        $path = $file->store('profile-photos', 'public');
-
-        if ($user->profile_photo_path) {
-            Storage::disk('public')->delete($user->profile_photo_path);
-        }
-
-        $user->profile_photo_path = $path;
-        $user->save();
-
-        $session->last_used_at = now();
-        $session->save();
-
-        return response()->json([
-            'message' => 'Foto profil berhasil diperbarui',
-            'profile' => $this->formatProfile($user),
+        return $this->success('Foto profil berhasil diperbarui', [
+            'profile_photo_url' => asset('storage/' . $updated->profile_photo_path),
         ]);
     }
 
@@ -335,91 +134,28 @@ class PenggunaProfileController extends Controller
      *     @OA\Response(response=200, description="OK")
      * )
      */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(PenggunaDeleteAccountRequest $request): JsonResponse
     {
-        $result = $this->resolveUserFromToken($request);
+        $user = $request->user();
 
-        if ($result instanceof JsonResponse) {
-            return $result;
+        if ($user->auth_provider === 'local' || is_null($user->auth_provider)) {
+            if (!$request->filled('password')) {
+                return $this->error('Password wajib diisi untuk menghapus akun.', null, 422);
+            }
+
+            if (!Hash::check($request->input('password'), $user->password)) {
+                return $this->error('Password yang kamu masukkan salah.', null, 401);
+            }
         }
-
-        [$user] = $result;
 
         DB::transaction(function () use ($user) {
-            UserSession::where('user_id', $user->id)->delete();
+            UserSession::where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
 
-            if ($user->profile_photo_path) {
-                Storage::disk('public')->delete($user->profile_photo_path);
-            }
-
-            $user->delete();
+            $this->repository->destroy($user);
         });
 
-        return response()->json([
-            'message' => 'Akun berhasil dihapus',
-        ]);
-    }
-
-    private function resolveUserFromToken(Request $request)
-    {
-        $authorization = $request->header('Authorization');
-
-        if (! $authorization || ! str_starts_with($authorization, 'Bearer ')) {
-            return response()->json([
-                'message' => 'Token tidak ditemukan',
-            ], 401);
-        }
-
-        $token = substr($authorization, 7);
-
-        $session = UserSession::where('id', $token)
-            ->whereNull('revoked_at')
-            ->where('expires_at', '>', now())
-            ->first();
-
-        if (! $session) {
-            return response()->json([
-                'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
-            ], 401);
-        }
-
-        $user = $session->user;
-
-        if (! $user) {
-            return response()->json([
-                'message' => 'User tidak ditemukan',
-            ], 404);
-        }
-
-        return [$user, $session];
-    }
-
-    private function formatProfile(User $user): array
-    {
-        $photoUrl = null;
-
-        if ($user->role === 'caregiver') {
-            $profile = \App\Models\CaregiverProfile::where('user_id', $user->id)->first();
-            if ($profile && $profile->profile_photo_path) {
-                $photoUrl = asset('storage/'.$profile->profile_photo_path);
-            }
-        } else {
-            if ($user->profile_photo_path) {
-                $photoUrl = asset('storage/'.$user->profile_photo_path);
-            }
-        }
-
-        return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'username' => $user->username,
-            'email' => $user->email,
-            'phone' => $user->phone,
-            'role' => $user->role,
-            'birth_place' => $user->birth_place,
-            'birth_date' => $user->birth_date,
-            'gender' => $user->gender,
-            'profile_photo_url' => $photoUrl,
-        ];
+        return $this->success('Akun berhasil dihapus');
     }
 }

@@ -19,9 +19,9 @@
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Pengguna</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Email</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">No. Telp</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
         </thead>
@@ -42,11 +42,6 @@
               </div>
             </td>
 
-            <!-- Username -->
-            <td class="px-5 py-4 sm:px-6">
-              <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.username || '-' }}</p>
-            </td>
-
             <!-- Email -->
             <td class="px-5 py-4 sm:px-6">
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.email || '-' }}</p>
@@ -55,6 +50,18 @@
             <!-- No. Telp -->
             <td class="px-5 py-4 sm:px-6">
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.phone || '-' }}</p>
+            </td>
+
+            <!-- Status -->
+            <td class="px-5 py-4 sm:px-6">
+              <span :class="[
+                'rounded-full px-2 py-0.5 text-theme-xs font-medium',
+                unpromisify.status === 'active'
+                  ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
+                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
+              ]">
+                {{ u.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+              </span>
             </td>
 
             <!-- Action -->
@@ -108,6 +115,8 @@
 </template>
 
 <script setup>
+import { unpromisify } from '@fullcalendar/core/internal';
+
 defineProps({
   items: {
     type: Array,

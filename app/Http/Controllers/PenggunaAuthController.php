@@ -2,26 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Pengguna\PenggunaForgotPasswordAction;
 use App\Actions\Pengguna\PenggunaLoginAction;
+use App\Actions\Pengguna\PenggunaLogoutAction;
 use App\Actions\Pengguna\PenggunaRegisterAction;
+use App\Actions\Pengguna\PenggunaResetPasswordAction;
 use App\Http\Requests\Pengguna\PenggunaAuthRequest;
+use App\Http\Requests\Pengguna\PenggunaForgotPasswordRequest;
+use App\Http\Requests\Pengguna\PenggunaLoginGoogleRequest;
+use App\Http\Requests\Pengguna\PenggunaReactivateRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
-use App\Models\User;
-use App\Models\EmailVerification;
-use App\Models\UserSession;
+use App\Http\Requests\Pengguna\PenggunaVerifyOtpRequest;
+use App\Repositories\PenggunaAuthRepositoryInterface;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class PenggunaAuthController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(
+        protected PenggunaAuthRepositoryInterface $authRepo
+    ) {}
+
+    // -------------------------------------------------------
+    // Register
+    // -------------------------------------------------------
 
     /**
      * @OA\Post(
@@ -40,59 +48,28 @@ class PenggunaAuthController extends Controller
      *         )
      *     ),
      *     @OA\Response(response=201, description="Registrasi berhasil, OTP dikirim"),
-     *     @OA\Response(response=422, description="Gagal validasi (email/phone/password tidak valid)")
+     *     @OA\Response(response=422, description="Gagal validasi")
      * )
      */
     public function register(PenggunaRegisterRequest $request, PenggunaRegisterAction $action): JsonResponse
     {
-        // Validation
         $validated = $request->validated();
+        $result    = $action->execute($validated);
 
-        // Process
-        $result = $action->execute($validated);
-
-        // Error handling
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
         }
-        
-        $message = 'Registrasi pasien berhasil, gunakan OTP berikut untuk verifikasi';
-        if (!empty($validated['email'])) {
-            $message = 'Registrasi pasien berhasil, cek email untuk OTP verifikasi';
-        }
-        
+
+        // Prioritas phone, email hanya kalau tidak ada phone
+        $message = !empty($validated['phone'])
+            ? 'Registrasi pasien berhasil, cek WhatsApp untuk OTP verifikasi'
+            : 'Registrasi pasien berhasil, cek email untuk OTP verifikasi';
+
         return $this->success($message, $result, 201);
     }
-
-    /**
-     * @OA\Get(
-     *     path="/api/pengguna/auth/google/redirect",
-     *     tags={"User - Auth"},
-     *     summary="Redirect ke Google OAuth (stub)",
-     *     @OA\Response(response=501, description="Not Implemented")
-     * )
-     */
-    public function redirectToGoogle(): JsonResponse
-    {
-        return response()->json([
-            'message' => 'Endpoint redirect Google siap, integrasi OAuth belum diimplementasikan',
-        ], 501);
-    }
-
-    /**
-     * @OA\Get(
-     *     path="/api/pengguna/auth/google/callback",
-     *     tags={"User - Auth"},
-     *     summary="Callback Google OAuth (stub)",
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
-    public function handleGoogleCallback(): JsonResponse
-    {
-        return response()->json([
-            'message' => 'Endpoint callback Google siap, integrasi OTP email menggunakan Google sudah tersedia pada proses registrasi',
-        ]);
-    }
+    // -------------------------------------------------------
+    // OTP
+    // -------------------------------------------------------
 
     /**
      * @OA\Post(
@@ -113,90 +90,20 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="OTP invalid")
      * )
      */
-    public function verifyOtp(Request $request): JsonResponse
+    public function verifyOtp(PenggunaVerifyOtpRequest $request): JsonResponse
     {
-        $rules = [
-            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
-            'phone' => ['sometimes', 'required_without:email', 'string'],
-            'otp' => ['required', 'digits:6'],
-        ];
-        $messages = [
-            'email.required_without' => 'Email atau nomor HP wajib diisi',
-            'email.email' => 'Format email tidak valid',
-            'phone.required_without' => 'Email atau nomor HP wajib diisi',
-            'otp.required' => 'Kode OTP wajib diisi',
-            'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
-        ];
-        $validated = $request->validate($rules, $messages);
+        $result = $this->authRepo->verifyOtp($request->validated());
 
-        if (!empty($validated['email'])) {
-            $user = User::where('email', $validated['email'])->first();
-            if (! $user) {
-                return response()->json([
-                    'message' => 'Akun tidak ditemukan',
-                ], 404);
-            }
-            $record = EmailVerification::where('user_id', $user->id)
-                ->where('otp_code', $validated['otp'])
-                ->whereNull('used_at')
-                ->orderByDesc('id')
-                ->first();
-            if (! $record) {
-                return response()->json([
-                    'message' => 'Kode OTP tidak valid atau sudah digunakan',
-                ], 422);
-            }
-            if ($record->expires_at->isPast()) {
-                return response()->json([
-                    'message' => 'Kode OTP sudah kedaluwarsa',
-                ], 422);
-            }
-            DB::transaction(function () use ($user, $record) {
-                $record->used_at = now();
-                $record->save();
-                if (! $user->email_verified_at) {
-                    $user->email_verified_at = now();
-                    $user->save();
-                }
-            });
-            return response()->json([
-                'message' => 'Email berhasil diverifikasi',
-            ]);
-        } else {
-            $user = User::where('phone', $validated['phone'])->first();
-            if (! $user) {
-                return response()->json([
-                    'message' => 'Akun tidak ditemukan',
-                ], 404);
-            }
-            $record = \App\Models\PhoneVerification::where('user_id', $user->id)
-                ->where('otp_code', $validated['otp'])
-                ->whereNull('used_at')
-                ->orderByDesc('id')
-                ->first();
-            if (! $record) {
-                return response()->json([
-                    'message' => 'Kode OTP tidak valid atau sudah digunakan',
-                ], 422);
-            }
-            if ($record->expires_at->isPast()) {
-                return response()->json([
-                    'message' => 'Kode OTP sudah kedaluwarsa',
-                ], 422);
-            }
-            DB::transaction(function () use ($user, $record) {
-                $record->used_at = now();
-                $record->save();
-                if (! $user->phone_verified_at) {
-                    $user->phone_verified_at = now();
-                    $user->save();
-                }
-            });
-            return response()->json([
-                'message' => 'Nomor HP berhasil diverifikasi',
-            ]);
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
         }
+
+        return $this->success($result['message']);
     }
+
+    // -------------------------------------------------------
+    // Login
+    // -------------------------------------------------------
 
     /**
      * @OA\Post(
@@ -218,19 +125,83 @@ class PenggunaAuthController extends Controller
      */
     public function login(PenggunaAuthRequest $request, PenggunaLoginAction $action): JsonResponse
     {
-        // Validation
-        $validated = $request->validated();
+        $result = $action->execute($request->validated());
 
-        // Process
-        $result = $action->execute($validated);
-        
-        // Error handling
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
         }
 
         return $this->success('Login berhasil', $result);
     }
+
+    /**
+     * @OA\Post(
+     *     path="/api/pengguna/login/google",
+     *     tags={"User - Auth"},
+     *     summary="Login pasien menggunakan Google id_token",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"id_token"},
+     *             @OA\Property(property="id_token", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=403, description="Forbidden")
+     * )
+     */
+    public function loginWithGoogle(PenggunaLoginGoogleRequest $request): JsonResponse
+    {
+        $googleData = $this->verifyGoogleToken($request->validated()['id_token']);
+
+        if (isset($googleData['error'])) {
+            return $this->error($googleData['error'], null, $googleData['status']);
+        }
+
+        $result = $this->authRepo->loginWithGoogle($googleData);
+
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
+        }
+
+        return $this->success($result['message'], $result);
+    }
+
+    // -------------------------------------------------------
+    // Logout
+    // -------------------------------------------------------
+
+    /**
+     * @OA\Post(
+     *     path="/api/pengguna/logout",
+     *     tags={"User - Auth"},
+     *     summary="Logout pasien",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=401, description="Unauthorized")
+     * )
+     */
+    public function logout(Request $request, PenggunaLogoutAction $action): JsonResponse
+    {
+        $authorization = $request->header('Authorization');
+
+        if (!$authorization || !str_starts_with($authorization, 'Bearer ')) {
+            return $this->error('Token tidak ditemukan', null, 401);
+        }
+
+        $result = $action->execute(substr($authorization, 7));
+
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
+        }
+
+        return $this->success('Logout berhasil');
+    }
+
+    // -------------------------------------------------------
+    // Reactivate
+    // -------------------------------------------------------
 
     /**
      * @OA\Post(
@@ -251,277 +222,20 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=403, description="Forbidden")
      * )
      */
-    public function reactivate(Request $request): JsonResponse
+    public function reactivate(PenggunaReactivateRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
-            'phone' => ['sometimes', 'required_without:email', 'string'],
-            'password' => ['required', 'string'],
-        ]);
+        $result = $this->authRepo->reactivate($request->validated());
 
-        if ($validator->fails()) {
-            return response()->json([
-                'message' => 'Pastikan email atau nomor HP dan password sudah diisi dengan benar.',
-                'errors' => $validator->errors(),
-            ], 422);
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
         }
 
-        $validated = $validator->validated();
-
-        $user = null;
-        if (!empty($validated['email'])) {
-            $user = User::where('email', $validated['email'])->first();
-        } else {
-            $user = User::where('phone', $validated['phone'])->first();
-        }
-
-        if (! $user) {
-            return response()->json([
-                'message' => 'Akun tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
-            ], 401);
-        }
-
-        if ($user->role !== 'pengguna') {
-            return response()->json([
-                'message' => 'Akun ini bukan akun pengguna.',
-            ], 403);
-        }
-
-        if (! Hash::check($validated['password'], $user->password)) {
-            return response()->json([
-                'message' => 'Password yang kamu masukkan salah.',
-            ], 401);
-        }
-
-        if (!empty($validated['email'])) {
-            if (! $user->email_verified_at) {
-                return response()->json([
-                    'message' => 'Akunmu belum diverifikasi melalui email.',
-                ], 403);
-            }
-        } else {
-            if (! $user->phone_verified_at) {
-                return response()->json([
-                    'message' => 'Akunmu belum diverifikasi melalui nomor HP.',
-                ], 403);
-            }
-        }
-
-        if ($user->status !== 'active') {
-            $user->status = 'active';
-            $user->save();
-        }
-
-        $token = Str::random(60);
-
-        UserSession::where('user_id', $user->id)
-            ->whereNull('revoked_at')
-            ->update(['revoked_at' => now()]);
-
-        UserSession::create([
-            'id' => $token,
-            'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(120),
-            'last_used_at' => now(),
-        ]);
-
-        return response()->json([
-            'message' => 'Akun berhasil diaktifkan kembali',
-            'token' => $token,
-            'expires_at' => now()->addMinutes(120)->toIso8601String(),
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-            ],
-        ]);
+        return $this->success($result['message'], $result);
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/pengguna/login/google",
-     *     tags={"User - Auth"},
-     *     summary="Login pasien menggunakan Google id_token",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"id_token"},
-     *             @OA\Property(property="id_token", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized"),
-     *     @OA\Response(response=403, description="Forbidden")
-     * )
-     */
-    public function loginWithGoogle(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'id_token' => ['required', 'string'],
-        ]);
-
-        $verifyUrl = 'https://oauth2.googleapis.com/tokeninfo?id_token='.urlencode($validated['id_token']);
-
-        $raw = @file_get_contents($verifyUrl);
-
-        if ($raw === false) {
-            return response()->json([
-                'message' => 'Token Google tidak valid',
-            ], 401);
-        }
-
-        $data = json_decode($raw, true);
-
-        if (! is_array($data) || empty($data['email'])) {
-            return response()->json([
-                'message' => 'Token Google tidak valid',
-            ], 401);
-        }
-
-        $clientId = env('GOOGLE_CLIENT_ID');
-
-        if ($clientId && ($data['aud'] ?? null) !== $clientId) {
-            return response()->json([
-                'message' => 'Token Google tidak cocok dengan aplikasi ini',
-            ], 401);
-        }
-
-        $emailVerified = $data['email_verified'] ?? $data['email_verified'] ?? null;
-
-        if ($emailVerified !== 'true' && $emailVerified !== true) {
-            return response()->json([
-                'message' => 'Email Google belum terverifikasi',
-            ], 403);
-        }
-
-        $email = $data['email'];
-        $name = $data['name'] ?? 'Pasien';
-
-        $user = User::where('email', $email)->first();
-
-        if ($user) {
-            if ($user->role && $user->role !== 'pengguna') {
-                return response()->json([
-                    'message' => 'Akun ini terdaftar sebagai '.$user->role.', tidak dapat digunakan untuk login pasien',
-                ], 403);
-            }
-
-            if (! $user->email_verified_at) {
-                $user->email_verified_at = now();
-            }
-
-            if (! $user->role) {
-                $user->role = 'pengguna';
-            }
-
-            if (! $user->status) {
-                $user->status = 'active';
-            }
-
-            $user->save();
-        } else {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'role' => 'pengguna',
-                'status' => 'active',
-                'password' => Str::random(32),
-                'email_verified_at' => now(),
-            ]);
-        }
-
-        if ($user->status && $user->status !== 'active') {
-            return response()->json([
-                'message' => 'Akun pengguna tidak aktif',
-            ], 403);
-        }
-
-        $token = Str::random(60);
-
-        UserSession::where('user_id', $user->id)
-            ->whereNull('revoked_at')
-            ->update(['revoked_at' => now()]);
-
-        UserSession::create([
-            'id' => $token,
-            'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(120),
-            'last_used_at' => now(),
-        ]);
-
-        return response()->json([
-            'message' => 'Login Google berhasil',
-            'token' => $token,
-            'expires_at' => now()->addMinutes(120)->toIso8601String(),
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-        ]);
-    }
-
-    /**
-     * @OA\Post(
-     *     path="/api/pengguna/logout",
-     *     tags={"User - Auth"},
-     *     summary="Logout pasien",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized")
-     * )
-     */
-    public function logout(Request $request): JsonResponse
-    {
-        $authorization = $request->header('Authorization');
-
-        if (! $authorization || ! str_starts_with($authorization, 'Bearer ')) {
-            return response()->json([
-                'message' => 'Token tidak ditemukan',
-            ], 401);
-        }
-
-        $token = substr($authorization, 7);
-
-        $session = UserSession::where('id', $token)
-            ->whereNull('revoked_at')
-            ->where('expires_at', '>', now())
-            ->first();
-
-        if (! $session) {
-            return response()->json([
-                'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
-            ], 401);
-        }
-
-        $session->revoked_at = now();
-        $session->save();
-
-        return response()->json([
-            'message' => 'Logout berhasil',
-        ]);
-    }
-
-    /**
-     * @OA\Get(
-     *     path="/api/pengguna/terms",
-     *     tags={"User - Auth"},
-     *     summary="Ambil syarat dan ketentuan",
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
-    public function terms(): JsonResponse
-    {
-        $data = Cache::rememberForever('patient_terms', function () {
-            return [
-                'title' => 'Syarat dan Ketentuan Layanan Homecare',
-                'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
-            ];
-        });
-
-        return response()->json($data);
-    }
+    // -------------------------------------------------------
+    // Password
+    // -------------------------------------------------------
 
     /**
      * @OA\Post(
@@ -539,25 +253,15 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="Gagal")
      * )
      */
-    public function forgotPassword(Request $request): JsonResponse
+    public function forgotPassword(PenggunaForgotPasswordRequest $request, PenggunaForgotPasswordAction $action): JsonResponse
     {
-        $request->validate([
-            'email' => ['required', 'email:rfc,dns'],
-        ]);
+        $result = $action->execute($request->validated()['email']);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
-
-        if ($status === Password::RESET_LINK_SENT) {
-            return response()->json([
-                'message' => 'Link reset password telah dikirim ke email',
-            ]);
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
         }
 
-        return response()->json([
-            'message' => 'Gagal mengirim link reset password',
-        ], 422);
+        return $this->success('Link reset password telah dikirim ke email');
     }
 
     /**
@@ -579,37 +283,104 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
      * )
      */
-    public function resetPassword(Request $request): JsonResponse
+    public function resetPassword(Request $request, PenggunaResetPasswordAction $action): JsonResponse
     {
         $request->validate([
-            'email' => ['required', 'email:rfc,dns'],
-            'token' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'email'                 => ['required', 'email:rfc,dns'],
+            'token'                 => ['required', 'string'],
+            'password'              => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
         ]);
 
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, $password) {
-                $user->password = $password;
-                $user->setRememberToken(Str::random(60));
-                $user->save();
-            }
-        );
+        $result = $action->execute($request->only('email', 'password', 'password_confirmation', 'token'));
 
-        if ($status === Password::PASSWORD_RESET) {
-            return response()->json([
-                'message' => 'Password berhasil direset',
-            ]);
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
         }
 
-        return response()->json([
-            'message' => 'Token reset password tidak valid atau kedaluwarsa',
-        ], 422);
+        return $this->success('Password berhasil direset');
     }
 
-    private function placeholderEmailFromPhone(?string $phone): string
+    // -------------------------------------------------------
+    // Terms & Google OAuth Stubs
+    // -------------------------------------------------------
+
+    /**
+     * @OA\Get(
+     *     path="/api/pengguna/terms",
+     *     tags={"User - Auth"},
+     *     summary="Ambil syarat dan ketentuan",
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
+    public function terms(): JsonResponse
     {
-        $digits = $phone ? preg_replace('/[^0-9]/', '', $phone) : Str::random(8);
-        return 'hp'.$digits.'@local.invalid';
+        $data = Cache::rememberForever('patient_terms', fn () => [
+            'title'   => 'Syarat dan Ketentuan Layanan Homecare',
+            'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
+        ]);
+
+        return $this->success('Syarat dan ketentuan', $data);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/pengguna/auth/google/redirect",
+     *     tags={"User - Auth"},
+     *     summary="Redirect ke Google OAuth (stub)",
+     *     @OA\Response(response=501, description="Not Implemented")
+     * )
+     */
+    public function redirectToGoogle(): JsonResponse
+    {
+        return $this->error('Endpoint redirect Google siap, integrasi OAuth belum diimplementasikan', null, 501);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/pengguna/auth/google/callback",
+     *     tags={"User - Auth"},
+     *     summary="Callback Google OAuth (stub)",
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
+    public function handleGoogleCallback(): JsonResponse
+    {
+        return $this->success('Endpoint callback Google siap');
+    }
+
+    // -------------------------------------------------------
+    // Private Helper
+    // -------------------------------------------------------
+
+    private function verifyGoogleToken(string $idToken): array
+    {
+        $raw = @file_get_contents(
+            'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($idToken)
+        );
+
+        if ($raw === false) {
+            return ['error' => 'Token Google tidak valid', 'status' => 401];
+        }
+
+        $data = json_decode($raw, true);
+
+        if (!is_array($data) || empty($data['email'])) {
+            return ['error' => 'Token Google tidak valid', 'status' => 401];
+        }
+
+        $clientId = config('services.google.client_id');
+
+        if ($clientId && ($data['aud'] ?? null) !== $clientId) {
+            return ['error' => 'Token Google tidak cocok dengan aplikasi ini', 'status' => 401];
+        }
+
+        $emailVerified = $data['email_verified'] ?? null;
+
+        if ($emailVerified !== 'true' && $emailVerified !== true) {
+            return ['error' => 'Email Google belum terverifikasi', 'status' => 403];
+        }
+
+        return $data;
     }
 }

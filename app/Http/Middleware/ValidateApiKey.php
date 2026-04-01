@@ -16,13 +16,16 @@ class ValidateApiKey
             return response()->json(['message' => 'API key missing.'], 401);
         }
 
-        $apiKey = ApiKey::where('key', $token)
+        $apiKey = ApiKey::where('key', hash('sha256', $token)) // hash dulu sebelum compare
                         ->where('is_active', true)
                         ->first();
 
         if (!$apiKey) {
             return response()->json(['message' => 'Invalid or inactive API key.'], 403);
         }
+
+        // Catat kapan terakhir dipakai
+        $apiKey->updateQuietly(['last_used_at' => now()]);
 
         return $next($request);
     }
