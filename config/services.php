@@ -42,4 +42,9 @@ return [
         'auth_url'      => env('SATUSEHAT_AUTH_URL'),
     ],
 
+    'wa_gateway' => [
+        'url'     => env('WA_GATEWAY_URL'),
+        'api_key' => env('WA_GATEWAY_API_KEY'),  
+    ],
+
 ];

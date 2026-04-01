@@ -2,62 +2,67 @@
 
 namespace App\Services;
 
-use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 class WhatsAppService
 {
-    public function __construct(
-        protected ?string $token = null,
-        protected ?string $phoneId = null,
-        protected ?bool $enabled = null,
-        protected ?Client $http = null
-    ) {
-        $this->token = $this->token ?? env('WHATSAPP_TOKEN');
-        $this->phoneId = $this->phoneId ?? env('WHATSAPP_PHONE_ID');
-        $this->enabled = $this->enabled ?? filter_var(env('WHATSAPP_ENABLED', false), FILTER_VALIDATE_BOOL);
-        $this->http = $this->http ?? new Client([
-            'base_uri' => 'https://graph.facebook.com/',
-            'timeout' => 10,
-        ]);
+    protected string $url;
+
+    public function __construct()
+    {
+        $this->url = rtrim(config('services.wa_gateway.url'), '/');
     }
 
-    public function sendOtp(string $rawPhone, string $otp): bool
+    public function sendOtp(string $rawPhone, string $otp, string $name = 'Pengguna', int $expireMinutes = 10): bool
     {
-        $phone = $this->normalizePhone($rawPhone);
-        $message = "Kode OTP verifikasi Anda: {$otp}. Berlaku 10 menit. Jangan bagikan kepada siapa pun.";
+        $phone   = $this->normalizePhone($rawPhone);
+        $expiredAt = Carbon::now()->addMinutes($expireMinutes)->locale('id')->isoFormat('DD MMM YYYY, HH:mm') . ' WIB';
 
-        if (!$this->enabled || empty($this->token) || empty($this->phoneId)) {
-            Log::info('WhatsApp disabled or not configured, fallback to log OTP', [
-                'to' => $phone,
+        $message = "*Verifikasi Akun Homecare-go*\n\n";
+        $message .= "Halo, *{$name}*!\n\n";
+        $message .= "Gunakan kode OTP berikut untuk verifikasi akun Anda:\n\n";
+        $message .= "*{$otp}*\n\n";
+        $message .= "Salin kode di atas dan masukkan di aplikasi.\n\n";
+        $message .= "⏱ Berlaku hingga: *{$expiredAt}*\n";
+        $message .= "⚠ Jangan berikan kode ini kepada siapapun.\n\n";
+        $message .= "_Jika bukan Anda yang meminta, abaikan pesan ini._\n";
+        $message .= "*Homecare-go SOMA*";
+
+        if (empty($this->url)) {
+            Log::info('WA Gateway URL belum dikonfigurasi, fallback ke log', [
+                'to'  => $phone,
                 'otp' => $otp,
             ]);
             return true;
         }
 
         try {
-            $endpoint = "v17.0/{$this->phoneId}/messages";
-            $payload = [
-                'messaging_product' => 'whatsapp',
-                'to' => $phone,
-                'type' => 'text',
-                'text' => [
-                    'body' => $message,
-                ],
-            ];
-
-            $this->http->post($endpoint, [
-                'headers' => [
-                    'Authorization' => 'Bearer '.$this->token,
-                    'Content-Type' => 'application/json',
-                ],
-                'json' => $payload,
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'X-API-key' => config('services.wa_gateway.api_key'),
+            ])->post("{$this->url}/send-message", [
+                'number'  => $phone,
+                'message' => $message,
             ]);
 
-            return true;
+            if ($response->successful()) {
+                Log::info('OTP WA berhasil dikirim', ['to' => $phone]);
+                return true;
+            }
+
+            Log::warning('OTP WA gagal dikirim', [
+                'to'     => $phone,
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+
+            return false;
+
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim OTP WhatsApp', [
-                'to' => $phone,
+                'to'    => $phone,
                 'error' => $e->getMessage(),
             ]);
             return false;
@@ -66,12 +71,14 @@ class WhatsAppService
 
     private function normalizePhone(string $phone): string
     {
-        $p = preg_replace('/[^0-9+]/', '', trim($phone));
-        if (str_starts_with($p, '+')) {
-            $p = substr($p, 1);
-        } elseif (str_starts_with($p, '0')) {
-            $p = '62'.substr($p, 1);
+        $phone = preg_replace('/[^0-9]/', '', trim($phone));
+
+        if (str_starts_with($phone, '62')) {
+            $phone = substr($phone, 2);
+        } elseif (str_starts_with($phone, '0')) {
+            $phone = substr($phone, 1);
         }
-        return $p;
+
+        return $phone;
     }
 }

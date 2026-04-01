@@ -97,7 +97,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
             }
         });
 
-        return ['message' => 'Email berhasil diverifikasi'];
+        return ['message' => 'Akun Anda telah aktif. Selamat datang di Homecare SOMA.'];
     }
 
     private function verifyPhoneOtp(User $user, string $otp): array
@@ -185,8 +185,9 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
                 ];
             }
 
-            // Update kolom yang belum terisi saja
             $user->fill([
+                'name'              => $user->name === 'Pengguna' ? ($googleData['name'] ?? $user->name) : $user->name,
+                'profile_photo_path' => ( empty($user->profile_photo_path) || $user->profile_photo_path === 'images/user/default.png') ? ($googleData['picture'] ?? $user->profile_photo_path) : $user->profile_photo_path,
                 'email_verified_at' => $user->email_verified_at ?? now(),
                 'role'              => $user->role              ?? 'pengguna',
                 'status'            => $user->status            ?? 'active',
@@ -195,13 +196,14 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
         } else {
             $user = User::create([
-                'name'              => $googleData['name'] ?? 'Pasien',
-                'email'             => $googleData['email'],
-                'role'              => 'pengguna',
-                'status'            => 'active',
-                'password'          => Hash::make(Str::random(32)),
-                'email_verified_at' => now(),
-                'auth_provider'     => 'google',
+                'name'               => $googleData['name'] ?? 'Pasien',
+                'email'              => $googleData['email'],
+                'role'               => 'pengguna',
+                'status'             => 'active',
+                'password'           => Hash::make(Str::random(32)),
+                'email_verified_at'  => now(),
+                'auth_provider'      => 'google',
+                'profile_photo_path' => $googleData['picture'] ?? null, // <-- auto set foto
             ]);
         }
 
@@ -224,11 +226,6 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
     private function formatUser(User $user): array
     {
-        return [
-            'id'    => $user->id,
-            'name'  => $user->name,
-            'email' => $user->email,
-            'phone' => $user->phone,
-        ];
+        return (new \App\Http\Resources\PenggunaResource($user))->toArray(request());
     }
 }

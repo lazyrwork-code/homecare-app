@@ -5,6 +5,8 @@ namespace App\Actions\Pengguna;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
+use App\Mail\OtpVerificationMail;
+use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -12,17 +14,19 @@ use Throwable;
 
 class PenggunaRegisterAction
 {
+    public function __construct(
+        protected WhatsAppService $whatsapp
+    ) {}
+
     public function execute(array $data): array
     {
         $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        // Prioritas phone, email hanya kalau tidak ada phone
         $byPhone = !empty($data['phone']);
-        $byEmail = !empty($data['email']) && !$byPhone;
 
         $user = DB::transaction(function () use ($data, $otpCode, $byPhone) {
             $user = User::create([
-                'name'     => $data['name'] ?? 'Pasien',
+                'name'     => $data['name'] ?? 'Pengguna',
                 'email'    => $data['email'] ?? $this->placeholderEmailFromPhone($data['phone'] ?? null),
                 'phone'    => $data['phone'] ?? null,
                 'role'     => 'pengguna',
@@ -57,27 +61,36 @@ class PenggunaRegisterAction
         });
 
         if ($byPhone) {
-            // TODO: ganti dengan kirim WhatsApp saat provider sudah ada
-            return [
+            $sent = $this->whatsapp->sendOtp($user->phone, $otpCode, $user->name);
+
+            if (!$sent) {
+                Log::warning('OTP Whatsapp gagal terkirim, silakan verifikasi ulang di bagian profil', [
+                    'user_id' => $user->id,
+                    'phone'   => $user->phone,
+                ]);
+            }
+
+            $response = [
                 'user' => [
                     'id'    => $user->id,
                     'name'  => $user->name,
                     'phone' => $user->phone,
                 ],
-                'otp' => $otpCode, // OTP untuk verifikasi (development only)
             ];
+
+            // Tampilkan OTP di response hanya saat development
+            if (config('app.debug')) {
+                $response['otp_debug'] = $otpCode;
+            }
+
+            return $response;
         }
 
         // Kirim via email
-        $subject = 'Kode OTP Verifikasi Akun Pasien';
-        $body    = 'Kode OTP verifikasi Anda: ' . $otpCode . ' (berlaku 10 menit).';
-
         try {
-            Mail::raw($body, function ($message) use ($user, $subject) {
-                $message->to($user->email)->subject($subject);
-            });
+            Mail::to($user->email)->send(new OtpVerificationMail($otpCode, $user->name));
         } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP pasien', [
+            Log::error('Gagal mengirim email OTP Pengguna', [
                 'user_id' => $user->id,
                 'email'   => $user->email,
                 'error'   => $e->getMessage(),
