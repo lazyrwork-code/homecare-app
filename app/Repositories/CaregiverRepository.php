@@ -192,4 +192,26 @@ class CaregiverRepository
             $profile->user->delete();
         });
     }
+
+    public function requestDelete(CaregiverProfile $profile, string $password): array
+    {
+        if (!Hash::check($password, $profile->user->password)) {
+            return ['error' => 'Password yang kamu masukkan salah.', 'status' => 401];
+        }
+
+        DB::transaction(function () use ($profile) {
+            // Ubah status user
+            $profile->user->update(['status' => 'request_delete']);
+
+            // Ubah status caregiver profile juga
+            $profile->update(['status' => 'request_delete']);
+
+            // Revoke semua sesi
+            CaregiverSession::where('user_id', $profile->user_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        });
+
+        return ['message' => 'Pengajuan hapus akun berhasil dikirim. Akun Anda sedang menunggu konfirmasi admin.'];
+    }
 }

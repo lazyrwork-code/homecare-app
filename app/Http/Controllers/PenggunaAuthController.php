@@ -14,17 +14,25 @@ use App\Http\Requests\Pengguna\PenggunaReactivateRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
 use App\Http\Requests\Pengguna\PenggunaVerifyOtpRequest;
 use App\Repositories\PenggunaAuthRepositoryInterface;
+use App\Services\GoogleTokenService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * @OA\Tag(
+ *     name="User - Auth",
+ *     description="Endpoint autentikasi untuk pengguna (pasien)"
+ * )
+ */
 class PenggunaAuthController extends Controller
 {
     use ApiResponse;
 
     public function __construct(
-        protected PenggunaAuthRepositoryInterface $authRepo
+        protected PenggunaAuthRepositoryInterface $authRepo,
+        protected GoogleTokenService $googleToken
     ) {}
 
     // -------------------------------------------------------
@@ -35,19 +43,34 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/register",
      *     tags={"User - Auth"},
-     *     summary="Registrasi pasien",
+     *     summary="Registrasi pengguna baru",
+     *     description="Mendaftarkan pengguna baru. Jika menggunakan nomor HP, OTP dikirim via WhatsApp. Jika menggunakan email, OTP dikirim via email.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"password","password_confirmation"},
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="phone", type="string"),
-     *             @OA\Property(property="password", type="string"),
-     *             @OA\Property(property="password_confirmation", type="string")
+     *             required={"name","password","password_confirmation"},
+     *             @OA\Property(property="name", type="string", example="Fabryzal Adam"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="phone", type="string", example="08512345678"),
+     *             @OA\Property(property="password", type="string", example="password123"),
+     *             @OA\Property(property="password_confirmation", type="string", example="password123")
      *         )
      *     ),
-     *     @OA\Response(response=201, description="Registrasi berhasil, OTP dikirim"),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Registrasi berhasil, OTP dikirim",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Registrasi pasien berhasil, cek WhatsApp untuk OTP verifikasi"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="user", type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="Fabryzal Adam"),
+     *                     @OA\Property(property="phone", type="string", example="08512345678")
+     *                 )
+     *             )
+     *         )
+     *     ),
      *     @OA\Response(response=422, description="Gagal validasi")
      * )
      */
@@ -60,13 +83,13 @@ class PenggunaAuthController extends Controller
             return $this->error($result['error'], null, $result['status']);
         }
 
-        // Prioritas phone, email hanya kalau tidak ada phone
         $message = !empty($validated['phone'])
             ? 'Registrasi pasien berhasil, cek WhatsApp untuk OTP verifikasi'
             : 'Registrasi pasien berhasil, cek email untuk OTP verifikasi';
 
         return $this->success($message, $result, 201);
     }
+
     // -------------------------------------------------------
     // OTP
     // -------------------------------------------------------
@@ -76,18 +99,26 @@ class PenggunaAuthController extends Controller
      *     path="/api/pengguna/verify-otp",
      *     tags={"User - Auth"},
      *     summary="Verifikasi OTP registrasi",
+     *     description="Verifikasi kode OTP yang dikirim via WhatsApp atau email. Salah satu antara email atau phone wajib diisi.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"otp"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="phone", type="string"),
-     *             @OA\Property(property="otp", type="string", example="123456")
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="phone", type="string", example="08512345678"),
+     *             @OA\Property(property="otp", type="string", example="431500")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP valid, akun berhasil diverifikasi",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Akun Anda telah aktif. Selamat datang di Homecare SOMA.")
+     *         )
+     *     ),
      *     @OA\Response(response=404, description="Akun tidak ditemukan"),
-     *     @OA\Response(response=422, description="OTP invalid")
+     *     @OA\Response(response=422, description="OTP tidak valid atau sudah kedaluwarsa")
      * )
      */
     public function verifyOtp(PenggunaVerifyOtpRequest $request): JsonResponse
@@ -109,18 +140,37 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/login",
      *     tags={"User - Auth"},
-     *     summary="Login pasien dengan email/phone & password",
+     *     summary="Login pengguna",
+     *     description="Login menggunakan email atau nomor HP beserta password. Salah satu antara email atau phone wajib diisi.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"password"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="phone", type="string"),
-     *             @OA\Property(property="password", type="string")
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="phone", type="string", example="08512345678"),
+     *             @OA\Property(property="password", type="string", example="password123")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized")
+     *     @OA\Response(
+     *         response=200,
+     *         description="Login berhasil",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Login berhasil"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="user", type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="Fabryzal Adam"),
+     *                     @OA\Property(property="email", type="string", example="user@email.com"),
+     *                     @OA\Property(property="phone", type="string", example="08512345678"),
+     *                     @OA\Property(property="profile_photo_url", type="string", example="http://example.com/storage/foto.jpg")
+     *                 ),
+     *                 @OA\Property(property="token", type="string", example="abc123..."),
+     *                 @OA\Property(property="expires_at", type="string", example="2026-04-01T15:00:00+07:00")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=401, description="Email/phone atau password salah")
      * )
      */
     public function login(PenggunaAuthRequest $request, PenggunaLoginAction $action): JsonResponse
@@ -138,22 +188,40 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/login/google",
      *     tags={"User - Auth"},
-     *     summary="Login pasien menggunakan Google id_token",
+     *     summary="Login pengguna via Google",
+     *     description="Login atau registrasi otomatis menggunakan Google id_token dari aplikasi mobile. Jika email belum terdaftar, akun baru akan dibuat secara otomatis.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"id_token"},
-     *             @OA\Property(property="id_token", type="string")
+     *             @OA\Property(property="id_token", type="string", example="eyJhbGci...")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized"),
-     *     @OA\Response(response=403, description="Forbidden")
+     *     @OA\Response(
+     *         response=200,
+     *         description="Login Google berhasil",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Login Google berhasil"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="user", type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="Fabryzal Adam"),
+     *                     @OA\Property(property="email", type="string", example="user@gmail.com"),
+     *                     @OA\Property(property="profile_photo_url", type="string", example="https://lh3.googleusercontent.com/...")
+     *                 ),
+     *                 @OA\Property(property="token", type="string", example="abc123..."),
+     *                 @OA\Property(property="expires_at", type="string", example="2026-04-01T15:00:00+07:00")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=401, description="Token Google tidak valid"),
+     *     @OA\Response(response=403, description="Akun tidak aktif atau bukan akun pengguna")
      * )
      */
     public function loginWithGoogle(PenggunaLoginGoogleRequest $request): JsonResponse
     {
-        $googleData = $this->verifyGoogleToken($request->validated()['id_token']);
+        $googleData = $this->googleToken->verify($request->validated()['id_token']);
 
         if (isset($googleData['error'])) {
             return $this->error($googleData['error'], null, $googleData['status']);
@@ -176,10 +244,18 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/logout",
      *     tags={"User - Auth"},
-     *     summary="Logout pasien",
+     *     summary="Logout pengguna",
+     *     description="Mencabut token sesi aktif pengguna.",
      *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized")
+     *     @OA\Response(
+     *         response=200,
+     *         description="Logout berhasil",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Logout berhasil")
+     *         )
+     *     ),
+     *     @OA\Response(response=401, description="Token tidak ditemukan atau tidak valid")
      * )
      */
     public function logout(Request $request, PenggunaLogoutAction $action): JsonResponse
@@ -207,19 +283,20 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/reactivate",
      *     tags={"User - Auth"},
-     *     summary="Aktifkan kembali akun pengguna dan terbitkan token baru",
+     *     summary="Aktifkan kembali akun pengguna",
+     *     description="Mengaktifkan kembali akun yang sebelumnya dinonaktifkan dan menerbitkan token baru.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"password"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="phone", type="string"),
-     *             @OA\Property(property="password", type="string")
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="phone", type="string", example="08512345678"),
+     *             @OA\Property(property="password", type="string", example="password123")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized"),
-     *     @OA\Response(response=403, description="Forbidden")
+     *     @OA\Response(response=200, description="Akun berhasil diaktifkan kembali"),
+     *     @OA\Response(response=401, description="Kredensial tidak valid"),
+     *     @OA\Response(response=403, description="Akun belum diverifikasi")
      * )
      */
     public function reactivate(PenggunaReactivateRequest $request): JsonResponse
@@ -242,15 +319,16 @@ class PenggunaAuthController extends Controller
      *     path="/api/pengguna/forgot-password",
      *     tags={"User - Auth"},
      *     summary="Kirim link reset password",
+     *     description="Mengirim link reset password ke email pengguna.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"email"},
-     *             @OA\Property(property="email", type="string", format="email")
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=422, description="Gagal")
+     *     @OA\Response(response=200, description="Link reset password berhasil dikirim"),
+     *     @OA\Response(response=422, description="Email tidak terdaftar")
      * )
      */
     public function forgotPassword(PenggunaForgotPasswordRequest $request, PenggunaForgotPasswordAction $action): JsonResponse
@@ -268,19 +346,20 @@ class PenggunaAuthController extends Controller
      * @OA\Post(
      *     path="/api/pengguna/reset-password",
      *     tags={"User - Auth"},
-     *     summary="Reset password dengan token",
+     *     summary="Reset password",
+     *     description="Reset password menggunakan token yang dikirim ke email.",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
      *             required={"email","token","password","password_confirmation"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="token", type="string"),
-     *             @OA\Property(property="password", type="string"),
-     *             @OA\Property(property="password_confirmation", type="string")
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="token", type="string", example="abc123token"),
+     *             @OA\Property(property="password", type="string", example="newpassword123"),
+     *             @OA\Property(property="password_confirmation", type="string", example="newpassword123")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
+     *     @OA\Response(response=200, description="Password berhasil direset"),
+     *     @OA\Response(response=422, description="Token tidak valid atau kedaluwarsa")
      * )
      */
     public function resetPassword(Request $request, PenggunaResetPasswordAction $action): JsonResponse
@@ -310,7 +389,19 @@ class PenggunaAuthController extends Controller
      *     path="/api/pengguna/terms",
      *     tags={"User - Auth"},
      *     summary="Ambil syarat dan ketentuan",
-     *     @OA\Response(response=200, description="OK")
+     *     description="Mengambil isi syarat dan ketentuan layanan Homecare.",
+     *     @OA\Response(
+     *         response=200,
+     *         description="OK",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Syarat dan ketentuan"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="title", type="string", example="Syarat dan Ketentuan Layanan Homecare"),
+     *                 @OA\Property(property="content", type="string", example="Dengan menggunakan aplikasi ini...")
+     *             )
+     *         )
+     *     )
      * )
      */
     public function terms(): JsonResponse
@@ -328,6 +419,7 @@ class PenggunaAuthController extends Controller
      *     path="/api/pengguna/auth/google/redirect",
      *     tags={"User - Auth"},
      *     summary="Redirect ke Google OAuth (stub)",
+     *     description="Endpoint ini belum diimplementasikan. Login Google dilakukan via id_token dari aplikasi mobile.",
      *     @OA\Response(response=501, description="Not Implemented")
      * )
      */
@@ -341,46 +433,12 @@ class PenggunaAuthController extends Controller
      *     path="/api/pengguna/auth/google/callback",
      *     tags={"User - Auth"},
      *     summary="Callback Google OAuth (stub)",
+     *     description="Endpoint callback Google OAuth. Saat ini hanya sebagai stub.",
      *     @OA\Response(response=200, description="OK")
      * )
      */
     public function handleGoogleCallback(): JsonResponse
     {
         return $this->success('Endpoint callback Google siap');
-    }
-
-    // -------------------------------------------------------
-    // Private Helper
-    // -------------------------------------------------------
-
-    private function verifyGoogleToken(string $idToken): array
-    {
-        $raw = @file_get_contents(
-            'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($idToken)
-        );
-
-        if ($raw === false) {
-            return ['error' => 'Token Google tidak valid', 'status' => 401];
-        }
-
-        $data = json_decode($raw, true);
-
-        if (!is_array($data) || empty($data['email'])) {
-            return ['error' => 'Token Google tidak valid', 'status' => 401];
-        }
-
-        $clientId = config('services.google.client_id');
-
-        if ($clientId && ($data['aud'] ?? null) !== $clientId) {
-            return ['error' => 'Token Google tidak cocok dengan aplikasi ini', 'status' => 401];
-        }
-
-        $emailVerified = $data['email_verified'] ?? null;
-
-        if ($emailVerified !== 'true' && $emailVerified !== true) {
-            return ['error' => 'Email Google belum terverifikasi', 'status' => 403];
-        }
-
-        return $data;
     }
 }

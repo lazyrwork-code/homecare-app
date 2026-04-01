@@ -101,9 +101,7 @@ Route::middleware('api.key')->group(function () {
     Route::prefix('caregiver')->group(function () {
 
         // Public auth endpoints
-        Route::post('register', [CaregiverAuthController::class, 'register']);
         Route::post('login', [CaregiverAuthController::class, 'login']);
-        Route::post('login/google', [CaregiverAuthController::class, 'loginWithGoogle']);
         Route::post('forgot-password', [CaregiverAuthController::class, 'forgotPassword']);
         Route::post('reset-password', [CaregiverAuthController::class, 'resetPassword']);
 
@@ -129,9 +127,9 @@ Route::middleware('api.key')->group(function () {
     // ------------------------------------------
     // Caregiver Service (layanan yang dikuasai)
     // ------------------------------------------
-    Route::prefix('api/caregiver')->group(function () {
-        Route::get('/layanan', [CaregiverServiceController::class, 'index']);
-        Route::put('/layanan', [CaregiverServiceController::class, 'update']);
+    Route::prefix('caregiver')->group(function () {
+        Route::get('layanan', [CaregiverServiceController::class, 'index']);
+        Route::put('layanan', [CaregiverServiceController::class, 'update']);
     });
 
     // ------------------------------------------

@@ -18,10 +18,12 @@ class PenggunaResource extends JsonResource
             'role'              => $this->role,
             'status'            => $this->status,
             'profile_photo_url' => $this->profile_photo_path
-                ? (str_starts_with($this->profile_photo_path, 'images/')
+            ? (str_starts_with($this->profile_photo_path, 'http')
+                ? $this->profile_photo_path
+                : (str_starts_with($this->profile_photo_path, 'images/')
                     ? asset($this->profile_photo_path)
-                    : asset('storage/' . $this->profile_photo_path))
-                : null,
+                    : asset('storage/' . $this->profile_photo_path)))
+            : null,
             'created_at'        => $this->created_at?->toDateTimeString(),
         ];
     }
