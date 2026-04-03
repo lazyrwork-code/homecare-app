@@ -38,7 +38,7 @@ class CaregiverRepository
                 'birth_place' => $validated['birth_place'],
                 'birth_date'  => $validated['birth_date'],
                 'gender'      => $validated['gender'],
-                'region_id'   => auth()->user()->region_id,
+                'region_id'   => $validated['region_id'] ?? auth()->user()->region_id,
             ]);
 
             $homeAddress = Address::create([
@@ -70,6 +70,7 @@ class CaregiverRepository
                 'nik'                => $validated['nik'],
                 'no_str'             => $validated['no_str'],
                 'profession'         => $validated['profession'],
+                'bidang_keahlian'    => $validated['bidang_keahlian'] ?? [],
                 'description'        => $validated['description'] ?? null,
                 'home_address'       => $homeAddress->id,
                 'work_address'       => $workAddress->id,
@@ -154,7 +155,7 @@ class CaregiverRepository
             $profile->work_address = $workAddress->id;
         }
 
-        foreach (['nik', 'profession', 'description', 'status'] as $field) {
+        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }

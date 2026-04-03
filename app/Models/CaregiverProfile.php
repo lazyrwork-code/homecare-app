@@ -25,6 +25,10 @@ class CaregiverProfile extends Model
         'status',
     ];
 
+    protected $casts = [
+        'bidang_keahlian' => 'array',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
