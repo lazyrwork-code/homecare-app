@@ -30,10 +30,8 @@ const flatpickrConfig = {
 }
 
 // ───── Auth & Role ─────
-const isSuperAdmin = computed(() => {
-  // sesuaikan dengan cara kamu mengambil auth user, misalnya dari store atau props
-  return window.__auth?.role === 'superadmin'
-})
+const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
+const isSuperAdmin = authUser.role === 'superadmin'
 
 // ───── Region (hanya superadmin) ─────
 const selectedRegion = ref(null)
@@ -759,58 +757,70 @@ const selectCls = (field, hasValue = true) =>
                   <p v-if="errors.profession" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
                 </div>
                 <div v-if="isSuperAdmin">
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Wilayah <span class="text-red-500">*</span>
-                  </label>
+                  <div>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                      Wilayah <span class="text-red-500">*</span>
+                    </label>
 
-                  <!-- Sudah dipilih -->
-                  <div v-if="selectedRegion"
-                    class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
-                    <p class="flex-1 text-sm font-medium text-gray-800 dark:text-white/90 truncate">
-                      {{ selectedRegion.name }}
-                    </p>
-                    <button type="button" @click="clearRegion"
-                      class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  <!-- Search input -->
-                  <div v-else class="relative">
-                    <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
-                      @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
-                      :class="inputCls('region_id') + ' pr-10'" />
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
-                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
-                      </svg>
-                    </span>
-
-                    <!-- Dropdown -->
-                    <div v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
-                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
-                      <template v-if="region.results.length > 0">
-                        <button v-for="item in region.results" :key="item.id" type="button"
-                          @mousedown.prevent="selectRegion(item)"
-                          class="w-full px-4 py-2.5 text-left text-sm text-gray-800 hover:bg-gray-50 dark:text-white/90 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          {{ item.name }}
-                        </button>
-                      </template>
-                      <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
-                        {{ region.keyword.length >= 2 ? 'Wilayah tidak ditemukan' : 'Ketik minimal 2 karakter...' }}
-                      </div>
+                    <!-- Admin biasa: read-only -->
+                    <div v-if="!isSuperAdmin"
+                      class="flex items-center h-11 rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+                      {{ authUser.region_name ?? 'Wilayah otomatis dari akun Anda' }}
                     </div>
-                  </div>
 
-                  <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
-                    {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
-                  </p>
+                    <!-- Superadmin: sudah dipilih -->
+                    <template v-else>
+                      <div v-if="selectedRegion"
+                        class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+                        <div class="flex-1 min-w-0">
+                          <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
+                          <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
+                        </div>
+                        <button type="button" @click="clearRegion"
+                          class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                            <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Superadmin: search input -->
+                      <div v-else class="relative">
+                        <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
+                          @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
+                          :class="inputCls('region_id') + ' pr-10'" />
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                          </svg>
+                          <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
+                          </svg>
+                        </span>
+
+                        <!-- Dropdown -->
+                        <div v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
+                          class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
+                          <template v-if="region.results.length > 0">
+                            <button v-for="item in region.results" :key="item.id" type="button"
+                              @mousedown.prevent="selectRegion(item)"
+                              class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                              <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
+                              <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
+                            </button>
+                          </template>
+                          <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
+                            {{ region.keyword.length >= 2 ? 'Wilayah tidak ditemukan' : 'Ketik minimal 2 karakter...' }}
+                          </div>
+                        </div>
+                      </div>
+
+                      <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
+                        {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
+                      </p>
+                    </template>
+                  </div>
                 </div>
               </div>
 
