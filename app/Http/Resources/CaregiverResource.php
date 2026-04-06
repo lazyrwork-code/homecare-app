@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Address;
+use App\Models\Region;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,7 @@ class CaregiverResource extends JsonResource
         $user        = $this->user;
         $homeAddress = $this->home_address ? Address::find($this->home_address) : null;
         $workAddress = $this->work_address ? Address::find($this->work_address) : null;
+        $region     = $user->region_id ? Region::find($user?->region_id) : null;
 
         return [
             'id'          => $this->id,
@@ -28,10 +30,11 @@ class CaregiverResource extends JsonResource
             'profession'  => $this->profession,
             'description' => $this->description,
             'status'      => $this->status,
-            'region'      => $user?->region ? [
-                'id'   => $user->region->id,
-                'name' => $user->region->name,
-            ] : null,
+            'bidang_keahlian'      => $this->bidang_keahlian,
+            'region'      => [
+                'id'   => $user->region_id,
+                'name' => $region ? $region->name : "-"
+            ],
             'photo_profile' => $this->profile_photo_path
                 ? asset('storage/' . $this->profile_photo_path)
                 : null,

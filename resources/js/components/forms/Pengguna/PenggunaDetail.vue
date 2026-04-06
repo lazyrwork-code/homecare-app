@@ -12,6 +12,11 @@ import ComponentCard from '@/components/common/ComponentCard.vue'
 const route  = useRoute()
 const router = useRouter()
 
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-'
+  return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 const currentPageTitle = ref('Detail Pengguna')
 const user             = ref(null)
 const pageLoading      = ref(true)
@@ -188,10 +193,8 @@ const closeEditHeaderModal = () => {
 
 // ── Edit Info ─────────────────────────────────────────────
 const openEditInfoModal = () => {
-  // Lepas prefix 0 untuk ditampilkan di input +62
   const rawPhone = user.value.phone || ''
   const phoneDisplay = rawPhone.startsWith('0') ? rawPhone.slice(1) : rawPhone
-
   editInfoForm.value = {
     email:       user.value.email       || '',
     phone:       phoneDisplay,
@@ -292,118 +295,130 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
 
       <template v-else-if="user">
 
-        <!-- ── Header Card ─────────────────────────────────── -->
-        <ComponentCard>
-          <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-
-            <div class="shrink-0">
-              <img
-                :src="user.profile_photo_url || '/images/user/default.jpg'"
-                :alt="user.name"
-                class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
-              />
-            </div>
-
-            <div class="flex-1 text-center sm:text-left">
-              <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ user.name }}</h2>
-              <div class="mt-3">
-                <span
-                  :class="user.status === 'active'
-                    ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                    : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
-                  class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
-                >
-                  {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
-                </span>
+        <!-- ══════════════════════════════════════════
+             SECTION 1 · Profil
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Profil</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="openEditHeaderModal"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Ubah
+                </button>
+                <button @click="router.push('/pengguna')"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  Kembali
+                </button>
+                <button @click="showDeleteModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-error-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-error-600 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Hapus
+                </button>
               </div>
             </div>
+          </div>
+          <div class="p-5">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <div class="shrink-0">
+                <img
+                  :src="user.profile_photo_url || '/images/user/default.jpg'"
+                  :alt="user.name"
+                  class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
+                />
+              </div>
+              <div class="flex-1 text-center sm:text-left">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ user.name }}</h2>
+                <div class="flex flex-wrap items-center gap-2 mt-3 justify-center sm:justify-start">
+                  <span
+                    :class="user.status === 'active'
+                      ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
+                      : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
+                    class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
+                  >
+                    {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-            <div class="flex flex-wrap gap-2 shrink-0 justify-center sm:justify-end">
-              <button
-                @click="openEditHeaderModal"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <!-- ══════════════════════════════════════════
+             SECTION 2 · Informasi Personal
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
+              </div>
+              <button @click="openEditInfoModal"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
                 Ubah
               </button>
-              <button
-                @click="router.push('/pengguna')"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                Kembali
-              </button>
-              <button
-                @click="showDeleteModal = true"
-                class="inline-flex items-center gap-2 rounded-lg bg-error-500 px-4 py-2 text-sm font-medium text-white hover:bg-error-600 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.email || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">No. Handphone</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.phone || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jenis Kelamin</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ genderLabel(user.gender) }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">
+                  {{ (user.birth_place && formatDate(user.birth_date)) ? `${user.birth_place}, ${formatDate(user.birth_date)}` : (user.birth_place || formatDate(user.birth_date) || '—') }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+             SECTION 3 · Kata Sandi
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">3</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
+              </div>
+              <button @click="showResetModal = true"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
-                Hapus
+                Ubah
               </button>
             </div>
-
           </div>
-        </ComponentCard>
-
-        <!-- ── Informasi Personal ──────────────────────────── -->
-        <ComponentCard title="Informasi Personal">
-
-          <div class="flex justify-end mb-4">
-            <button
-              @click="openEditInfoModal"
-              class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              Ubah
-            </button>
+          <div class="p-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun ini.</p>
           </div>
-
-          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.email || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">No. Handphone</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.phone || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jenis Kelamin</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ genderLabel(user.gender) }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">
-                {{ (user.birth_place && user.birth_date) ? `${user.birth_place}, ${user.birth_date}` : (user.birth_place || user.birth_date || '—') }}
-              </p>
-            </div>
-          </div>
-
-        </ComponentCard>
-
-        <!-- ── Kata Sandi ───────────────────────────────────── -->
-        <ComponentCard>
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Kata Sandi</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Atur ulang kata sandi akun ini</p>
-            </div>
-            <button
-              @click="showResetModal = true"
-              class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
-              Ubah
-            </button>
-          </div>
-        </ComponentCard>
+        </div>
 
       </template>
     </div>
@@ -415,7 +430,6 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
       <div v-if="showDeleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!deleteLoading && (showDeleteModal = false)" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-
           <div class="mb-4 flex items-center justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
               <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -423,7 +437,6 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               </svg>
             </div>
           </div>
-
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Pengguna</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
@@ -432,11 +445,9 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               <br />Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
-
           <div v-if="deleteError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
             {{ deleteError }}
           </div>
-
           <div class="mt-6 flex gap-3">
             <button type="button" @click="showDeleteModal = false" :disabled="deleteLoading"
               class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
@@ -454,7 +465,6 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               <span v-else>Ya, Hapus</span>
             </button>
           </div>
-
         </div>
       </div>
     </Teleport>
@@ -467,20 +477,21 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeResetModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 
-          <div class="mb-4 flex items-center justify-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-warning-50 dark:bg-warning-500/10">
-              <svg class="h-7 w-7 text-warning-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-warning-100 dark:bg-warning-500/20">
+                  <svg class="h-3.5 w-3.5 text-warning-600 dark:text-warning-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">untuk <span class="font-medium text-gray-700 dark:text-gray-300">{{ user?.name }}</span></p>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <div class="text-center mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Kata sandi baru untuk
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ user?.name }}</span>
-            </p>
           </div>
 
           <div v-if="resetSuccess" class="rounded-lg bg-success-50 px-4 py-3 text-sm text-success-600 dark:bg-success-500/10 dark:text-success-400 text-center">
@@ -503,21 +514,15 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                   class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
                 />
                 <span @click="showNewPassword = !showNewPassword" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer">
-                  <svg v-if="!showNewPassword" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" />
-                  </svg>
-                  <svg v-else class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" />
-                  </svg>
+                  <svg v-if="!showNewPassword" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
+                  <svg v-else class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" /></svg>
                 </span>
               </div>
               <p v-if="resetErrors.password" class="mt-1.5 text-xs text-error-500">{{ resetErrors.password }}</p>
             </div>
-
             <div v-if="resetError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
               {{ resetError }}
             </div>
-
             <div class="mt-6 flex gap-3">
               <button type="button" @click="closeResetModal" :disabled="resetLoading"
                 class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
@@ -549,9 +554,21 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditHeaderModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 
-          <div class="mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Profil</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Foto, nama, dan status akun.</p>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Profil</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Foto, nama, dan status akun.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Foto -->
@@ -573,11 +590,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <!-- Nama -->
           <div class="mb-4">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama</label>
-            <input
-              v-model="editHeaderForm.name"
-              type="text"
-              placeholder="Masukkan nama"
-              @blur="validateEditHeader"
+            <input v-model="editHeaderForm.name" type="text" placeholder="Masukkan nama" @blur="validateEditHeader"
               :class="editHeaderErrors.name
                 ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                 : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -586,7 +599,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <p v-if="editHeaderErrors.name" class="mt-1.5 text-xs text-error-500">{{ editHeaderErrors.name }}</p>
           </div>
 
-          <!-- Status toggle -->
+          <!-- Status -->
           <div class="mb-2">
             <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">Status Akun</label>
             <div class="flex gap-3">
@@ -594,8 +607,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 :class="editHeaderForm.status === 'active'
                   ? 'bg-success-50 border-success-400 text-success-700 dark:bg-success-500/15 dark:border-success-500 dark:text-success-400'
                   : 'border-gray-300 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'"
-                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition"
-              >
+                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition">
                 <span :class="editHeaderForm.status === 'active' ? 'bg-success-500' : 'bg-gray-300 dark:bg-gray-600'" class="inline-block h-2 w-2 rounded-full" />
                 Aktif
               </button>
@@ -603,8 +615,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 :class="editHeaderForm.status === 'inactive'
                   ? 'bg-warning-50 border-warning-400 text-warning-700 dark:bg-warning-500/15 dark:border-warning-500 dark:text-warning-400'
                   : 'border-gray-300 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'"
-                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition"
-              >
+                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition">
                 <span :class="editHeaderForm.status === 'inactive' ? 'bg-warning-500' : 'bg-gray-300 dark:bg-gray-600'" class="inline-block h-2 w-2 rounded-full" />
                 Nonaktif
               </button>
@@ -645,9 +656,21 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditInfoModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
 
-          <div class="mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Email, no. handphone, jenis kelamin, dan tanggal lahir.</p>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Email, no. handphone, jenis kelamin, dan tanggal lahir.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Email -->
@@ -656,11 +679,8 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               Email <span class="text-red-500">*</span>
             </label>
             <input
-              v-model="editInfoForm.email"
-              type="email"
-              placeholder="email@example.com"
-              @input="validateEditInfo"
-              @blur="validateEditInfo"
+              v-model="editInfoForm.email" type="email" placeholder="email@example.com"
+              @input="validateEditInfo" @blur="validateEditInfo"
               :class="editInfoErrors.email
                 ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                 : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -677,12 +697,8 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <div class="relative">
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">+62</span>
               <input
-                v-model="editInfoForm.phone"
-                type="text"
-                placeholder="8xxxxxxxxxx"
-                maxlength="13"
-                @input="validateEditInfo"
-                @blur="validateEditInfo"
+                v-model="editInfoForm.phone" type="text" placeholder="8xxxxxxxxxx" maxlength="13"
+                @input="validateEditInfo" @blur="validateEditInfo"
                 :class="editInfoErrors.phone
                   ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                   : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -699,8 +715,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             </label>
             <div class="relative">
               <select
-                v-model="editInfoForm.gender"
-                @change="validateEditInfo"
+                v-model="editInfoForm.gender" @change="validateEditInfo"
                 :class="[
                   editInfoErrors.gender
                     ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
@@ -728,11 +743,8 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               Tempat Lahir <span class="text-red-500">*</span>
             </label>
             <input
-              v-model="editInfoForm.birth_place"
-              type="text"
-              placeholder="Kota kelahiran"
-              @input="validateEditInfo"
-              @blur="validateEditInfo"
+              v-model="editInfoForm.birth_place" type="text" placeholder="Kota kelahiran"
+              @input="validateEditInfo" @blur="validateEditInfo"
               :class="editInfoErrors.birth_place
                 ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                 : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"

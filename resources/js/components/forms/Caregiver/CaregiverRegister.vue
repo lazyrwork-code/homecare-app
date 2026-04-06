@@ -21,6 +21,7 @@ const newCaregiverId      = ref(null)
 const photoPreview        = ref('')
 const ktpPreview          = ref('')
 const sameAsHome          = ref(false)
+const showDocumentModal   = ref(false)
 
 const flatpickrConfig = {
   dateFormat: 'Y-m-d',
@@ -488,6 +489,10 @@ const handleSubmit = async () => {
     if (documentQueue.value.length > 0) await uploadQueuedDocuments(caregiverId)
     newCaregiverId.value   = caregiverId
     showSuccessModal.value = true
+    setTimeout(() => {
+      showSuccessModal.value = false
+      router.push(caregiverId ? `/caregiver/${caregiverId}` : '/caregivers')
+    }, 2000)
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
     else generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
@@ -1157,18 +1162,26 @@ const selectCls = (field, hasValue = true) =>
           ══════════════════════════════════════════ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">5</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">5</span>
+                  <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
+                </div>
+                <button type="button" @click="showDocumentModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition">
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Dokumen
+                </button>
               </div>
             </div>
-            <div class="p-5 space-y-5">
+            <div class="p-5">
 
-              <!-- Foto KTP dengan preview -->
-              <div>
+              <!-- Foto KTP -->
+              <div class="mb-5">
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto KTP <span class="text-red-500">*</span></label>
                 <div class="flex items-start gap-4">
-                  <!-- KTP Preview -->
                   <div v-if="ktpPreview" class="relative shrink-0">
                     <img :src="ktpPreview" alt="Preview KTP" class="h-20 w-32 rounded-lg object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
                     <button type="button" @click="ktpPreview = ''; form.ktp = null"
@@ -1191,14 +1204,50 @@ const selectCls = (field, hasValue = true) =>
                 </div>
               </div>
 
-              <hr class="border-gray-100 dark:border-gray-800" />
+              <hr class="border-gray-100 dark:border-gray-800 mb-5" />
 
-              <!-- Dokumen tambahan -->
+              <!-- List Dokumen Queue -->
               <div>
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-400 mb-1">Dokumen Lainnya</p>
                 <p class="text-xs text-gray-400 mb-3">Opsional. Bisa ditambah/diubah setelah caregiver disimpan.</p>
-                <DocumentUploader :caregiver-id="0" :offline-mode="true" :initial-documents="[]"
-                  @queued="onDocumentQueued" @deleted="onDocumentRemoved" />
+
+                <!-- Empty state -->
+                <div v-if="documentQueue.length === 0"
+                  class="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 py-8 text-center">
+                  <svg class="h-8 w-8 text-gray-300 dark:text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <p class="text-sm text-gray-400">Belum ada dokumen ditambahkan</p>
+                  <button type="button" @click="showDocumentModal = true"
+                    class="mt-2 text-xs text-brand-500 hover:text-brand-600 transition font-medium">
+                    + Tambah sekarang
+                  </button>
+                </div>
+
+                <!-- Document list -->
+                <ul v-else class="space-y-2">
+                  <li v-for="doc in documentQueue" :key="doc._tempId"
+                    class="flex items-center gap-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 px-4 py-3">
+                    <!-- Icon file -->
+                    <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-500/10">
+                      <svg class="h-4.5 w-4.5 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <!-- Info -->
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ doc.name || doc.file?.name || 'Dokumen' }}</p>
+                      <p class="text-xs text-gray-400 mt-0.5">{{ doc.type || '-' }} · {{ doc.file ? (doc.file.size / 1024 / 1024).toFixed(2) + ' MB' : '' }}</p>
+                    </div>
+                    <!-- Hapus -->
+                    <button type="button" @click="onDocumentRemoved(doc)"
+                      class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                  </li>
+                </ul>
               </div>
 
             </div>
@@ -1271,7 +1320,7 @@ const selectCls = (field, hasValue = true) =>
 
     <!-- Success Modal -->
     <Teleport to="body">
-      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div v-if="showSuccessModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <div class="flex flex-col items-center text-center gap-3">
@@ -1286,12 +1335,40 @@ const selectCls = (field, hasValue = true) =>
             </div>
           </div>
           <div class="mt-6 flex justify-center">
-            <button type="button" @click="finishAndRedirect"
-              class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition">
-              Lihat Detail Caregiver
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Document Modal -->
+    <Teleport to="body">
+      <div v-if="showDocumentModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="showDocumentModal = false" />
+        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
+          <!-- Header -->
+          <div class="flex items-center justify-between mb-5">
+            <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Tambah Dokumen</h4>
+            <button type="button" @click="showDocumentModal = false"
+              class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
             </button>
           </div>
+
+          <!-- DocumentUploader -->
+          <DocumentUploader :caregiver-id="0" :offline-mode="true" :initial-documents="[]"
+            @queued="onDocumentQueued" @deleted="onDocumentRemoved" />
+
+          <!-- Footer -->
+          <div class="mt-5 flex justify-end">
+            <button type="button" @click="showDocumentModal = false"
+              class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition">
+              Selesai
+            </button>
+          </div>
+
         </div>
       </div>
     </Teleport>

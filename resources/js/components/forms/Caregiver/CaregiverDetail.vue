@@ -1,10 +1,374 @@
+<script setup>
+import { ref, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import axios from 'axios'
+import flatPickr from 'vue-flatpickr-component'
+import 'flatpickr/dist/flatpickr.css'
+import { Indonesian } from 'flatpickr/dist/l10n/id.js'
+import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
+import AdminLayout from '@/components/layout/AdminLayout.vue'
+import ComponentCard from '@/components/common/ComponentCard.vue'
+import DocumentUploader from '@/components/common/DocumentUploader.vue'
+
+const route  = useRoute()
+const router = useRouter()
+
+const currentPageTitle = ref('Detail Caregiver')
+const caregiver        = ref(null)
+const pageLoading      = ref(true)
+const pageError        = ref('')
+
+// ── Helpers ───────────────────────────────────────────────
+const formatDate = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'
+const genderLabel = (v) => v === 'male' ? 'Laki-laki' : v === 'female' ? 'Perempuan' : '—'
+const statusLabel = (v) => ({ active: 'Aktif', inactive: 'Nonaktif', suspended: 'Suspended', pending: 'Pending', request_delete: 'Request Delete' })[v] ?? v
+const statusClass = (v) => ({
+  active:         'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500',
+  inactive:       'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400',
+  suspended:      'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400',
+  pending:        'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+  request_delete: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+})[v] ?? 'bg-gray-100 text-gray-600'
+
+const maxBirthDate = (() => {
+  const d = new Date(); d.setFullYear(d.getFullYear() - 17); return d.toISOString().split('T')[0]
+})()
+const flatpickrConfig = { locale: Indonesian, dateFormat: 'Y-m-d', maxDate: maxBirthDate }
+
+const keahlianOptions = [
+  'Perawatan Lansia','Perawatan Pasca Operasi','Fisioterapi','Perawatan Luka',
+  'Perawatan Anak','Rehabilitasi','Perawatan Paliatif','Manajemen Obat',
+  'Perawatan Demensia','Perawatan Stroke','Perawatan Diabetes','Terapi Wicara',
+]
+const profesiOptions = ['Caregiver','Perawat','Dokter','Bidan','Fisioterapis']
+const statusOptions  = [
+  { value: 'active',         label: 'Aktif' },
+  { value: 'inactive',       label: 'Nonaktif' },
+  { value: 'suspended',      label: 'Suspended' },
+  { value: 'pending',        label: 'Pending' },
+  { value: 'request_delete', label: 'Request Delete' },
+]
+
+// ── Load ──────────────────────────────────────────────────
+onMounted(async () => {
+  try {
+    const res = await axios.get(`/admin/caregivers/${route.params.id}`)
+    caregiver.value = res.data.data || res.data
+  } catch (err) {
+    pageError.value = err.response?.data?.message || 'Gagal memuat data caregiver.'
+  } finally {
+    pageLoading.value = false
+  }
+})
+
+// ── Delete ────────────────────────────────────────────────
+const showDeleteModal = ref(false)
+const deleteLoading   = ref(false)
+const deleteError     = ref('')
+const confirmDelete   = async () => {
+  deleteLoading.value = true; deleteError.value = ''
+  try {
+    await axios.delete(`/admin/caregivers/${route.params.id}`)
+    router.push('/caregiver')
+  } catch (err) {
+    deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver.'
+  } finally { deleteLoading.value = false }
+}
+
+// ── INPUT CLASSES ─────────────────────────────────────────
+const inputCls = (err) =>
+  `h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 ${
+    err ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+        : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'
+  }`
+
+// ════════════════════════════════════════════════════════
+// SECTION 1 · Profil — modal ubah foto, nama, status
+// ════════════════════════════════════════════════════════
+const showEditProfilModal = ref(false)
+const editProfilLoading   = ref(false)
+const editProfilError     = ref('')
+const editProfilErrors    = ref({})
+const editProfilForm      = ref({ name: '', status: 'active', photo: null })
+const photoPreview        = ref(null)
+
+const openEditProfil = () => {
+  editProfilForm.value = { name: caregiver.value.name || '', status: caregiver.value.status || 'active', photo: null }
+  photoPreview.value      = caregiver.value.photo_profile || null
+  editProfilError.value   = ''
+  editProfilErrors.value  = {}
+  showEditProfilModal.value = true
+}
+const onPhotoChange = (e) => {
+  const file = e.target.files[0]; if (!file) return
+  editProfilForm.value.photo = file
+  photoPreview.value = URL.createObjectURL(file)
+}
+const confirmEditProfil = async () => {
+  editProfilErrors.value = {}
+  if (!editProfilForm.value.name.trim()) { editProfilErrors.value.name = 'Nama wajib diisi.'; return }
+  editProfilLoading.value = true; editProfilError.value = ''
+  try {
+    const fd = new FormData()
+    fd.append('name',   editProfilForm.value.name.trim())
+    fd.append('status', editProfilForm.value.status)
+    if (editProfilForm.value.photo) fd.append('photo_profile', editProfilForm.value.photo)
+    const res = await axios.post(`/admin/caregivers/${route.params.id}?_method=PATCH`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditProfilModal.value = false
+  } catch (err) {
+    editProfilError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editProfilLoading.value = false }
+}
+const closeEditProfil = () => { if (editProfilLoading.value) return; showEditProfilModal.value = false }
+
+// ════════════════════════════════════════════════════════
+// SECTION 2 · Informasi Personal — modal ubah
+// ════════════════════════════════════════════════════════
+const showEditInfoModal = ref(false)
+const editInfoLoading   = ref(false)
+const editInfoError     = ref('')
+const editInfoErrors    = ref({})
+const editInfoForm      = ref({ name: '', gender: '', birth_place: '', birth_date: '', email: '', phone: '', nik: '' })
+
+const openEditInfo = () => {
+  const raw = caregiver.value.phone || ''
+  editInfoForm.value = {
+    name:        caregiver.value.name        || '',
+    gender:      caregiver.value.gender      || '',
+    birth_place: caregiver.value.birth_place || '',
+    birth_date:  caregiver.value.birth_date  || '',
+    email:       caregiver.value.user?.email || caregiver.value.email || '',
+    phone:       raw.startsWith('0') ? raw.slice(1) : raw,
+    nik:         caregiver.value.nik         || '',
+  }
+  editInfoError.value   = ''
+  editInfoErrors.value  = {}
+  showEditInfoModal.value = true
+}
+const validateEditInfo = () => {
+  const e = {}
+  if (!editInfoForm.value.name.trim()) e.name = 'Nama wajib diisi.'
+  else if (!/^[a-zA-Z\s]+$/.test(editInfoForm.value.name)) e.name = 'Hanya huruf.'
+  if (!editInfoForm.value.gender) e.gender = 'Wajib dipilih.'
+  if (!editInfoForm.value.birth_place.trim()) e.birth_place = 'Wajib diisi.'
+  if (!editInfoForm.value.birth_date) { e.birth_date = 'Wajib diisi.' }
+  else {
+    const today = new Date(), birth = new Date(editInfoForm.value.birth_date)
+    let age = today.getFullYear() - birth.getFullYear()
+    const m = today.getMonth() - birth.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+    if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
+  }
+  if (!editInfoForm.value.email.trim()) e.email = 'Email wajib diisi.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editInfoForm.value.email)) e.email = 'Format email tidak valid.'
+  const p = editInfoForm.value.phone
+  if (!p) e.phone = 'Wajib diisi.'
+  else if (!/^\d+$/.test(p)) e.phone = 'Hanya angka.'
+  else if (!p.startsWith('8')) e.phone = 'Harus diawali angka 8.'
+  else if (p.length < 9 || p.length > 13) e.phone = 'Harus 9–13 digit.'
+  if (!editInfoForm.value.nik) e.nik = 'NIK wajib diisi.'
+  else if (!/^\d{16}$/.test(editInfoForm.value.nik)) e.nik = 'Harus 16 digit angka.'
+  editInfoErrors.value = e
+  return Object.keys(e).length === 0
+}
+const confirmEditInfo = async () => {
+  if (!validateEditInfo()) return
+  editInfoLoading.value = true; editInfoError.value = ''
+  try {
+    const res = await axios.patch(`/admin/caregivers/${route.params.id}`, {
+      name:        editInfoForm.value.name.trim(),
+      gender:      editInfoForm.value.gender,
+      birth_place: editInfoForm.value.birth_place.trim(),
+      birth_date:  editInfoForm.value.birth_date,
+      email:       editInfoForm.value.email.trim(),
+      phone:       '0' + editInfoForm.value.phone,
+      nik:         editInfoForm.value.nik,
+    })
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditInfoModal.value = false
+  } catch (err) {
+    if (err.response?.status === 422) editInfoErrors.value = err.response.data.errors || {}
+    else editInfoError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editInfoLoading.value = false }
+}
+const closeEditInfo = () => { if (editInfoLoading.value) return; showEditInfoModal.value = false }
+
+// ════════════════════════════════════════════════════════
+// SECTION 3 · Tentang Caregiver — modal ubah
+// ════════════════════════════════════════════════════════
+const showEditTentangModal = ref(false)
+const editTentangLoading   = ref(false)
+const editTentangError     = ref('')
+const editTentangErrors    = ref({})
+const editTentangForm      = ref({ profession: '', region_id: '', no_str: '', bidang_keahlian: [], description: '' })
+
+// Region search (superadmin)
+const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
+const isSuperAdmin = authUser.role === 'superadmin'
+const selectedRegion = ref(null)
+const regionSearch   = ref({ keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null })
+const onRegionInput = () => {
+  regionSearch.value.showDropdown = true; selectedRegion.value = null; editTentangForm.value.region_id = ''
+  clearTimeout(regionSearch.value.debounceTimer)
+  if (regionSearch.value.keyword.length < 2) { regionSearch.value.results = []; return }
+  regionSearch.value.debounceTimer = setTimeout(async () => {
+    regionSearch.value.loading = true
+    try {
+      const res = await axios.get('/admin/regions', { params: { keyword: regionSearch.value.keyword, limit: 10 } })
+      regionSearch.value.results = res.data.data || []
+    } catch { regionSearch.value.results = [] }
+    finally { regionSearch.value.loading = false }
+  }, 400)
+}
+const selectRegion = (item) => {
+  selectedRegion.value = item; editTentangForm.value.region_id = item.id
+  regionSearch.value.showDropdown = false; regionSearch.value.keyword = ''
+  delete editTentangErrors.value.region_id
+}
+const clearRegion = () => { selectedRegion.value = null; editTentangForm.value.region_id = ''; regionSearch.value.keyword = ''; regionSearch.value.results = [] }
+
+// Keahlian tag input
+const keahlianInput        = ref('')
+const filteredKeahlian     = ref([])
+const showKeahlianDropdown = ref(false)
+const onKeahlianInput = () => {
+  const q = keahlianInput.value.trim().toLowerCase()
+  if (!q) { filteredKeahlian.value = []; return }
+  filteredKeahlian.value = keahlianOptions.filter(k => k.toLowerCase().includes(q) && !editTentangForm.value.bidang_keahlian.includes(k))
+  showKeahlianDropdown.value = true
+}
+const addKeahlian = (k) => {
+  if (!editTentangForm.value.bidang_keahlian.includes(k)) editTentangForm.value.bidang_keahlian.push(k)
+  keahlianInput.value = ''; filteredKeahlian.value = []; showKeahlianDropdown.value = false
+}
+const addKeahlianFromInput = () => {
+  const v = keahlianInput.value.trim()
+  if (v && !editTentangForm.value.bidang_keahlian.includes(v)) editTentangForm.value.bidang_keahlian.push(v)
+  keahlianInput.value = ''; filteredKeahlian.value = []; showKeahlianDropdown.value = false
+}
+const removeKeahlian = (k) => { editTentangForm.value.bidang_keahlian = editTentangForm.value.bidang_keahlian.filter(x => x !== k) }
+
+const openEditTentang = () => {
+  editTentangForm.value = {
+    profession:      caregiver.value.profession      || '',
+    region_id:       caregiver.value.region?.id      || '',
+    no_str:          caregiver.value.no_str           || '',
+    bidang_keahlian: [...(caregiver.value.bidang_keahlian || [])],
+    description:     caregiver.value.description     || '',
+  }
+  selectedRegion.value = caregiver.value.region
+    ? { id: caregiver.value.region.id, name: caregiver.value.region.name, kabupaten: caregiver.value.region.kabupaten }
+    : null
+  editTentangError.value  = ''
+  editTentangErrors.value = {}
+  showEditTentangModal.value = true
+}
+const validateEditTentang = () => {
+  const e = {}
+  if (!editTentangForm.value.profession) e.profession = 'Wajib dipilih.'
+  editTentangErrors.value = e
+  return Object.keys(e).length === 0
+}
+const confirmEditTentang = async () => {
+  if (!validateEditTentang()) return
+  editTentangLoading.value = true; editTentangError.value = ''
+  try {
+    const res = await axios.patch(`/admin/caregivers/${route.params.id}`, {
+      profession:      editTentangForm.value.profession,
+      region_id:       editTentangForm.value.region_id || undefined,
+      bidang_keahlian: editTentangForm.value.bidang_keahlian,
+      description:     editTentangForm.value.description,
+    })
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditTentangModal.value = false
+  } catch (err) {
+    if (err.response?.status === 422) editTentangErrors.value = err.response.data.errors || {}
+    else editTentangError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editTentangLoading.value = false }
+}
+const closeEditTentang = () => { if (editTentangLoading.value) return; showEditTentangModal.value = false }
+
+// ════════════════════════════════════════════════════════
+// SECTION 5 · Berkas Dokumen — modal KTP
+// ════════════════════════════════════════════════════════
+const showEditKtpModal = ref(false)
+const editKtpLoading   = ref(false)
+const editKtpError     = ref('')
+const editKtpErrors    = ref({})
+const ktpFile          = ref(null)
+const ktpPreview       = ref(null)
+
+const openEditKtp = () => {
+  ktpFile.value = null; ktpPreview.value = caregiver.value.ktp || null
+  editKtpError.value = ''; editKtpErrors.value = {}; showEditKtpModal.value = true
+}
+const onKtpChange = (e) => {
+  const file = e.target.files[0]; if (!file) return
+  if (!['image/jpeg','image/png'].includes(file.type)) { editKtpErrors.value.ktp = 'Harus JPG atau PNG.'; return }
+  if (file.size > 10 * 1024 * 1024) { editKtpErrors.value.ktp = 'Maks 10MB.'; return }
+  delete editKtpErrors.value.ktp
+  ktpFile.value = file; ktpPreview.value = URL.createObjectURL(file)
+}
+const confirmEditKtp = async () => {
+  if (!ktpFile.value) { editKtpErrors.value.ktp = 'Pilih file KTP terlebih dahulu.'; return }
+  editKtpLoading.value = true; editKtpError.value = ''
+  try {
+    const fd = new FormData(); fd.append('ktp', ktpFile.value)
+    const res = await axios.post(`/admin/caregivers/${route.params.id}?_method=PATCH`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditKtpModal.value = false
+  } catch (err) {
+    editKtpError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editKtpLoading.value = false }
+}
+const closeEditKtp = () => { if (editKtpLoading.value) return; showEditKtpModal.value = false }
+
+// ════════════════════════════════════════════════════════
+// SECTION 6 · Reset Password
+// ════════════════════════════════════════════════════════
+const showResetModal  = ref(false)
+const resetLoading    = ref(false)
+const resetError      = ref('')
+const resetSuccess    = ref(false)
+const newPassword     = ref('')
+const showNewPassword = ref(false)
+const resetErrors     = ref({})
+
+const validateNewPassword = () => {
+  const v = newPassword.value
+  if (!v) resetErrors.value.password = 'Password wajib diisi.'
+  else if (v.length < 8) resetErrors.value.password = 'Minimal 8 karakter.'
+  else delete resetErrors.value.password
+}
+const confirmResetPassword = async () => {
+  validateNewPassword(); if (Object.keys(resetErrors.value).length > 0) return
+  resetLoading.value = true; resetError.value = ''; resetSuccess.value = false
+  try {
+    await axios.post(`/admin/caregivers/${route.params.id}/reset-password`, { password: newPassword.value })
+    resetSuccess.value = true; newPassword.value = ''
+    setTimeout(() => { showResetModal.value = false; resetSuccess.value = false }, 2000)
+  } catch (err) {
+    resetError.value = err.response?.data?.message || 'Gagal mengubah kata sandi.'
+  } finally { resetLoading.value = false }
+}
+const closeResetModal = () => {
+  if (resetLoading.value) return
+  showResetModal.value = false; resetSuccess.value = false; resetError.value = ''; newPassword.value = ''; resetErrors.value = {}
+}
+</script>
+
 <template>
   <AdminLayout>
     <PageBreadcrumb :pageTitle="currentPageTitle" />
     <div class="space-y-5 sm:space-y-6">
 
       <!-- Loading -->
-      <div v-if="loading" class="flex items-center justify-center py-20">
+      <div v-if="pageLoading" class="flex items-center justify-center py-20">
         <svg class="animate-spin h-8 w-8 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -12,414 +376,310 @@
       </div>
 
       <!-- Error -->
-      <div v-else-if="error" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-        {{ error }}
+      <div v-else-if="pageError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
+        {{ pageError }}
+        <button @click="router.push('/caregiver')" class="ml-2 underline">Kembali</button>
       </div>
 
       <template v-else-if="caregiver">
 
-        <!-- Header Card -->
-        <ComponentCard>
-          <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-            <div class="shrink-0">
-              <img
-                :src="caregiver.photo_profile || '/images/user/default.jpg'"
-                :alt="caregiver.name"
-                class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
-              />
-            </div>
-            <div class="flex-1 text-center sm:text-left">
-              <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ caregiver.name }}</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ caregiver.user?.email || caregiver.email }}</p>
-              <div class="flex flex-wrap gap-2 mt-3 justify-center sm:justify-start">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                  <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                  {{ caregiver.profession }}
-                </span>
-                <span :class="[
-                  'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium',
-                  caregiver.status === 'active'
-                    ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                    : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
-                ]">
-                  {{ caregiver.status === 'active' ? 'Aktif' : 'Tidak Aktif' }}
-                </span>
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                  {{ caregiver.gender === 'male' ? '♂ Laki-laki' : '♀ Perempuan' }}
-                </span>
+        <!-- ══ SECTION 1 · Profil ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Profil</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="openEditProfil"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  Ubah
+                </button>
+                <button @click="router.push('/caregiver')"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  Kembali
+                </button>
+                <button @click="showDeleteModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-error-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-error-600 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  Hapus
+                </button>
               </div>
             </div>
-            <div class="flex gap-2 shrink-0">
-              <button
-                @click="$router.push(`/caregiver/${caregiver.user_id}/edit`)"
-                class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                Edit
-              </button>
-              <button
-                @click="showDeleteModal = true"
-                class="inline-flex items-center gap-2 rounded-lg bg-error-500 px-4 py-2 text-sm font-medium text-white hover:bg-error-600 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                Hapus
-              </button>
-              <button
-                @click="$router.push('/caregiver')"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                Kembali
+          </div>
+          <div class="p-5">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <div class="shrink-0">
+                <img :src="caregiver.photo_profile || '/images/user/default.jpg'" :alt="caregiver.name"
+                  class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20" />
+              </div>
+              <div class="flex-1 text-center sm:text-left">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ caregiver.name }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ caregiver.user?.email || caregiver.email || '—' }}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-3 justify-center sm:justify-start">
+                  <span :class="statusClass(caregiver.status)" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium">
+                    {{ statusLabel(caregiver.status) }}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                    {{ caregiver.profession || '—' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ SECTION 2 · Informasi Personal ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
+              </div>
+              <button @click="openEditInfo"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                Ubah
               </button>
             </div>
           </div>
-        </ComponentCard>
-
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-          <!-- Informasi Akun -->
-          <ComponentCard title="Informasi Akun">
-            <dl class="space-y-4">
-              <div>
-                <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Email</dt>
-                <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.user?.email || caregiver.email || '-' }}</dd>
-              </div>
-            </dl>
-          </ComponentCard>
-
-          <!-- Data Diri -->
-          <ComponentCard title="Data Diri">
-            <dl class="space-y-4">
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">NIK</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 font-mono">{{ caregiver.nik || '-' }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">No. STR</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 font-mono">{{ caregiver.no_str || '-' }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Jenis Kelamin</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.gender === 'male' ? 'Laki-laki' : caregiver.gender === 'female' ? 'Perempuan' : '-' }}</dd>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tempat Lahir</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.birth_place || '-' }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tanggal Lahir</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ formatDate(caregiver.birth_date) }}</dd>
-                </div>
-              </div>
-              <div>
-                <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Profesi</dt>
-                <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.profession || '-' }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Wilayah</dt>
-                <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.region?.name ?? '-' }}</dd>
-              </div>
-              <div v-if="caregiver.description">
-                <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Deskripsi</dt>
-                <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.description }}</dd>
-              </div>
-            </dl>
-          </ComponentCard>
-
-          <!-- Alamat Rumah -->
-          <ComponentCard title="Alamat Rumah">
-            <dl class="space-y-3">
-              <template v-if="caregiver.home_address">
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Jalan</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.home_address.street_address || '-' }}</dd>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.sub_district || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.district || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kota / Kabupaten</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.city || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.province || '-' }}</dd>
-                  </div>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kode Pos</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.postal_code || '-' }}</dd>
-                </div>
-              </template>
-              <dd v-else class="text-sm text-gray-400">-</dd>
-            </dl>
-          </ComponentCard>
-
-          <!-- Alamat Kerja -->
-          <ComponentCard title="Alamat Kerja (Fasyankes)">
-            <dl class="space-y-3">
-              <template v-if="caregiver.work_address">
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Fasyankes</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.work_address.street_address || '-' }}</dd>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.sub_district || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.district || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kota / Kabupaten</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.city || '-' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi</dt>
-                    <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.province || '-' }}</dd>
-                  </div>
-                </div>
-                <div>
-                  <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kode Pos</dt>
-                  <dd class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.postal_code || '-' }}</dd>
-                </div>
-              </template>
-              <dd v-else class="text-sm text-gray-400">-</dd>
-            </dl>
-          </ComponentCard>
-
-          <!-- Foto -->
-          <ComponentCard title="Foto" class="sm:col-span-2">
+          <div class="p-5">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Foto Profil</p>
-                <div v-if="caregiver.photo_profile" class="relative group">
-                  <img :src="caregiver.photo_profile" alt="Foto Profil" class="w-full h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
-                  <a :href="caregiver.photo_profile" target="_blank" class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span class="text-white text-xs font-medium">Lihat Penuh</span>
-                  </a>
-                </div>
-                <p v-else class="text-sm text-gray-400">-</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Nama</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.name || '—' }}</p>
               </div>
               <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Foto KTP</p>
-                <div v-if="caregiver.ktp" class="relative group">
-                  <img :src="caregiver.ktp" alt="Foto KTP" class="w-full h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
-                  <a :href="caregiver.ktp" target="_blank" class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span class="text-white text-xs font-medium">Lihat Penuh</span>
-                  </a>
-                </div>
-                <p v-else class="text-sm text-gray-400">-</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jenis Kelamin</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ genderLabel(caregiver.gender) }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">
+                  {{ [caregiver.birth_place, formatDate(caregiver.birth_date)].filter(Boolean).join(', ') || '—' }}
+                </p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.user?.email || caregiver.email || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">No. Handphone</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.phone || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">NIK</p>
+                <p class="text-sm font-mono text-gray-800 dark:text-white/90">{{ caregiver.nik || '—' }}</p>
               </div>
             </div>
-          </ComponentCard>
+          </div>
+        </div>
 
-          <!-- Dokumen -->
-          <ComponentCard title="Dokumen" class="sm:col-span-2">
-            <DocumentUploader
-              :caregiver-id="caregiver.user_id"
-              :initial-documents="caregiver.documents || []"
-              :readonly="true"
-            />
-          </ComponentCard>
-
-          <!-- Layanan yang Dikuasai -->
-          <ComponentCard title="Layanan yang Dikuasai">
-            <div class="space-y-3">
-              <div v-for="service in allServices" :key="service.id"
-                class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-700">
-                <div>
-                  <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ service.name }}</p>
-                  <p class="text-xs text-gray-400 mt-0.5">{{ service.description || '-' }}</p>
-                </div>
-                <button type="button" @click="toggleService(service.id)"
-                  :class="selectedServiceIds.includes(service.id) ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-700'"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition">
-                  <span :class="selectedServiceIds.includes(service.id) ? 'translate-x-6' : 'translate-x-1'"
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition" />
-                </button>
+        <!-- ══ SECTION 3 · Tentang Caregiver ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">3</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Tentang Caregiver</h4>
               </div>
-              <p v-if="allServices.length === 0" class="text-sm text-gray-400 text-center py-4">Belum ada layanan tersedia.</p>
-              <div v-if="serviceToggleLoading" class="mt-3 text-xs text-gray-400 text-center animate-pulse">Menyimpan...</div>
-            </div>
-            <div v-if="serviceToggleError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-              {{ serviceToggleError }}
-            </div>
-          </ComponentCard>
-
-          <!-- Harga Khusus -->
-          <ComponentCard title="Harga Khusus Layanan">
-            <div class="flex justify-end mb-4">
-              <button @click="openAddPrice"
-                class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Tambah Harga
+              <button @click="openEditTentang"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                Ubah
               </button>
             </div>
-            <div class="max-w-full overflow-x-auto">
-              <table class="min-w-full">
-                <thead>
-                  <tr class="border-b border-gray-200 dark:border-gray-700">
-                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Layanan</p></th>
-                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Opsi</p></th>
-                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Dasar</p></th>
-                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Harga Khusus</p></th>
-                    <th class="px-4 py-3 text-left"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Aksi</p></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                  <tr v-for="(price, i) in prices" :key="i" class="border-t border-gray-100 dark:border-gray-800">
-                    <td class="px-4 py-4"><p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ price.service_option?.service?.name || '-' }}</p></td>
-                    <td class="px-4 py-4"><p class="text-sm text-gray-500 dark:text-gray-400">{{ price.service_option?.option_name || '-' }}</p></td>
-                    <td class="px-4 py-4"><p class="text-sm text-gray-500 dark:text-gray-400">{{ formatPrice(price.service_option?.base_price) }}</p></td>
-                    <td class="px-4 py-4"><p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ formatPrice(price.custom_price) }}</p></td>
-                    <td class="px-4 py-4">
-                      <div class="flex items-center gap-2">
-                        <button @click="openEditPrice(price)"
-                          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                        </button>
-                        <button @click="openDeletePrice(price)"
-                          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  <tr v-if="prices.length === 0">
-                    <td colspan="5" class="px-4 py-6 text-center text-gray-400 text-theme-sm">Belum ada harga khusus.</td>
-                  </tr>
-                </tbody>
-              </table>
+          </div>
+          <div class="p-5">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Profesi</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.profession || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Wilayah</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.region?.name || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">No. STR</p>
+                <p class="text-sm font-mono text-gray-800 dark:text-white/90">{{ caregiver.no_str || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Bidang Keahlian</p>
+                <div v-if="caregiver.bidang_keahlian?.length" class="flex flex-wrap gap-1.5 mt-1">
+                  <span v-for="k in caregiver.bidang_keahlian" :key="k"
+                    class="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
+                    {{ k }}
+                  </span>
+                </div>
+                <p v-else class="text-sm text-gray-400">—</p>
+              </div>
+              <div class="sm:col-span-2">
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Deskripsi</p>
+                <p class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.description || '—' }}</p>
+              </div>
             </div>
-          </ComponentCard>
-
+          </div>
         </div>
+
+        <!-- ══ SECTION 4 · Alamat ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-2">
+              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">4</span>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat</h4>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <!-- Alamat Rumah -->
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Rumah</p>
+                <dl class="space-y-3">
+                  <template v-if="caregiver.home_address">
+                    <div>
+                      <dt class="text-xs text-gray-400 mb-0.5">Jalan</dt>
+                      <dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.home_address.street_address || '—' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kelurahan</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.sub_district || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kecamatan</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.district || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kab / Kota</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.city || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Provinsi</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.province || '—' }}</dd>
+                      </div>
+                    </div>
+                  </template>
+                  <dd v-else class="text-sm text-gray-400">—</dd>
+                </dl>
+              </div>
+              <!-- Alamat Kerja -->
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Kerja (Fasyankes)</p>
+                <dl class="space-y-3">
+                  <template v-if="caregiver.work_address">
+                    <div>
+                      <dt class="text-xs text-gray-400 mb-0.5">Fasyankes</dt>
+                      <dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.work_address.street_address || '—' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kelurahan</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.sub_district || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kecamatan</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.district || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Kab / Kota</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.city || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Provinsi</dt>
+                        <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.province || '—' }}</dd>
+                      </div>
+                    </div>
+                  </template>
+                  <dd v-else class="text-sm text-gray-400">—</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ SECTION 5 · Berkas Dokumen ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-2">
+              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">5</span>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
+            </div>
+          </div>
+          <div class="p-5 space-y-5">
+            <!-- Foto KTP -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Foto KTP</p>
+                <button @click="openEditKtp"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  Ubah
+                </button>
+              </div>
+              <div v-if="caregiver.ktp" class="relative group w-fit">
+                <img :src="caregiver.ktp" alt="Foto KTP" class="h-32 w-52 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
+                <a :href="caregiver.ktp" target="_blank"
+                  class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span class="text-white text-xs font-medium">Lihat Penuh</span>
+                </a>
+              </div>
+              <p v-else class="text-sm text-gray-400">—</p>
+            </div>
+
+            <hr class="border-gray-100 dark:border-gray-800" />
+
+            <!-- Dokumen Lainnya -->
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Dokumen Lainnya</p>
+              <DocumentUploader
+                :caregiver-id="caregiver.user_id"
+                :initial-documents="caregiver.documents || []"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ SECTION 6 · Kata Sandi ══ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">6</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
+              </div>
+              <button @click="showResetModal = true"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                Ubah
+              </button>
+            </div>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun caregiver ini.</p>
+          </div>
+        </div>
+
       </template>
     </div>
 
-    <!-- Modal Tambah/Edit Harga -->
-    <Teleport to="body">
-      <div v-if="priceModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
-        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closePriceModal" />
-        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-5">
-            {{ priceModal.isEdit ? 'Edit Harga Khusus' : 'Tambah Harga Khusus' }}
-          </h3>
-          <form @submit.prevent="submitPrice" class="space-y-4">
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Opsi Layanan <span class="text-red-500">*</span></label>
-              <div class="relative">
-                <select v-model="priceForm.service_option_id" :disabled="priceModal.isEdit"
-                  class="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50">
-                  <option value="" disabled>Pilih opsi layanan</option>
-                  <optgroup v-for="service in serviceOptions" :key="service.id" :label="service.name">
-                    <option v-for="opt in service.options" :key="opt.id" :value="opt.id">
-                      {{ opt.option_name }} — {{ formatPrice(opt.base_price) }}
-                    </option>
-                  </optgroup>
-                </select>
-                <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                  <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-              </div>
-              <p v-if="priceErrors.service_option_id" class="mt-1.5 text-xs text-error-500">{{ priceErrors.service_option_id }}</p>
-            </div>
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Harga Khusus <span class="text-red-500">*</span></label>
-              <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500">Rp</span>
-                <input v-model="priceForm.custom_price" type="number" min="0" placeholder="0"
-                  class="h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-              </div>
-              <p v-if="selectedBasePrice" class="mt-1 text-xs text-gray-400">Harga dasar: {{ formatPrice(selectedBasePrice) }}</p>
-              <p v-if="priceErrors.custom_price" class="mt-1.5 text-xs text-error-500">{{ priceErrors.custom_price }}</p>
-            </div>
-            <div v-if="priceModal.error" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ priceModal.error }}</div>
-            <div class="flex justify-end gap-3 pt-2">
-              <button type="button" @click="closePriceModal" :disabled="priceModal.loading"
-                class="px-5 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
-              <button type="submit" :disabled="priceModal.loading"
-                class="px-5 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition">
-                {{ priceModal.loading ? 'Menyimpan...' : 'Simpan' }}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- Modal Hapus Harga -->
-    <Teleport to="body">
-      <div v-if="deletePriceModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
-        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeletePriceModal" />
-        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-          <div class="mb-4 flex items-center justify-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
-              <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-              </svg>
-            </div>
-          </div>
-          <div class="text-center">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Harga Khusus</h3>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah kamu yakin ingin menghapus harga khusus untuk opsi
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deletePriceModal.price?.service_option?.option_name }}</span>?
-            </p>
-          </div>
-          <div v-if="deletePriceModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ deletePriceModal.error }}</div>
-          <div class="mt-6 flex gap-3">
-            <button type="button" @click="closeDeletePriceModal" :disabled="deletePriceModal.loading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
-            <button type="button" @click="confirmDeletePrice" :disabled="deletePriceModal.loading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
-              <span v-if="deletePriceModal.loading" class="flex items-center justify-center gap-2">
-                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                Menghapus...
-              </span>
-              <span v-else>Ya, Hapus</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- Modal Hapus Caregiver -->
+    <!-- ══ Modal Hapus ══ -->
     <Teleport to="body">
       <div v-if="showDeleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!deleteLoading && (showDeleteModal = false)" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <div class="mb-4 flex items-center justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
-              <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-              </svg>
+              <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
             </div>
           </div>
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Caregiver</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah kamu yakin ingin menghapus akun
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ caregiver?.name }}</span>?
+              Apakah kamu yakin ingin menghapus akun <span class="font-semibold text-gray-700 dark:text-gray-300">{{ caregiver?.name }}</span>?
               <br />Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
@@ -440,183 +700,394 @@
       </div>
     </Teleport>
 
+    <!-- ══ Modal Ubah Profil ══ -->
+    <Teleport to="body">
+      <div v-if="showEditProfilModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditProfil" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Profil</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Foto profil, nama, dan status.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Foto -->
+          <div class="mb-5 flex flex-col items-center gap-3">
+            <img :src="photoPreview || '/images/user/default.jpg'" alt="Foto Profil"
+              class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20" />
+            <label class="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+              Ganti Foto
+              <input type="file" accept="image/*" class="hidden" @change="onPhotoChange" />
+            </label>
+          </div>
+          <!-- Nama -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama <span class="text-red-500">*</span></label>
+            <input v-model="editProfilForm.name" type="text" placeholder="Nama lengkap"
+              :class="inputCls(editProfilErrors.name)" />
+            <p v-if="editProfilErrors.name" class="mt-1.5 text-xs text-error-500">{{ editProfilErrors.name }}</p>
+          </div>
+          <!-- Status -->
+          <div class="mb-2">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">Status Akun</label>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <button v-for="opt in statusOptions" :key="opt.value" type="button"
+                @click="editProfilForm.status = opt.value"
+                :class="editProfilForm.status === opt.value
+                  ? 'ring-2 ring-brand-500 border-brand-400 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
+                  : 'border-gray-300 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'"
+                class="rounded-lg border px-3 py-2 text-xs font-medium transition text-center">
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+          <div v-if="editProfilError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editProfilError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditProfil" :disabled="editProfilLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditProfil" :disabled="editProfilLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editProfilLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Ubah Informasi Personal ══ -->
+    <Teleport to="body">
+      <div v-if="showEditInfoModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditInfo" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Nama, gender, lahir, email, HP, NIK.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Nama -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
+            <input v-model="editInfoForm.name" type="text" placeholder="Nama lengkap" :class="inputCls(editInfoErrors.name)" />
+            <p v-if="editInfoErrors.name" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.name }}</p>
+          </div>
+          <!-- Jenis Kelamin -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jenis Kelamin <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <select v-model="editInfoForm.gender"
+                :class="[inputCls(editInfoErrors.gender), 'appearance-none pr-10', editInfoForm.gender ? '' : 'text-gray-400']">
+                <option value="" disabled>Pilih jenis kelamin</option>
+                <option value="male">Laki-laki</option>
+                <option value="female">Perempuan</option>
+              </select>
+              <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="stroke-current" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </div>
+            <p v-if="editInfoErrors.gender" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.gender }}</p>
+          </div>
+          <!-- Tempat Lahir -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
+            <input v-model="editInfoForm.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls(editInfoErrors.birth_place)" />
+            <p v-if="editInfoErrors.birth_place" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.birth_place }}</p>
+          </div>
+          <!-- Tanggal Lahir -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Lahir <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <flat-pickr v-model="editInfoForm.birth_date" :config="flatpickrConfig" placeholder="Pilih tanggal lahir"
+                :class="inputCls(editInfoErrors.birth_date) + ' pr-11'" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" /></svg>
+              </span>
+            </div>
+            <p v-if="editInfoErrors.birth_date" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.birth_date }}</p>
+          </div>
+          <!-- Email -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
+            <input v-model="editInfoForm.email" type="email" placeholder="email@example.com" :class="inputCls(editInfoErrors.email)" />
+            <p v-if="editInfoErrors.email" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.email }}</p>
+          </div>
+          <!-- No HP -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. Handphone <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 pointer-events-none select-none">+62</span>
+              <input v-model="editInfoForm.phone" type="text" placeholder="8xxxxxxxxxx" maxlength="13"
+                :class="[inputCls(editInfoErrors.phone), 'pl-12']" />
+            </div>
+            <p v-if="editInfoErrors.phone" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.phone }}</p>
+          </div>
+          <!-- NIK -->
+          <div class="mb-2">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">NIK <span class="text-red-500">*</span></label>
+            <input v-model="editInfoForm.nik" type="text" placeholder="16 digit NIK" maxlength="16" :class="inputCls(editInfoErrors.nik)" />
+            <p v-if="editInfoErrors.nik" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.nik }}</p>
+          </div>
+          <div v-if="editInfoError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editInfoError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditInfo" :disabled="editInfoLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditInfo" :disabled="editInfoLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editInfoLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Ubah Tentang Caregiver ══ -->
+    <Teleport to="body">
+      <div v-if="showEditTentangModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditTentang" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Tentang Caregiver</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Profesi, wilayah, STR, keahlian, deskripsi.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Profesi -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Profesi <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <select v-model="editTentangForm.profession"
+                :class="[inputCls(editTentangErrors.profession), 'appearance-none pr-10', editTentangForm.profession ? '' : 'text-gray-400']">
+                <option value="" disabled>Pilih profesi</option>
+                <option v-for="p in profesiOptions" :key="p" :value="p">{{ p }}</option>
+              </select>
+              <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="stroke-current" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </div>
+            <p v-if="editTentangErrors.profession" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.profession }}</p>
+          </div>
+          <!-- Wilayah (superadmin only) -->
+          <div v-if="isSuperAdmin" class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah</label>
+            <div v-if="selectedRegion" class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
+                <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
+              </div>
+              <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+              </button>
+            </div>
+            <div v-else class="relative">
+              <input v-model="regionSearch.keyword" type="text" placeholder="Ketik nama wilayah..."
+                @input="onRegionInput" @focus="regionSearch.showDropdown = true"
+                @blur="() => setTimeout(() => regionSearch.showDropdown = false, 150)"
+                :class="inputCls(editTentangErrors.region_id) + ' pr-10'" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg v-if="regionSearch.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" /></svg>
+              </span>
+              <div v-if="regionSearch.showDropdown && regionSearch.results.length > 0"
+                class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
+                <button v-for="item in regionSearch.results" :key="item.id" type="button"
+                  @mousedown.prevent="selectRegion(item)"
+                  class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                  <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
+                  <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- No STR -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR</label>
+            <div class="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 flex items-center">
+              {{ caregiver.no_str || '—' }}
+            </div>
+            <p class="mt-1 text-xs text-gray-400">No. STR tidak dapat diubah.</p>
+          </div>
+          <!-- Bidang Keahlian -->
+          <div class="mb-4">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
+            <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
+              <span v-for="k in editTentangForm.bidang_keahlian" :key="k"
+                class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
+                {{ k }}
+                <button type="button" @click="removeKeahlian(k)" class="hover:text-error-500 transition-colors">
+                  <svg width="10" height="10" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+                </button>
+              </span>
+              <input v-model="keahlianInput" type="text" placeholder="Ketik, tekan Enter..."
+                @input="onKeahlianInput" @keydown.enter.prevent="addKeahlianFromInput"
+                @focus="onKeahlianInput" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
+                class="flex-1 min-w-[120px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30" />
+            </div>
+            <div v-if="showKeahlianDropdown && filteredKeahlian.length > 0"
+              class="relative z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-48 overflow-y-auto">
+              <button v-for="k in filteredKeahlian" :key="k" type="button" @mousedown.prevent="addKeahlian(k)"
+                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                {{ k }}
+              </button>
+            </div>
+          </div>
+          <!-- Deskripsi -->
+          <div class="mb-2">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
+            <textarea v-model="editTentangForm.description" placeholder="Deskripsi singkat (opsional)" rows="3"
+              class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"></textarea>
+          </div>
+          <div v-if="editTentangError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editTentangError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditTentang" :disabled="editTentangLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditTentang" :disabled="editTentangLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editTentangLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Ubah Foto KTP ══ -->
+    <Teleport to="body">
+      <div v-if="showEditKtpModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditKtp" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Foto KTP</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">JPG atau PNG, maks 10MB.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Preview -->
+          <div class="mb-5 flex flex-col items-center gap-3">
+            <div v-if="ktpPreview" class="relative group">
+              <img :src="ktpPreview" alt="Preview KTP" class="h-32 w-52 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
+            </div>
+            <div v-else class="h-32 w-52 rounded-lg bg-gray-100 dark:bg-gray-800 flex flex-col items-center justify-center gap-1 border border-dashed border-gray-300 dark:border-gray-700">
+              <svg class="h-8 w-8 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0" /></svg>
+              <span class="text-xs text-gray-400">Belum ada foto KTP</span>
+            </div>
+          </div>
+          <!-- Input File -->
+          <input @change="onKtpChange" type="file" accept="image/jpg,image/jpeg,image/png"
+            class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400" />
+          <p v-if="editKtpErrors.ktp" class="mt-1.5 text-xs text-error-500">{{ editKtpErrors.ktp }}</p>
+          <div v-if="editKtpError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editKtpError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditKtp" :disabled="editKtpLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditKtp" :disabled="editKtpLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editKtpLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Reset Password ══ -->
+    <Teleport to="body">
+      <div v-if="showResetModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeResetModal" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-warning-100 dark:bg-warning-500/20">
+                  <svg class="h-3.5 w-3.5 text-warning-600 dark:text-warning-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">untuk <span class="font-medium text-gray-700 dark:text-gray-300">{{ caregiver?.name }}</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-if="resetSuccess" class="rounded-lg bg-success-50 px-4 py-3 text-sm text-success-600 dark:bg-success-500/10 dark:text-success-400 text-center">
+            Kata sandi berhasil diubah.
+          </div>
+          <template v-else>
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kata Sandi Baru</label>
+              <div class="relative">
+                <input :type="showNewPassword ? 'text' : 'password'" v-model="newPassword" placeholder="Minimal 8 karakter"
+                  @input="validateNewPassword" @blur="validateNewPassword" :class="inputCls(resetErrors.password) + ' pr-11'" />
+                <span @click="showNewPassword = !showNewPassword" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer">
+                  <svg v-if="!showNewPassword" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
+                  <svg v-else class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" /></svg>
+                </span>
+              </div>
+              <p v-if="resetErrors.password" class="mt-1.5 text-xs text-error-500">{{ resetErrors.password }}</p>
+            </div>
+            <div v-if="resetError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ resetError }}</div>
+            <div class="mt-6 flex gap-3">
+              <button type="button" @click="closeResetModal" :disabled="resetLoading"
+                class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+              <button type="button" @click="confirmResetPassword" :disabled="resetLoading"
+                class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+                <span v-if="resetLoading" class="flex items-center justify-center gap-2">
+                  <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  Menyimpan...
+                </span>
+                <span v-else>Simpan</span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </Teleport>
+
   </AdminLayout>
 </template>
-
-<script setup>
-import { ref, onMounted, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
-import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
-import AdminLayout from '@/components/layout/AdminLayout.vue'
-import ComponentCard from '@/components/common/ComponentCard.vue'
-import DocumentUploader from '@/components/common/DocumentUploader.vue'
-
-const route  = useRoute()
-const router = useRouter()
-const currentPageTitle = ref('Detail Caregiver')
-
-const caregiver = ref(null)
-const loading   = ref(true)
-const error     = ref('')
-
-const showDeleteModal = ref(false)
-const deleteLoading   = ref(false)
-const deleteError     = ref('')
-
-const confirmDelete = async () => {
-  deleteLoading.value = true
-  deleteError.value   = ''
-  try {
-    await axios.delete(`/admin/caregivers/${route.params.id}`)
-    router.push('/caregiver')
-  } catch (err) {
-    deleteError.value = err.response?.data?.message || 'Gagal menghapus caregiver, coba lagi.'
-  } finally {
-    deleteLoading.value = false
-  }
-}
-
-onMounted(async () => {
-  try {
-    const [caregiverRes, pricesRes, servicesRes, caregiverServicesRes] = await Promise.all([
-      axios.get(`/admin/caregivers/${route.params.id}`),
-      axios.get(`/admin/caregivers/${route.params.id}/prices`),
-      axios.get('/admin/layanan'),
-      axios.get(`/admin/caregivers/${route.params.id}/layanan`),
-    ])
-
-    caregiver.value = caregiverRes.data.data || caregiverRes.data
-    prices.value    = pricesRes.data || []
-
-    const servicesWithOptions = await Promise.all(
-      servicesRes.data.data.map(async (s) => {
-        const optRes = await axios.get(`/admin/layanan/${s.id}/options`)
-        return { ...s, options: optRes.data.data || [] }
-      })
-    )
-    serviceOptions.value = servicesWithOptions
-
-    allServices.value        = caregiverServicesRes.data.data.services     || []
-    selectedServiceIds.value = caregiverServicesRes.data.data.selected_ids || []
-
-  } catch (err) {
-    error.value = err.response?.data?.message || 'Gagal memuat data caregiver.'
-  } finally {
-    loading.value = false
-  }
-})
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-// ── Harga Khusus ──────────────────────────────────────────────────────────
-const prices         = ref([])
-const serviceOptions = ref([])
-
-const formatPrice = (val) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val)
-
-const selectedBasePrice = computed(() => {
-  if (!priceForm.value.service_option_id) return null
-  for (const service of serviceOptions.value) {
-    const opt = service.options.find((o) => o.id === priceForm.value.service_option_id)
-    if (opt) return opt.base_price
-  }
-  return null
-})
-
-const priceModal     = ref({ show: false, isEdit: false, loading: false, error: '' })
-const priceErrors    = ref({})
-const priceForm      = ref({ service_option_id: '', custom_price: '' })
-const editingPriceId = ref(null)
-
-const resetPriceForm = () => {
-  priceForm.value      = { service_option_id: '', custom_price: '' }
-  priceErrors.value    = {}
-  editingPriceId.value = null
-}
-const openAddPrice  = () => { resetPriceForm(); priceModal.value = { show: true, isEdit: false, loading: false, error: '' } }
-const openEditPrice = (price) => {
-  priceForm.value      = { service_option_id: price.service_option_id, custom_price: price.custom_price }
-  editingPriceId.value = price.id
-  priceModal.value     = { show: true, isEdit: true, loading: false, error: '' }
-}
-const closePriceModal = () => { if (priceModal.value.loading) return; priceModal.value.show = false }
-
-const validatePriceForm = () => {
-  priceErrors.value = {}
-  if (!priceForm.value.service_option_id) priceErrors.value.service_option_id = 'Opsi layanan wajib dipilih.'
-  if (!priceForm.value.custom_price && priceForm.value.custom_price !== 0) {
-    priceErrors.value.custom_price = 'Harga khusus wajib diisi.'
-  } else if (selectedBasePrice.value && Number(priceForm.value.custom_price) < Number(selectedBasePrice.value)) {
-    priceErrors.value.custom_price = `Harga tidak boleh kurang dari harga dasar (${formatPrice(selectedBasePrice.value)}).`
-  }
-  return Object.keys(priceErrors.value).length === 0
-}
-
-const submitPrice = async () => {
-  if (!validatePriceForm()) return
-  priceModal.value.loading = true
-  priceModal.value.error   = ''
-  try {
-    const id = route.params.id
-    if (priceModal.value.isEdit) {
-      const res = await axios.put(`/admin/caregivers/${id}/prices/${editingPriceId.value}`, priceForm.value)
-      const idx = prices.value.findIndex((p) => p.id === editingPriceId.value)
-      if (idx !== -1) prices.value[idx] = res.data
-    } else {
-      const res = await axios.post(`/admin/caregivers/${id}/prices`, priceForm.value)
-      prices.value.push(res.data)
-    }
-    priceModal.value.show = false
-  } catch (err) {
-    if (err.response?.status === 422) priceErrors.value = err.response.data.errors || {}
-    else priceModal.value.error = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
-  } finally {
-    priceModal.value.loading = false
-  }
-}
-
-const deletePriceModal      = ref({ show: false, price: null, loading: false, error: '' })
-const openDeletePrice       = (price) => { deletePriceModal.value = { show: true, price, loading: false, error: '' } }
-const closeDeletePriceModal = () => { if (deletePriceModal.value.loading) return; deletePriceModal.value.show = false }
-const confirmDeletePrice    = async () => {
-  deletePriceModal.value.loading = true
-  deletePriceModal.value.error   = ''
-  try {
-    await axios.delete(`/admin/caregivers/${route.params.id}/prices/${deletePriceModal.value.price.id}`)
-    prices.value = prices.value.filter((p) => p.id !== deletePriceModal.value.price.id)
-    deletePriceModal.value.show = false
-  } catch (err) {
-    deletePriceModal.value.error = err.response?.data?.message || 'Gagal menghapus harga, coba lagi.'
-  } finally {
-    deletePriceModal.value.loading = false
-  }
-}
-
-// ── Layanan ───────────────────────────────────────────────────────────────
-const allServices          = ref([])
-const selectedServiceIds   = ref([])
-const serviceToggleLoading = ref(false)
-const serviceToggleError   = ref('')
-
-const toggleService = async (id) => {
-  if (selectedServiceIds.value.includes(id)) {
-    selectedServiceIds.value = selectedServiceIds.value.filter((s) => s !== id)
-  } else {
-    selectedServiceIds.value.push(id)
-  }
-  serviceToggleLoading.value = true
-  serviceToggleError.value   = ''
-  try {
-    await axios.put(`/admin/caregivers/${route.params.id}/layanan`, { service_ids: selectedServiceIds.value })
-  } catch (err) {
-    serviceToggleError.value = err.response?.data?.message || 'Gagal menyimpan layanan, coba lagi.'
-  } finally {
-    serviceToggleLoading.value = false
-  }
-}
-</script>

@@ -1,279 +1,279 @@
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
-import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
-import AdminLayout from '@/components/layout/AdminLayout.vue'
-import ComponentCard from '@/components/common/ComponentCard.vue'
+  import { ref, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import axios from 'axios'
+  import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
+  import AdminLayout from '@/components/layout/AdminLayout.vue'
+  import ComponentCard from '@/components/common/ComponentCard.vue'
 
-const route  = useRoute()
-const router = useRouter()
+  const route  = useRoute()
+  const router = useRouter()
 
-const currentPageTitle = ref('Detail Admin')
-const user             = ref(null)
-const pageLoading      = ref(true)
-const pageError        = ref('')
+  const currentPageTitle = ref('Detail Admin')
+  const user             = ref(null)
+  const pageLoading      = ref(true)
+  const pageError        = ref('')
 
-// ── Delete modal ──────────────────────────────────────────
-const showDeleteModal = ref(false)
-const deleteLoading   = ref(false)
-const deleteError     = ref('')
+  // ── Delete modal ──────────────────────────────────────────
+  const showDeleteModal = ref(false)
+  const deleteLoading   = ref(false)
+  const deleteError     = ref('')
 
-// ── Reset password modal ──────────────────────────────────
-const showResetModal  = ref(false)
-const resetLoading    = ref(false)
-const resetError      = ref('')
-const resetSuccess    = ref(false)
-const newPassword     = ref('')
-const showNewPassword = ref(false)
-const resetErrors     = ref({})
+  // ── Reset password modal ──────────────────────────────────
+  const showResetModal  = ref(false)
+  const resetLoading    = ref(false)
+  const resetError      = ref('')
+  const resetSuccess    = ref(false)
+  const newPassword     = ref('')
+  const showNewPassword = ref(false)
+  const resetErrors     = ref({})
 
-// ── Edit Header modal (foto, nama, username, status) ──────
-const showEditHeaderModal  = ref(false)
-const editHeaderLoading    = ref(false)
-const editHeaderError      = ref('')
-const editHeaderErrors     = ref({})
-const editHeaderForm       = ref({ name: '', username: '', status: 'active', photo: null })
-const photoPreview         = ref(null)
+  // ── Edit Header modal (foto, nama, username, status) ──────
+  const showEditHeaderModal  = ref(false)
+  const editHeaderLoading    = ref(false)
+  const editHeaderError      = ref('')
+  const editHeaderErrors     = ref({})
+  const editHeaderForm       = ref({ name: '', username: '', status: 'active', photo: null })
+  const photoPreview         = ref(null)
 
-// ── Edit Info modal (email, wilayah) ──────────────────────
-const showEditInfoModal = ref(false)
-const editInfoLoading   = ref(false)
-const editInfoError     = ref('')
-const editInfoErrors    = ref({})
-const editInfoForm      = ref({ role: '', region_id: '' })
+  // ── Edit Info modal (email, wilayah) ──────────────────────
+  const showEditInfoModal = ref(false)
+  const editInfoLoading   = ref(false)
+  const editInfoError     = ref('')
+  const editInfoErrors    = ref({})
+  const editInfoForm      = ref({ role: '', region_id: '' })
 
-// Region autocomplete
-const selectedRegion = ref(null)
-const region = ref({
-  keyword:       '',
-  results:       [],
-  loading:       false,
-  showDropdown:  false,
-  debounceTimer: null,
-})
+  // Region autocomplete
+  const selectedRegion = ref(null)
+  const region = ref({
+    keyword:       '',
+    results:       [],
+    loading:       false,
+    showDropdown:  false,
+    debounceTimer: null,
+  })
 
-// ─────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────
 
-onMounted(async () => {
-  try {
-    const res  = await axios.get(`/admin/admins/${route.params.id}`)
-    user.value = res.data.data || res.data
-  } catch (err) {
-    pageError.value = err.response?.data?.message || 'Gagal memuat data admin.'
-  } finally {
-    pageLoading.value = false
+  onMounted(async () => {
+    try {
+      const res  = await axios.get(`/admin/admins/${route.params.id}`)
+      user.value = res.data.data || res.data
+    } catch (err) {
+      pageError.value = err.response?.data?.message || 'Gagal memuat data admin.'
+    } finally {
+      pageLoading.value = false
+    }
+  })
+
+  // ── Delete ────────────────────────────────────────────────
+  const confirmDelete = async () => {
+    deleteLoading.value = true
+    deleteError.value   = ''
+    try {
+      await axios.delete(`/admin/admins/${route.params.id}`)
+      router.push('/admins')
+    } catch (err) {
+      deleteError.value = err.response?.data?.message || 'Gagal menonaktifkan admin.'
+    } finally {
+      deleteLoading.value = false
+    }
   }
-})
 
-// ── Delete ────────────────────────────────────────────────
-const confirmDelete = async () => {
-  deleteLoading.value = true
-  deleteError.value   = ''
-  try {
-    await axios.delete(`/admin/admins/${route.params.id}`)
-    router.push('/admins')
-  } catch (err) {
-    deleteError.value = err.response?.data?.message || 'Gagal menonaktifkan admin.'
-  } finally {
-    deleteLoading.value = false
+  // ── Jabatan ────────────────────────────────────────
+  const validateRole = () => {
+    if (!form.value.role) errors.value.role = 'Jabatan wajib dipilih.'
+    else delete errors.value.role
   }
-}
 
-// ── Jabatan ────────────────────────────────────────
-const validateRole = () => {
-  if (!form.value.role) errors.value.role = 'Jabatan wajib dipilih.'
-  else delete errors.value.role
-}
-
-// ── Reset Password ────────────────────────────────────────
-const validateNewPassword = () => {
-  const v = newPassword.value
-  if (!v)                resetErrors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) resetErrors.value.password = 'Password minimal 8 karakter.'
-  else                   delete resetErrors.value.password
-}
-
-const confirmResetPassword = async () => {
-  validateNewPassword()
-  if (Object.keys(resetErrors.value).length > 0) return
-  resetLoading.value = true
-  resetError.value   = ''
-  resetSuccess.value = false
-  try {
-    await axios.post(`/admin/admins/${route.params.id}/reset-password`, {
-      password: newPassword.value,
-    })
-    resetSuccess.value = true
-    newPassword.value  = ''
-    setTimeout(() => {
-      showResetModal.value = false
-      resetSuccess.value   = false
-    }, 2000)
-  } catch (err) {
-    resetError.value = err.response?.data?.message || 'Gagal mengubah kata sandi.'
-  } finally {
-    resetLoading.value = false
+  // ── Reset Password ────────────────────────────────────────
+  const validateNewPassword = () => {
+    const v = newPassword.value
+    if (!v)                resetErrors.value.password = 'Password wajib diisi.'
+    else if (v.length < 8) resetErrors.value.password = 'Password minimal 8 karakter.'
+    else                   delete resetErrors.value.password
   }
-}
 
-const closeResetModal = () => {
-  if (resetLoading.value) return
-  showResetModal.value = false
-  resetSuccess.value   = false
-  resetError.value     = ''
-  newPassword.value    = ''
-  resetErrors.value    = {}
-}
-
-// ── Edit Header ───────────────────────────────────────────
-const openEditHeaderModal = () => {
-  editHeaderForm.value   = {
-    name:     user.value.name     || '',
-    username: user.value.username || '',
-    status:   user.value.status   || 'active',
-    photo:    null,
+  const confirmResetPassword = async () => {
+    validateNewPassword()
+    if (Object.keys(resetErrors.value).length > 0) return
+    resetLoading.value = true
+    resetError.value   = ''
+    resetSuccess.value = false
+    try {
+      await axios.post(`/admin/admins/${route.params.id}/reset-password`, {
+        password: newPassword.value,
+      })
+      resetSuccess.value = true
+      newPassword.value  = ''
+      setTimeout(() => {
+        showResetModal.value = false
+        resetSuccess.value   = false
+      }, 2000)
+    } catch (err) {
+      resetError.value = err.response?.data?.message || 'Gagal mengubah kata sandi.'
+    } finally {
+      resetLoading.value = false
+    }
   }
-  photoPreview.value       = user.value.profile_photo_url || null
-  editHeaderError.value    = ''
-  editHeaderErrors.value   = {}
-  showEditHeaderModal.value = true
-}
 
-const onPhotoChange = (e) => {
-  const file = e.target.files[0]
-  if (!file) return
-  editHeaderForm.value.photo = file
-  photoPreview.value = URL.createObjectURL(file)
-}
+  const closeResetModal = () => {
+    if (resetLoading.value) return
+    showResetModal.value = false
+    resetSuccess.value   = false
+    resetError.value     = ''
+    newPassword.value    = ''
+    resetErrors.value    = {}
+  }
 
-const validateEditHeader = () => {
-  editHeaderErrors.value = {}
-  if (!editHeaderForm.value.name.trim())
-    editHeaderErrors.value.name = 'Jabatan wajib diisi.'
-  if (!editHeaderForm.value.username.trim())
-    editHeaderErrors.value.username = 'Username wajib diisi.'
-}
+  // ── Edit Header ───────────────────────────────────────────
+  const openEditHeaderModal = () => {
+    editHeaderForm.value   = {
+      name:     user.value.name     || '',
+      username: user.value.username || '',
+      status:   user.value.status   || 'active',
+      photo:    null,
+    }
+    photoPreview.value       = user.value.profile_photo_url || null
+    editHeaderError.value    = ''
+    editHeaderErrors.value   = {}
+    showEditHeaderModal.value = true
+  }
 
-const confirmEditHeader = async () => {
-  validateEditHeader()
-  if (Object.keys(editHeaderErrors.value).length > 0) return
-  editHeaderLoading.value = true
-  editHeaderError.value   = ''
-  try {
-    const fd = new FormData()
-    fd.append('name',     editHeaderForm.value.name.trim())
-    fd.append('username', editHeaderForm.value.username.trim())
-    fd.append('status',   editHeaderForm.value.status)
-    if (editHeaderForm.value.photo)
-      fd.append('photo', editHeaderForm.value.photo)
-    const res = await axios.post(`/admin/admins/${route.params.id}?_method=PATCH`, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    user.value = { ...user.value, ...(res.data.data || res.data) }
+  const onPhotoChange = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    editHeaderForm.value.photo = file
+    photoPreview.value = URL.createObjectURL(file)
+  }
+
+  const validateEditHeader = () => {
+    editHeaderErrors.value = {}
+    if (!editHeaderForm.value.name.trim())
+      editHeaderErrors.value.name = 'Jabatan wajib diisi.'
+    if (!editHeaderForm.value.username.trim())
+      editHeaderErrors.value.username = 'Username wajib diisi.'
+  }
+
+  const confirmEditHeader = async () => {
+    validateEditHeader()
+    if (Object.keys(editHeaderErrors.value).length > 0) return
+    editHeaderLoading.value = true
+    editHeaderError.value   = ''
+    try {
+      const fd = new FormData()
+      fd.append('name',     editHeaderForm.value.name.trim())
+      fd.append('username', editHeaderForm.value.username.trim())
+      fd.append('status',   editHeaderForm.value.status)
+      if (editHeaderForm.value.photo)
+        fd.append('photo', editHeaderForm.value.photo)
+      const res = await axios.post(`/admin/admins/${route.params.id}?_method=PATCH`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      user.value = { ...user.value, ...(res.data.data || res.data) }
+      showEditHeaderModal.value = false
+    } catch (err) {
+      editHeaderError.value = err.response?.data?.message || 'Gagal menyimpan perubahan.'
+    } finally {
+      editHeaderLoading.value = false
+    }
+  }
+
+  const closeEditHeaderModal = () => {
+    if (editHeaderLoading.value) return
     showEditHeaderModal.value = false
-  } catch (err) {
-    editHeaderError.value = err.response?.data?.message || 'Gagal menyimpan perubahan.'
-  } finally {
-    editHeaderLoading.value = false
+    photoPreview.value = null
   }
-}
 
-const closeEditHeaderModal = () => {
-  if (editHeaderLoading.value) return
-  showEditHeaderModal.value = false
-  photoPreview.value = null
-}
-
-// ── Edit Info ─────────────────────────────────────────────
-const openEditInfoModal = () => {
-  editInfoForm.value = {
-    role      : user.value.role       || '',
-    region_id : user.value.region_id  || '',
+  // ── Edit Info ─────────────────────────────────────────────
+  const openEditInfoModal = () => {
+    editInfoForm.value = {
+      role      : user.value.role       || '',
+      region_id : user.value.region_id  || '',
+    }
+    selectedRegion.value = user.value.region
+      ? { id: user.value.region_id, name: user.value.region }
+      : null
+    region.value.keyword      = ''
+    region.value.results      = []
+    region.value.showDropdown = false
+    editInfoError.value       = ''
+    editInfoErrors.value      = {}
+    showEditInfoModal.value   = true
   }
-  selectedRegion.value = user.value.region
-    ? { id: user.value.region_id, name: user.value.region }
-    : null
-  region.value.keyword      = ''
-  region.value.results      = []
-  region.value.showDropdown = false
-  editInfoError.value       = ''
-  editInfoErrors.value      = {}
-  showEditInfoModal.value   = true
-}
 
-const validateEditInfo = () => {
-  editInfoErrors.value = {}
-  if (!editInfoForm.value.role)
-    editInfoErrors.value.role = 'Jabatan wajib dipilih.'
-}
+  const validateEditInfo = () => {
+    editInfoErrors.value = {}
+    if (!editInfoForm.value.role)
+      editInfoErrors.value.role = 'Jabatan wajib dipilih.'
+  }
 
-const confirmEditInfo = async () => {
-  validateEditInfo()
-  if (Object.keys(editInfoErrors.value).length > 0) return
-  editInfoLoading.value = true
-  editInfoError.value   = ''
-  try {
-    const res = await axios.patch(`/admin/admins/${route.params.id}`, {
-      role:      editInfoForm.value.role,
-      region_id: editInfoForm.value.region_id || null,
-    })
-    user.value = { ...user.value, ...(res.data.data || res.data) }
+  const confirmEditInfo = async () => {
+    validateEditInfo()
+    if (Object.keys(editInfoErrors.value).length > 0) return
+    editInfoLoading.value = true
+    editInfoError.value   = ''
+    try {
+      const res = await axios.patch(`/admin/admins/${route.params.id}`, {
+        role:      editInfoForm.value.role,
+        region_id: editInfoForm.value.region_id || null,
+      })
+      user.value = { ...user.value, ...(res.data.data || res.data) }
+      showEditInfoModal.value = false
+    } catch (err) {
+      editInfoError.value = err.response?.data?.message || 'Gagal menyimpan perubahan.'
+    } finally {
+      editInfoLoading.value = false
+    }
+  }
+
+  const closeEditInfoModal = () => {
+    if (editInfoLoading.value) return
     showEditInfoModal.value = false
-  } catch (err) {
-    editInfoError.value = err.response?.data?.message || 'Gagal menyimpan perubahan.'
-  } finally {
-    editInfoLoading.value = false
   }
-}
 
-const closeEditInfoModal = () => {
-  if (editInfoLoading.value) return
-  showEditInfoModal.value = false
-}
-
-// ── Region autocomplete ───────────────────────────────────
-const onRegionInput = () => {
-  region.value.showDropdown = true
-  selectedRegion.value      = null
-  editInfoForm.value.region_id = ''
-  clearTimeout(region.value.debounceTimer)
-  if (region.value.keyword.length < 2) { region.value.results = []; return }
-  region.value.debounceTimer = setTimeout(searchRegion, 400)
-}
-
-const onRegionBlur = () => {
-  setTimeout(() => { region.value.showDropdown = false }, 150)
-}
-
-const searchRegion = async () => {
-  region.value.loading = true
-  try {
-    const res = await axios.get('/admin/regions', {
-      params: { keyword: region.value.keyword, limit: 10 },
-    })
-    region.value.results = res.data.data || []
-  } catch {
-    region.value.results = []
-  } finally {
-    region.value.loading = false
+  // ── Region autocomplete ───────────────────────────────────
+  const onRegionInput = () => {
+    region.value.showDropdown = true
+    selectedRegion.value      = null
+    editInfoForm.value.region_id = ''
+    clearTimeout(region.value.debounceTimer)
+    if (region.value.keyword.length < 2) { region.value.results = []; return }
+    region.value.debounceTimer = setTimeout(searchRegion, 400)
   }
-}
 
-const selectRegion = (item) => {
-  selectedRegion.value         = item
-  editInfoForm.value.region_id = item.id
-  region.value.showDropdown    = false
-  region.value.keyword         = ''
-  delete editInfoErrors.value.region_id
-}
+  const onRegionBlur = () => {
+    setTimeout(() => { region.value.showDropdown = false }, 150)
+  }
 
-const clearRegion = () => {
-  selectedRegion.value         = null
-  editInfoForm.value.region_id = ''
-  region.value.keyword         = ''
-  region.value.results         = []
-}
+  const searchRegion = async () => {
+    region.value.loading = true
+    try {
+      const res = await axios.get('/admin/regions', {
+        params: { keyword: region.value.keyword, limit: 10 },
+      })
+      region.value.results = res.data.data || []
+    } catch {
+      region.value.results = []
+    } finally {
+      region.value.loading = false
+    }
+  }
+
+  const selectRegion = (item) => {
+    selectedRegion.value         = item
+    editInfoForm.value.region_id = item.id
+    region.value.showDropdown    = false
+    region.value.keyword         = ''
+    delete editInfoErrors.value.region_id
+  }
+
+  const clearRegion = () => {
+    selectedRegion.value         = null
+    editInfoForm.value.region_id = ''
+    region.value.keyword         = ''
+    region.value.results         = []
+  }
 </script>
 
 <template>
@@ -298,120 +298,129 @@ const clearRegion = () => {
 
       <template v-else-if="user">
 
-        <!-- ── Header Card ─────────────────────────────────── -->
-        <ComponentCard>
-          <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-
-            <div class="shrink-0">
-              <img
-                :src="user.profile_photo_url || '/images/user/default.jpg'"
-                :alt="user.name"
-                class="w-24 h-24 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
-              />
-            </div>
-
-            <div class="flex-1 text-center sm:text-left">
-              <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ user.name }}</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ user.username }}</p>
-              <div class="flex flex-wrap items-center gap-2 mt-3 justify-center sm:justify-start">
-                <span
-                  :class="user.status === 'active'
-                    ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                    : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
-                  class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
-                >
-                  {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
-                </span>
+        <!-- ══════════════════════════════════════════
+             SECTION 1 · Profil
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Profil</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="openEditHeaderModal"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Ubah
+                </button>
+                <button @click="router.push('/admins')"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                  Kembali
+                </button>
+                <button @click="showDeleteModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-error-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-error-600 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Nonaktifkan
+                </button>
               </div>
             </div>
+          </div>
+          <div class="p-5">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <div class="shrink-0">
+                <img
+                  :src="user.profile_photo_url || '/images/user/default.jpg'"
+                  :alt="user.name"
+                  class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
+                />
+              </div>
+              <div class="flex-1 text-center sm:text-left">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ user.name }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ user.username }}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-3 justify-center sm:justify-start">
+                  <span
+                    :class="user.status === 'active'
+                      ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
+                      : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
+                    class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
+                  >
+                    {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-            <div class="flex flex-wrap gap-2 shrink-0 justify-center sm:justify-end">
-              <!-- Tombol Ubah seragam -->
-              <button
-                @click="openEditHeaderModal"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <!-- ══════════════════════════════════════════
+             SECTION 2 · Informasi Admin
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Admin</h4>
+              </div>
+              <button @click="openEditInfoModal"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
                 Ubah
               </button>
-              <button
-                @click="router.push('/admins')"
-                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-              >
-                Kembali
-              </button>
-              <button
-                @click="showDeleteModal = true"
-                class="inline-flex items-center gap-2 rounded-lg bg-error-500 px-4 py-2 text-sm font-medium text-white hover:bg-error-600 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jabatan</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.role || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.email || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Wilayah Kerja</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.region || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Dibuat</p>
+                <p class="text-sm text-gray-800 dark:text-white/90">{{ user.created_at || '—' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+             SECTION 3 · Kata Sandi
+        ══════════════════════════════════════════ -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">3</span>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
+              </div>
+              <button @click="showResetModal = true"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
-                Nonaktifkan Akun
+                Ubah
               </button>
             </div>
-
           </div>
-        </ComponentCard>
-
-        <!-- ── Informasi Admin ─────────────────────────────── -->
-        <ComponentCard title="Informasi Admin">
-
-          <div class="flex justify-end mb-4">
-            <!-- Tombol Ubah seragam -->
-            <button
-              @click="openEditInfoModal"
-              class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              Ubah
-            </button>
+          <div class="p-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun ini.</p>
           </div>
-
-          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jabatan</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.role || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Email</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.email || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Wilayah Kerja</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.region || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Dibuat</p>
-              <p class="text-sm text-gray-800 dark:text-white/90">{{ user.created_at || '—' }}</p>
-            </div>
-          </div>
-
-        </ComponentCard>
-
-        <!-- ── Kata Sandi ───────────────────────────────────── -->
-        <ComponentCard>
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Kata Sandi</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Atur ulang kata sandi akun ini</p>
-            </div>
-            <!-- Tombol Ubah seragam -->
-            <button
-              @click="showResetModal = true"
-              class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
-              Ubah
-            </button>
-          </div>
-        </ComponentCard>
+        </div>
 
       </template>
     </div>
@@ -423,7 +432,6 @@ const clearRegion = () => {
       <div v-if="showDeleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!deleteLoading && (showDeleteModal = false)" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-
           <div class="mb-4 flex items-center justify-center">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
               <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -431,18 +439,13 @@ const clearRegion = () => {
               </svg>
             </div>
           </div>
-
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Nonaktifkan Akun</h3>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah Anda yakin ingin menonaktifkan akun ini? Tindakan ini tidak dapat dibatalkan.
-            </p>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Apakah Anda yakin ingin menonaktifkan akun ini? Tindakan ini tidak dapat dibatalkan.</p>
           </div>
-
           <div v-if="deleteError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
             {{ deleteError }}
           </div>
-
           <div class="mt-6 flex gap-3">
             <button type="button" @click="showDeleteModal = false" :disabled="deleteLoading"
               class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
@@ -460,7 +463,6 @@ const clearRegion = () => {
               <span v-else>Ya, Nonaktifkan</span>
             </button>
           </div>
-
         </div>
       </div>
     </Teleport>
@@ -473,20 +475,21 @@ const clearRegion = () => {
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeResetModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 
-          <div class="mb-4 flex items-center justify-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-warning-50 dark:bg-warning-500/10">
-              <svg class="h-7 w-7 text-warning-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-              </svg>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-warning-100 dark:bg-warning-500/20">
+                  <svg class="h-3.5 w-3.5 text-warning-600 dark:text-warning-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">untuk <span class="font-medium text-gray-700 dark:text-gray-300">{{ user?.name }}</span></p>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <div class="text-center mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Kata sandi baru untuk
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ user?.name }}</span>
-            </p>
           </div>
 
           <div v-if="resetSuccess" class="rounded-lg bg-success-50 px-4 py-3 text-sm text-success-600 dark:bg-success-500/10 dark:text-success-400 text-center">
@@ -509,21 +512,15 @@ const clearRegion = () => {
                   class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
                 />
                 <span @click="showNewPassword = !showNewPassword" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer">
-                  <svg v-if="!showNewPassword" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" />
-                  </svg>
-                  <svg v-else class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" />
-                  </svg>
+                  <svg v-if="!showNewPassword" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
+                  <svg v-else class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z" /></svg>
                 </span>
               </div>
               <p v-if="resetErrors.password" class="mt-1.5 text-xs text-error-500">{{ resetErrors.password }}</p>
             </div>
-
             <div v-if="resetError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
               {{ resetError }}
             </div>
-
             <div class="mt-6 flex gap-3">
               <button type="button" @click="closeResetModal" :disabled="resetLoading"
                 class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
@@ -555,9 +552,21 @@ const clearRegion = () => {
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditHeaderModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 
-          <div class="mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Profil</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Foto, nama, username, dan status akun.</p>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Profil</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Foto, nama, username, dan status akun.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Foto -->
@@ -579,11 +588,7 @@ const clearRegion = () => {
           <!-- Nama -->
           <div class="mb-4">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama</label>
-            <input
-              v-model="editHeaderForm.name"
-              type="text"
-              placeholder="Masukkan nama"
-              @blur="validateEditHeader"
+            <input v-model="editHeaderForm.name" type="text" placeholder="Masukkan nama" @blur="validateEditHeader"
               :class="editHeaderErrors.name
                 ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                 : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -595,11 +600,7 @@ const clearRegion = () => {
           <!-- Username -->
           <div class="mb-4">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Username</label>
-            <input
-              v-model="editHeaderForm.username"
-              type="text"
-              placeholder="Masukkan username"
-              @blur="validateEditHeader"
+            <input v-model="editHeaderForm.username" type="text" placeholder="Masukkan username" @blur="validateEditHeader"
               :class="editHeaderErrors.username
                 ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                 : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -608,7 +609,7 @@ const clearRegion = () => {
             <p v-if="editHeaderErrors.username" class="mt-1.5 text-xs text-error-500">{{ editHeaderErrors.username }}</p>
           </div>
 
-          <!-- Status toggle -->
+          <!-- Status -->
           <div class="mb-2">
             <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">Status Akun</label>
             <div class="flex gap-3">
@@ -616,8 +617,7 @@ const clearRegion = () => {
                 :class="editHeaderForm.status === 'active'
                   ? 'bg-success-50 border-success-400 text-success-700 dark:bg-success-500/15 dark:border-success-500 dark:text-success-400'
                   : 'border-gray-300 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'"
-                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition"
-              >
+                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition">
                 <span :class="editHeaderForm.status === 'active' ? 'bg-success-500' : 'bg-gray-300 dark:bg-gray-600'" class="inline-block h-2 w-2 rounded-full" />
                 Aktif
               </button>
@@ -625,8 +625,7 @@ const clearRegion = () => {
                 :class="editHeaderForm.status === 'inactive'
                   ? 'bg-warning-50 border-warning-400 text-warning-700 dark:bg-warning-500/15 dark:border-warning-500 dark:text-warning-400'
                   : 'border-gray-300 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'"
-                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition"
-              >
+                class="flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition">
                 <span :class="editHeaderForm.status === 'inactive' ? 'bg-warning-500' : 'bg-gray-300 dark:bg-gray-600'" class="inline-block h-2 w-2 rounded-full" />
                 Nonaktif
               </button>
@@ -660,16 +659,28 @@ const clearRegion = () => {
     </Teleport>
 
     <!-- ════════════════════════════════════════════════════
-         Modal — Ubah Informasi (email, wilayah)
+         Modal — Ubah Informasi (jabatan, wilayah)
     ═════════════════════════════════════════════════════ -->
     <Teleport to="body">
       <div v-if="showEditInfoModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditInfoModal" />
         <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
 
-          <div class="mb-5">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Admin</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Email dan wilayah kerja.</p>
+          <!-- Header modal -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Admin</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Jabatan dan wilayah kerja.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Jabatan -->
@@ -678,9 +689,7 @@ const clearRegion = () => {
               Jabatan <span class="text-red-500">*</span>
             </label>
             <div class="relative">
-              <select
-                v-model="editInfoForm.role"
-                @change="validateEditInfo"
+              <select v-model="editInfoForm.role" @change="validateEditInfo"
                 :class="[
                   editInfoErrors.role
                     ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
@@ -702,11 +711,9 @@ const clearRegion = () => {
             <p v-if="editInfoErrors.role" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.role }}</p>
           </div>
 
-          <!-- Wilayah Kerja (autocomplete) -->
+          <!-- Wilayah -->
           <div class="mb-2">
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah Kerja</label>
-
-            <!-- Sudah dipilih -->
             <div v-if="selectedRegion" class="flex items-center justify-between h-11 rounded-lg border border-gray-300 bg-transparent px-4 dark:border-gray-700">
               <span class="text-sm text-gray-800 dark:text-white/90">{{ selectedRegion.name }}</span>
               <button type="button" @click="clearRegion" class="text-gray-400 hover:text-error-500 transition">
@@ -715,55 +722,34 @@ const clearRegion = () => {
                 </svg>
               </button>
             </div>
-
-            <!-- Search input + dropdown -->
             <div v-else class="relative">
-              <div class="relative">
-                <input
-                  v-model="region.keyword"
-                  type="text"
-                  placeholder="Ketik nama wilayah..."
-                  @input="onRegionInput"
-                  @blur="onRegionBlur"
-                  class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                />
-                <!-- Spinner -->
-                <span v-if="region.loading" class="absolute right-3 top-1/2 -translate-y-1/2">
-                  <svg class="animate-spin h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                  </svg>
-                </span>
-                <!-- Search icon -->
-                <span v-else class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-                  </svg>
-                </span>
-              </div>
-
-              <!-- Dropdown hasil -->
-              <div
-                v-if="region.showDropdown && (region.results.length > 0 || (region.keyword.length >= 2 && !region.loading))"
-                class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 overflow-hidden"
-              >
+              <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
+                @input="onRegionInput" @blur="onRegionBlur"
+                class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              />
+              <span v-if="region.loading" class="absolute right-3 top-1/2 -translate-y-1/2">
+                <svg class="animate-spin h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+              </span>
+              <span v-else class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                </svg>
+              </span>
+              <div v-if="region.showDropdown && (region.results.length > 0 || (region.keyword.length >= 2 && !region.loading))"
+                class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
                 <template v-if="region.results.length > 0">
-                  <button
-                    v-for="item in region.results"
-                    :key="item.id"
-                    type="button"
+                  <button v-for="item in region.results" :key="item.id" type="button"
                     @mousedown.prevent="selectRegion(item)"
-                    class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700 transition"
-                  >
+                    class="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700 transition">
                     {{ item.name }}
                   </button>
                 </template>
-                <div v-else class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500">
-                  Wilayah tidak ditemukan.
-                </div>
+                <div v-else class="px-4 py-3 text-sm text-gray-400 dark:text-gray-500">Wilayah tidak ditemukan.</div>
               </div>
             </div>
-
             <p v-if="editInfoErrors.region_id" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.region_id }}</p>
           </div>
 

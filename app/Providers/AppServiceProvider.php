@@ -8,6 +8,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Repositories\PenggunaAuthRepository;
+use App\Interfaces\AdminRepositoryInterface;
+use App\Repositories\AdminRepository;
+use App\Interfaces\PenggunaRepositoryInterface;
+use App\Repositories\PenggunaRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,7 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-         $this->app->bind(PenggunaAuthRepositoryInterface::class, PenggunaAuthRepository::class);
+        $this->app->bind(PenggunaAuthRepositoryInterface::class, PenggunaAuthRepository::class);
+        $this->app->bind(AdminRepositoryInterface::class, AdminRepository::class);
+        $this->app->bind(PenggunaRepositoryInterface::class, PenggunaRepository::class);
     }
 
     /**
