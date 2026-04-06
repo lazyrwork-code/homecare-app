@@ -42,7 +42,7 @@ class CaregiverRequest extends FormRequest
             'no_str'        => [$isStore ? 'required' : 'prohibited', 'string', 'max:255'],
             'gender'        => [$isStore ? 'required' : 'sometimes', 'in:male,female'],
             'profession'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
-            'status'        => ['sometimes', 'in:active,inactive'],
+            'status'        => ['sometimes'],
             'description'   => ['nullable', 'string'],
             'photo_profile' => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'ktp'           => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],

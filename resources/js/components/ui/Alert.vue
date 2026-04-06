@@ -6,11 +6,11 @@
       </div>
 
       <div>
-        <h4 class="mb-1 text-sm font-semibold text-gray-800 dark:text-white/90">
+        <h4 class="mb-1 text-sm font-semibold text-gray-900 dark:text-white/90">
           {{ title }}
         </h4>
 
-        <p class="text-sm text-gray-500 dark:text-gray-400">{{ message }}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-400">{{ message }}</p>
 
         <router-link
           v-if="showLink"

@@ -129,7 +129,9 @@ import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import Toast from '@/components/ui/Toast.vue'
 import LoadingOverlay from '@/components/ui/LoadingOverlay.vue'
 import { startAutoLogout } from '@/utils/autoLogout'
+import { useMenuStore } from '@/stores/menuStore'
 
+const menuStore = useMenuStore()
 const router = useRouter()
 
 const username     = ref('')
@@ -182,8 +184,9 @@ const handleLogin = async () => {
 
     if (response.data.success) {
       localStorage.setItem('admin_user', JSON.stringify(response.data.user))
+      menuStore.invalidate()
       startAutoLogout()
-      showToast('success', 'Login Berhasil', 'Selamat datang kembali!')
+      showToast('success', 'Berhasil Masuk', 'Selamat datang kembali!')
       showOverlay.value = true
       setTimeout(() => router.push('/dashboard'), 1500)
     }

@@ -9,6 +9,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Interfaces\AdminRepositoryInterface;
+use Illuminate\Support\Facades\Hash;
 
 class AdminWebProfileController extends Controller
 {
@@ -100,5 +101,29 @@ class AdminWebProfileController extends Controller
         $this->repository->destroy($admin);
 
         return $this->success('Admin berhasil dihapus.');
+    }
+
+    public function updatePassword(Request $request, int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        $request->validate([
+            'current_password'          => ['required', 'string'],
+            'new_password'              => ['required', 'string', 'min:8', 'confirmed'],
+            'new_password_confirmation' => ['required', 'string'],
+        ]);
+
+        if (!Hash::check($request->current_password, $admin->password)) {
+            return $this->error('Password lama tidak sesuai.', status: 422);
+        }
+
+        $admin->password = Hash::make($request->new_password);
+        $admin->save();
+
+        return $this->success('Password berhasil diubah.');
     }
 }
