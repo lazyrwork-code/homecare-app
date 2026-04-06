@@ -168,12 +168,12 @@ Route::prefix('admin')->group(function () {
         Route::delete('/groups/{group}/items/{item}',[AdminMenuController::class, 'destroyItem']);
     });
 
-    // Hak Akses Menu per User
+    // Hak Akses Menu per Role
     Route::prefix('hak-akses')->group(function () {
-        Route::get('/users',              [AdminMenuAccessController::class, 'searchUsers']);
-        Route::get('/users/{user}',       [AdminMenuAccessController::class, 'show']);
-        Route::post('/users/{user}',      [AdminMenuAccessController::class, 'update']);
-        Route::delete('/users/{user}/reset', [AdminMenuAccessController::class, 'reset']);
+        Route::get('/roles',                     [AdminMenuAccessController::class, 'getRoles']);
+        Route::get('/roles/{role}',              [AdminMenuAccessController::class, 'show']);
+        Route::post('/roles/{role}',             [AdminMenuAccessController::class, 'update']);
+        Route::delete('/roles/{role}/reset',     [AdminMenuAccessController::class, 'reset']);
     });
 
     // Role Management

@@ -50,7 +50,7 @@ class AdminWebProfileController extends Controller
     public function update(AdminRequest $request, int $id): JsonResponse
     {
         $admin = $this->repository->find($id);
-
+        
         if (!$admin) {
             return $this->error('Admin tidak ditemukan.', status: 404);
         }
