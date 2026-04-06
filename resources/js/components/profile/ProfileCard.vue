@@ -48,7 +48,7 @@
           <p class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">Wilayah</p>
           <!-- Superadmin: tampilkan semua wilayah -->
           <div v-if="user?.role_id === 1">
-            <span v-if="user?.region_names?.length">
+            <span v-if="user?.region_names?.length" class="text-sm font-medium text-gray-800 dark:text-white/90">
               {{ user.region_names.join(', ') }}
             </span>
             <span v-else class="text-sm font-medium text-gray-800 dark:text-white/90">

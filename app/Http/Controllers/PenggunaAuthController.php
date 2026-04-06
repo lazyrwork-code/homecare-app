@@ -84,8 +84,8 @@ class PenggunaAuthController extends Controller
         }
 
         $message = !empty($validated['phone'])
-            ? 'Registrasi pasien berhasil, cek WhatsApp untuk OTP verifikasi'
-            : 'Registrasi pasien berhasil, cek email untuk OTP verifikasi';
+            ? 'Registrasi pengguna berhasil, cek WhatsApp untuk OTP verifikasi'
+            : 'Registrasi pengguna berhasil, cek email untuk OTP verifikasi';
 
         return $this->success($message, $result, 201);
     }
@@ -408,7 +408,7 @@ class PenggunaAuthController extends Controller
     {
         $data = Cache::rememberForever('patient_terms', fn () => [
             'title'   => 'Syarat dan Ketentuan Layanan Homecare',
-            'content' => 'Dengan menggunakan aplikasi ini, pasien menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pasien dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
+            'content' => 'Dengan menggunakan aplikasi ini, pengguna menyetujui bahwa data yang diberikan adalah benar dan dapat digunakan untuk keperluan layanan homecare, termasuk proses penjadwalan, komunikasi dengan tenaga kesehatan, serta peningkatan kualitas layanan. Penyimpanan dan pemrosesan data mengikuti kebijakan privasi yang berlaku, dan pengguna dapat mengajukan permohonan penghapusan data sesuai ketentuan hukum yang berlaku.',
         ]);
 
         return $this->success('Syarat dan ketentuan', $data);

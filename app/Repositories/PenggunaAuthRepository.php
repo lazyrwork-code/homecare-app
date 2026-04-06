@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
@@ -180,7 +181,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
         if ($user) {
             if ($user->role && $user->role !== 'pengguna') {
                 return [
-                    'error'  => 'Akun ini terdaftar sebagai ' . $user->role . ', tidak dapat digunakan untuk login pasien',
+                    'error'  => 'Akun ini terdaftar sebagai ' . $user->role . ', tidak dapat digunakan untuk login pengguna',
                     'status' => 403,
                 ];
             }
@@ -196,7 +197,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
         } else {
             $user = User::create([
-                'name'               => $googleData['name'] ?? 'Pasien',
+                'name'               => $googleData['name'] ?? 'Pengguna',
                 'email'              => $googleData['email'],
                 'role'               => 'pengguna',
                 'status'             => 'active',

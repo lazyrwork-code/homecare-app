@@ -24,7 +24,7 @@
             <div>
               <div class="mb-5 sm:mb-8">
                 <h1 class="mb-2 font-semibold text-gray-800 text-title-sm sm:text-title-md">
-                  Sign In
+                   Masuk
                 </h1>
                 <p class="text-sm text-gray-500">
                   Silahkan masuk menggunakan username dan kata sandi untuk mengakses Homecare-Go.
@@ -94,7 +94,7 @@
                       class="flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600 disabled:opacity-60"
                       :disabled="isLoading"
                     >
-                      {{ isLoading ? 'Loading...' : 'Sign In' }}
+                      {{ isLoading ? 'Loading...' : 'Masuk' }}
                     </button>
                   </div>
 
