@@ -11,14 +11,23 @@ use Illuminate\Support\Facades\Storage;
 
 class PenggunaRepository implements PenggunaRepositoryInterface
 {
+    private function regionId(): ?int
+    {
+        return auth()->user()?->region_id;
+    }
+
     public function all(): Collection
     {
-        return User::pengguna()->get();
+        return User::pengguna()
+            ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
+            ->get();
     }
 
     public function find(int $id): ?User
     {
-        return User::pengguna()->find($id);
+        return User::pengguna()
+            ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
+            ->find($id);
     }
 
     public function store(array $validated, array $files = []): User
@@ -38,6 +47,7 @@ class PenggunaRepository implements PenggunaRepositoryInterface
             'status'             => 'active',
             'email_verified_at'  => now(),
             'phone_verified_at'  => now(),
+            'region_id'          => $this->regionId(),
             'profile_photo_path' => isset($files['photo_profile'])
                 ? $files['photo_profile']->store('user-photos', 'public')
                 : 'images/user/default.png',

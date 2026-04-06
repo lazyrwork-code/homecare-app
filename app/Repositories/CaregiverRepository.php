@@ -14,22 +14,37 @@ use Illuminate\Support\Facades\Storage;
 
 class CaregiverRepository
 {
+    private function regionId(): ?int
+    {
+        return auth()->user()?->region_id;
+    }
+
     public function all(): Collection
     {
         return CaregiverProfile::with('user')
-            ->whereHas('user', fn($q) => $q->whereNull('deleted_at'))
+            ->whereHas('user', function ($q) {
+                $q->whereNull('deleted_at');
+                if ($this->regionId()) {
+                    $q->where('region_id', $this->regionId());
+                }
+            })
             ->get();
     }
 
     public function find(int $id): ?CaregiverProfile
     {
-        return CaregiverProfile::with(['user', 'documents'])->where('user_id', $id)->first();
+        return CaregiverProfile::with(['user', 'documents'])
+            ->whereHas('user', function ($q) {
+                if ($this->regionId()) {
+                    $q->where('region_id', $this->regionId());
+                }
+            })
+            ->where('user_id', $id)
+            ->first();
     }
 
     public function store(array $validated, array $files): CaregiverProfile
     {
-        $roleId = Role::where('slug', 'caregiver')->value('id');
-
         return DB::transaction(function () use ($validated, $files) {
             $user = User::create([
                 'name'        => $validated['name'],
@@ -41,8 +56,8 @@ class CaregiverRepository
                 'birth_place' => $validated['birth_place'],
                 'birth_date'  => $validated['birth_date'],
                 'gender'      => $validated['gender'],
-                'role_id'     => $roleId,
-                'region_id'   => $validated['region_id'] ?? auth()->user()->region_id,
+                'role_id'     => 4,
+                'region_id'   => $validated['region_id'] ?? $this->regionId(),
             ]);
 
             $homeAddress = Address::create([
@@ -205,13 +220,9 @@ class CaregiverRepository
         }
 
         DB::transaction(function () use ($profile) {
-            // Ubah status user
             $profile->user->update(['status' => 'request_delete']);
-
-            // Ubah status caregiver profile juga
             $profile->update(['status' => 'request_delete']);
 
-            // Revoke semua sesi
             CaregiverSession::where('user_id', $profile->user_id)
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => now()]);
