@@ -43,7 +43,7 @@ class AdminRepository implements AdminRepositoryInterface
 
     public function update(User $admin, array $validated, array $files = []): User
     {
-        foreach (['name', 'email', 'username', 'region_id', 'status'] as $field) {
+        foreach (['name', 'email', 'username', 'status'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $admin->$field = $validated[$field];
             }
@@ -65,6 +65,14 @@ class AdminRepository implements AdminRepositoryInterface
                 Storage::disk('public')->delete($admin->profile_photo_path);
             }
             $admin->profile_photo_path = $files['photo']->store('profile-photos', 'public');
+        }
+
+        if ($admin->role_id === 1) {
+            $admin->regions()->sync($validated['region_ids'] ?? []);
+            $admin->region_id = null;
+        } else {
+            $admin->region_id = $validated['region_id'] ?? null;
+            $admin->regions()->detach();
         }
 
         $admin->save();

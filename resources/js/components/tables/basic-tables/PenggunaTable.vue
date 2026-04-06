@@ -56,7 +56,7 @@
             <td class="px-5 py-4 sm:px-6">
               <span :class="[
                 'rounded-full px-2 py-0.5 text-theme-xs font-medium',
-                unpromisify.status === 'active'
+                u.status === 'active'
                   ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
                   : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
               ]">

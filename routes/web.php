@@ -85,6 +85,8 @@ Route::prefix('admin')->group(function () {
     Route::patch('/admins/{id}',        [AdminWebProfileController::class, 'update']);
     Route::post('/admins/{id}/photo',   [AdminWebProfileController::class, 'updatePhoto']);
     Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
+    Route::put('/admins/{id}/password', [AdminWebProfileController::class, 'updatePassword']);
+    Route::patch('/admins/{id}/password', [AdminWebProfileController::class, 'updatePassword']);
 
     // Caregiver
     Route::post('/caregivers',              [CaregiverWebProfileController::class, 'store']);

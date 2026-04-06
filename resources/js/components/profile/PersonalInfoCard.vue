@@ -19,7 +19,7 @@
   </div>
 
   <!-- Modal Ganti Password -->
-  <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+  <div v-if="showModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 px-4">
     <div class="relative w-full max-w-[400px] rounded-3xl bg-white p-6 dark:bg-gray-900 lg:p-8">
 
       <!-- Close -->

@@ -64,7 +64,9 @@ import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { stopAutoLogout } from '@/utils/autoLogout'
 import axios from 'axios'
+import { useMenuStore } from '@/stores/menuStore'
 
+const menuStore = useMenuStore()
 const router = useRouter()
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
@@ -72,14 +74,7 @@ const dropdownRef = ref<HTMLElement | null>(null)
 const user = computed(() => {
   const data = localStorage.getItem('admin_user')
   if (!data) return null
-  const u = JSON.parse(data)
-  const path = u.profile_photo_path
-  return {
-    ...u,
-    profile_photo_url: path
-      ? path.startsWith('images/') ? `/${path}` : `/storage/${path}`
-      : null
-  }
+  return JSON.parse(data)
 })
 
 const menuItems = [
@@ -103,6 +98,7 @@ const signOut = async () => {
     console.error('Logout error', e)
   } finally {
     stopAutoLogout()
+    menuStore.invalidate()
     localStorage.removeItem('admin_user')
     closeDropdown()
     router.push('/signin')

@@ -292,6 +292,300 @@ const confirmEditTentang = async () => {
 const closeEditTentang = () => { if (editTentangLoading.value) return; showEditTentangModal.value = false }
 
 // ════════════════════════════════════════════════════════
+// SECTION 4 · Alamat Rumah — modal ubah
+// ════════════════════════════════════════════════════════
+const showEditAlamatRumahModal = ref(false)
+const editAlamatRumahLoading   = ref(false)
+const editAlamatRumahError     = ref('')
+const editAlamatRumahErrors    = ref({})
+const editAlamatRumahForm      = ref({
+  home_province: '', home_city: '', home_district: '', home_sub_district: '',
+  home_postal_code: '', home_street_address: '',
+})
+
+const homeCodes    = ref({ province: '', city: '', district: '' })
+const homeOptions  = ref({ provinces: [], cities: [], districts: [], villages: [] })
+const homeLoadings = ref({ provinces: false, cities: false, districts: false, villages: false })
+const homeManual   = ref({ province: false, city: false, district: false, sub_district: false })
+
+const loadHomeProvinces = async () => {
+  homeLoadings.value.provinces = true
+  try {
+    const res = await axios.get('/api/satusehat/provinsi')
+    homeOptions.value.provinces = res.data?.data ?? []
+  } catch { homeOptions.value.provinces = [] }
+  finally { homeLoadings.value.provinces = false }
+}
+const onHomeProvinceSelect = async (e) => {
+  const selected = homeOptions.value.provinces.find(p => p.code === e.target.value)
+  if (!selected) return
+  homeCodes.value.province = selected.code; editAlamatRumahForm.value.home_province = selected.name
+  editAlamatRumahForm.value.home_city = ''; editAlamatRumahForm.value.home_district = ''; editAlamatRumahForm.value.home_sub_district = ''
+  homeCodes.value.city = ''; homeCodes.value.district = ''
+  homeOptions.value.cities = []; homeOptions.value.districts = []; homeOptions.value.villages = []
+  delete editAlamatRumahErrors.value.home_province
+  homeLoadings.value.cities = true
+  try {
+    const res = await axios.get(`/api/satusehat/kabupaten/${selected.code}`)
+    homeOptions.value.cities = res.data?.data ?? []
+  } catch { homeOptions.value.cities = [] }
+  finally { homeLoadings.value.cities = false }
+}
+const onHomeCitySelect = async (e) => {
+  const selected = homeOptions.value.cities.find(c => c.code === e.target.value)
+  if (!selected) return
+  homeCodes.value.city = selected.code; editAlamatRumahForm.value.home_city = selected.name
+  editAlamatRumahForm.value.home_district = ''; editAlamatRumahForm.value.home_sub_district = ''
+  homeCodes.value.district = ''; homeOptions.value.districts = []; homeOptions.value.villages = []
+  delete editAlamatRumahErrors.value.home_city
+  homeLoadings.value.districts = true
+  try {
+    const res = await axios.get(`/api/satusehat/kecamatan/${selected.code}`)
+    homeOptions.value.districts = res.data?.data ?? []
+  } catch { homeOptions.value.districts = [] }
+  finally { homeLoadings.value.districts = false }
+}
+const onHomeDistrictSelect = async (e) => {
+  const selected = homeOptions.value.districts.find(d => d.code === e.target.value)
+  if (!selected) return
+  homeCodes.value.district = selected.code; editAlamatRumahForm.value.home_district = selected.name
+  editAlamatRumahForm.value.home_sub_district = ''; homeOptions.value.villages = []
+  delete editAlamatRumahErrors.value.home_district
+  homeLoadings.value.villages = true
+  try {
+    const res = await axios.get(`/api/satusehat/kelurahan/${selected.code}`)
+    homeOptions.value.villages = res.data?.data ?? []
+  } catch { homeOptions.value.villages = [] }
+  finally { homeLoadings.value.villages = false }
+}
+const onHomeVillageSelect = (e) => {
+  editAlamatRumahForm.value.home_sub_district = e.target.value
+  delete editAlamatRumahErrors.value.home_sub_district
+}
+const toggleHomeManual = (field) => {
+  homeManual.value[field] = !homeManual.value[field]
+  if (field === 'province') {
+    editAlamatRumahForm.value.home_province = ''; editAlamatRumahForm.value.home_city = ''
+    editAlamatRumahForm.value.home_district = ''; editAlamatRumahForm.value.home_sub_district = ''
+    homeCodes.value = { province: '', city: '', district: '' }
+    homeOptions.value = { provinces: homeOptions.value.provinces, cities: [], districts: [], villages: [] }
+    homeManual.value.city = false; homeManual.value.district = false; homeManual.value.sub_district = false
+  } else if (field === 'city') {
+    editAlamatRumahForm.value.home_city = ''; editAlamatRumahForm.value.home_district = ''; editAlamatRumahForm.value.home_sub_district = ''
+    homeCodes.value.city = ''; homeCodes.value.district = ''
+    homeOptions.value.cities = []; homeOptions.value.districts = []; homeOptions.value.villages = []
+    homeManual.value.district = false; homeManual.value.sub_district = false
+  } else if (field === 'district') {
+    editAlamatRumahForm.value.home_district = ''; editAlamatRumahForm.value.home_sub_district = ''
+    homeCodes.value.district = ''; homeOptions.value.districts = []; homeOptions.value.villages = []
+    homeManual.value.sub_district = false
+  } else if (field === 'sub_district') {
+    editAlamatRumahForm.value.home_sub_district = ''; homeOptions.value.villages = []
+  }
+}
+
+const openEditAlamatRumah = async () => {
+  const addr = caregiver.value.home_address || {}
+  editAlamatRumahForm.value = {
+    home_province:      addr.province      || '',
+    home_city:          addr.city          || '',
+    home_district:      addr.district      || '',
+    home_sub_district:  addr.sub_district  || '',
+    home_postal_code:   addr.postal_code   || '',
+    home_street_address: addr.street_address || '',
+  }
+  homeCodes.value  = { province: '', city: '', district: '' }
+  homeManual.value = { province: true, city: true, district: true, sub_district: true }
+  editAlamatRumahError.value  = ''
+  editAlamatRumahErrors.value = {}
+  if (homeOptions.value.provinces.length === 0) await loadHomeProvinces()
+  showEditAlamatRumahModal.value = true
+}
+const confirmEditAlamatRumah = async () => {
+  editAlamatRumahErrors.value = {}
+  if (!editAlamatRumahForm.value.home_province)      editAlamatRumahErrors.value.home_province     = 'Wajib diisi.'
+  if (!editAlamatRumahForm.value.home_city)          editAlamatRumahErrors.value.home_city         = 'Wajib diisi.'
+  if (!editAlamatRumahForm.value.home_district)      editAlamatRumahErrors.value.home_district     = 'Wajib diisi.'
+  if (!editAlamatRumahForm.value.home_sub_district)  editAlamatRumahErrors.value.home_sub_district = 'Wajib diisi.'
+  if (!editAlamatRumahForm.value.home_postal_code)   editAlamatRumahErrors.value.home_postal_code  = 'Wajib diisi.'
+  if (!editAlamatRumahForm.value.home_street_address) editAlamatRumahErrors.value.home_street_address = 'Wajib diisi.'
+  if (Object.keys(editAlamatRumahErrors.value).length > 0) return
+  editAlamatRumahLoading.value = true; editAlamatRumahError.value = ''
+  try {
+    const res = await axios.patch(`/admin/caregivers/${route.params.id}`, editAlamatRumahForm.value)
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditAlamatRumahModal.value = false
+  } catch (err) {
+    if (err.response?.status === 422) editAlamatRumahErrors.value = err.response.data.errors || {}
+    else editAlamatRumahError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editAlamatRumahLoading.value = false }
+}
+const closeEditAlamatRumah = () => { if (editAlamatRumahLoading.value) return; showEditAlamatRumahModal.value = false }
+
+// ════════════════════════════════════════════════════════
+// SECTION 4 · Alamat Kerja — modal ubah
+// ════════════════════════════════════════════════════════
+const showEditAlamatKerjaModal = ref(false)
+const editAlamatKerjaLoading   = ref(false)
+const editAlamatKerjaError     = ref('')
+const editAlamatKerjaErrors    = ref({})
+const editAlamatKerjaForm      = ref({
+  work_province: '', work_city: '', work_district: '', work_sub_district: '',
+  work_postal_code: '', work_street_address: '',
+})
+
+const workCodes    = ref({ province: '', city: '', district: '' })
+const workOptions  = ref({ provinces: [], cities: [], districts: [], villages: [] })
+const workLoadings = ref({ provinces: false, cities: false, districts: false, villages: false })
+const workManual   = ref({ province: false, city: false, district: false, sub_district: false })
+
+const loadWorkProvinces = async () => {
+  workLoadings.value.provinces = true
+  try {
+    const res = await axios.get('/api/satusehat/provinsi')
+    workOptions.value.provinces = res.data?.data ?? []
+  } catch { workOptions.value.provinces = [] }
+  finally { workLoadings.value.provinces = false }
+}
+const onWorkProvinceSelect = async (e) => {
+  const selected = workOptions.value.provinces.find(p => p.code === e.target.value)
+  if (!selected) return
+  workCodes.value.province = selected.code; editAlamatKerjaForm.value.work_province = selected.name
+  editAlamatKerjaForm.value.work_city = ''; editAlamatKerjaForm.value.work_district = ''; editAlamatKerjaForm.value.work_sub_district = ''
+  workCodes.value.city = ''; workCodes.value.district = ''
+  workOptions.value.cities = []; workOptions.value.districts = []; workOptions.value.villages = []
+  delete editAlamatKerjaErrors.value.work_province
+  workLoadings.value.cities = true
+  try {
+    const res = await axios.get(`/api/satusehat/kabupaten/${selected.code}`)
+    workOptions.value.cities = res.data?.data ?? []
+  } catch { workOptions.value.cities = [] }
+  finally { workLoadings.value.cities = false }
+}
+const onWorkCitySelect = async (e) => {
+  const selected = workOptions.value.cities.find(c => c.code === e.target.value)
+  if (!selected) return
+  workCodes.value.city = selected.code; editAlamatKerjaForm.value.work_city = selected.name
+  editAlamatKerjaForm.value.work_district = ''; editAlamatKerjaForm.value.work_sub_district = ''
+  workCodes.value.district = ''; workOptions.value.districts = []; workOptions.value.villages = []
+  delete editAlamatKerjaErrors.value.work_city
+  workLoadings.value.districts = true
+  try {
+    const res = await axios.get(`/api/satusehat/kecamatan/${selected.code}`)
+    workOptions.value.districts = res.data?.data ?? []
+  } catch { workOptions.value.districts = [] }
+  finally { workLoadings.value.districts = false }
+}
+const onWorkDistrictSelect = async (e) => {
+  const selected = workOptions.value.districts.find(d => d.code === e.target.value)
+  if (!selected) return
+  workCodes.value.district = selected.code; editAlamatKerjaForm.value.work_district = selected.name
+  editAlamatKerjaForm.value.work_sub_district = ''; workOptions.value.villages = []
+  delete editAlamatKerjaErrors.value.work_district
+  workLoadings.value.villages = true
+  try {
+    const res = await axios.get(`/api/satusehat/kelurahan/${selected.code}`)
+    workOptions.value.villages = res.data?.data ?? []
+  } catch { workOptions.value.villages = [] }
+  finally { workLoadings.value.villages = false }
+}
+const onWorkVillageSelect = (e) => {
+  editAlamatKerjaForm.value.work_sub_district = e.target.value
+  delete editAlamatKerjaErrors.value.work_sub_district
+}
+const toggleWorkManual = (field) => {
+  workManual.value[field] = !workManual.value[field]
+  if (field === 'province') {
+    editAlamatKerjaForm.value.work_province = ''; editAlamatKerjaForm.value.work_city = ''
+    editAlamatKerjaForm.value.work_district = ''; editAlamatKerjaForm.value.work_sub_district = ''
+    workCodes.value = { province: '', city: '', district: '' }
+    workOptions.value = { provinces: workOptions.value.provinces, cities: [], districts: [], villages: [] }
+    workManual.value.city = false; workManual.value.district = false; workManual.value.sub_district = false
+  } else if (field === 'city') {
+    editAlamatKerjaForm.value.work_city = ''; editAlamatKerjaForm.value.work_district = ''; editAlamatKerjaForm.value.work_sub_district = ''
+    workCodes.value.city = ''; workCodes.value.district = ''
+    workOptions.value.cities = []; workOptions.value.districts = []; workOptions.value.villages = []
+    workManual.value.district = false; workManual.value.sub_district = false
+  } else if (field === 'district') {
+    editAlamatKerjaForm.value.work_district = ''; editAlamatKerjaForm.value.work_sub_district = ''
+    workCodes.value.district = ''; workOptions.value.districts = []; workOptions.value.villages = []
+    workManual.value.sub_district = false
+  } else if (field === 'sub_district') {
+    editAlamatKerjaForm.value.work_sub_district = ''; workOptions.value.villages = []
+  }
+}
+
+// Fasyankes search
+const selectedFasyankes = ref(null)
+const fasyankesManual   = ref(false)
+const fasyankes = ref({ keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null })
+const onFasyankesInput = () => {
+  fasyankes.value.showDropdown = true
+  clearTimeout(fasyankes.value.debounceTimer)
+  if (fasyankes.value.keyword.length < 3) { fasyankes.value.results = []; return }
+  fasyankes.value.debounceTimer = setTimeout(async () => {
+    fasyankes.value.loading = true
+    try {
+      const res = await axios.get('/api/satusehat/fasyankes', { params: { keyword: fasyankes.value.keyword, limit: 10 } })
+      const items = res.data?.data ?? res.data ?? []
+      fasyankes.value.results = items.map(i => ({ kode_satusehat: i.kode_satusehat, nama: i.nama, jenis_sarana: i.jenis_sarana, alamat: i.alamat }))
+    } catch { fasyankes.value.results = [] }
+    finally { fasyankes.value.loading = false }
+  }, 400)
+}
+const selectFasyankes = (item) => {
+  selectedFasyankes.value = item
+  editAlamatKerjaForm.value.work_street_address = `${item.nama}, ${item.alamat}`
+  fasyankes.value.showDropdown = false; fasyankes.value.keyword = ''
+  delete editAlamatKerjaErrors.value.work_street_address
+}
+const clearFasyankes = () => {
+  selectedFasyankes.value = null
+  editAlamatKerjaForm.value.work_street_address = ''
+  fasyankes.value.keyword = ''; fasyankes.value.results = []
+}
+const toggleFasyankesManual = () => { fasyankesManual.value = !fasyankesManual.value; clearFasyankes() }
+
+const openEditAlamatKerja = async () => {
+  const addr = caregiver.value.work_address || {}
+  editAlamatKerjaForm.value = {
+    work_province:      addr.province      || '',
+    work_city:          addr.city          || '',
+    work_district:      addr.district      || '',
+    work_sub_district:  addr.sub_district  || '',
+    work_postal_code:   addr.postal_code   || '',
+    work_street_address: addr.street_address || '',
+  }
+  workCodes.value  = { province: '', city: '', district: '' }
+  workManual.value = { province: true, city: true, district: true, sub_district: true }
+  selectedFasyankes.value = null; fasyankesManual.value = true
+  editAlamatKerjaError.value  = ''
+  editAlamatKerjaErrors.value = {}
+  if (workOptions.value.provinces.length === 0) await loadWorkProvinces()
+  showEditAlamatKerjaModal.value = true
+}
+const confirmEditAlamatKerja = async () => {
+  editAlamatKerjaErrors.value = {}
+  if (!editAlamatKerjaForm.value.work_province)      editAlamatKerjaErrors.value.work_province     = 'Wajib diisi.'
+  if (!editAlamatKerjaForm.value.work_city)          editAlamatKerjaErrors.value.work_city         = 'Wajib diisi.'
+  if (!editAlamatKerjaForm.value.work_district)      editAlamatKerjaErrors.value.work_district     = 'Wajib diisi.'
+  if (!editAlamatKerjaForm.value.work_sub_district)  editAlamatKerjaErrors.value.work_sub_district = 'Wajib diisi.'
+  if (!editAlamatKerjaForm.value.work_postal_code)   editAlamatKerjaErrors.value.work_postal_code  = 'Wajib diisi.'
+  if (!editAlamatKerjaForm.value.work_street_address) editAlamatKerjaErrors.value.work_street_address = 'Wajib diisi.'
+  if (Object.keys(editAlamatKerjaErrors.value).length > 0) return
+  editAlamatKerjaLoading.value = true; editAlamatKerjaError.value = ''
+  try {
+    const res = await axios.patch(`/admin/caregivers/${route.params.id}`, editAlamatKerjaForm.value)
+    caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
+    showEditAlamatKerjaModal.value = false
+  } catch (err) {
+    if (err.response?.status === 422) editAlamatKerjaErrors.value = err.response.data.errors || {}
+    else editAlamatKerjaError.value = err.response?.data?.message || 'Gagal menyimpan.'
+  } finally { editAlamatKerjaLoading.value = false }
+}
+const closeEditAlamatKerja = () => { if (editAlamatKerjaLoading.value) return; showEditAlamatKerjaModal.value = false }
+
+// ════════════════════════════════════════════════════════
 // SECTION 5 · Berkas Dokumen — modal KTP
 // ════════════════════════════════════════════════════════
 const showEditKtpModal = ref(false)
@@ -535,9 +829,17 @@ const closeResetModal = () => {
           </div>
           <div class="p-5">
             <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+
               <!-- Alamat Rumah -->
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Rumah</p>
+                <div class="flex items-center justify-between mb-3">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Alamat Rumah</p>
+                  <button @click="openEditAlamatRumah"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    Ubah
+                  </button>
+                </div>
                 <dl class="space-y-3">
                   <template v-if="caregiver.home_address">
                     <div>
@@ -562,13 +864,25 @@ const closeResetModal = () => {
                         <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.province || '—' }}</dd>
                       </div>
                     </div>
+                    <div>
+                      <dt class="text-xs text-gray-400 mb-0.5">Kode Pos</dt>
+                      <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.postal_code || '—' }}</dd>
+                    </div>
                   </template>
                   <dd v-else class="text-sm text-gray-400">—</dd>
                 </dl>
               </div>
+
               <!-- Alamat Kerja -->
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Kerja (Fasyankes)</p>
+                <div class="flex items-center justify-between mb-3">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Alamat Kerja (Fasyankes)</p>
+                  <button @click="openEditAlamatKerja"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    Ubah
+                  </button>
+                </div>
                 <dl class="space-y-3">
                   <template v-if="caregiver.work_address">
                     <div>
@@ -593,10 +907,15 @@ const closeResetModal = () => {
                         <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.province || '—' }}</dd>
                       </div>
                     </div>
+                    <div>
+                      <dt class="text-xs text-gray-400 mb-0.5">Kode Pos</dt>
+                      <dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.postal_code || '—' }}</dd>
+                    </div>
                   </template>
                   <dd v-else class="text-sm text-gray-400">—</dd>
                 </dl>
               </div>
+
             </div>
           </div>
         </div>
@@ -976,6 +1295,326 @@ const closeResetModal = () => {
             <button type="button" @click="confirmEditTentang" :disabled="editTentangLoading"
               class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
               <span v-if="editTentangLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Ubah Alamat Rumah ══ -->
+    <Teleport to="body">
+      <div v-if="showEditAlamatRumahModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditAlamatRumah" />
+        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Alamat Rumah</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Provinsi, kota, kecamatan, kelurahan, kode pos, jalan.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Provinsi -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleHomeManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!homeManual.province" class="relative">
+                <select :value="homeCodes.province" @change="onHomeProvinceSelect" :disabled="homeLoadings.provinces"
+                  :class="[inputCls(editAlamatRumahErrors.home_province), 'appearance-none pr-10', homeCodes.province ? '' : 'text-gray-400']">
+                  <option value="">{{ homeLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
+                  <option v-for="p in homeOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="homeLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatRumahForm.home_province" type="text" placeholder="Ketik nama provinsi" :class="inputCls(editAlamatRumahErrors.home_province)" />
+              <p v-if="editAlamatRumahErrors.home_province" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_province }}</p>
+            </div>
+
+            <!-- Kabupaten/Kota -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kab / Kota <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleHomeManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!homeManual.city" class="relative">
+                <select :value="homeCodes.city" @change="onHomeCitySelect" :disabled="!homeCodes.province || homeLoadings.cities"
+                  :class="[inputCls(editAlamatRumahErrors.home_city), 'appearance-none pr-10', homeCodes.city ? '' : 'text-gray-400']">
+                  <option value="">{{ homeLoadings.cities ? 'Memuat...' : !homeCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
+                  <option v-for="c in homeOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="homeLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatRumahForm.home_city" type="text" placeholder="Ketik nama kota/kabupaten" :class="inputCls(editAlamatRumahErrors.home_city)" />
+              <p v-if="editAlamatRumahErrors.home_city" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_city }}</p>
+            </div>
+
+            <!-- Kecamatan -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleHomeManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!homeManual.district" class="relative">
+                <select :value="homeCodes.district" @change="onHomeDistrictSelect" :disabled="!homeCodes.city || homeLoadings.districts"
+                  :class="[inputCls(editAlamatRumahErrors.home_district), 'appearance-none pr-10', homeCodes.district ? '' : 'text-gray-400']">
+                  <option value="">{{ homeLoadings.districts ? 'Memuat...' : !homeCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
+                  <option v-for="d in homeOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="homeLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatRumahForm.home_district" type="text" placeholder="Ketik nama kecamatan" :class="inputCls(editAlamatRumahErrors.home_district)" />
+              <p v-if="editAlamatRumahErrors.home_district" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_district }}</p>
+            </div>
+
+            <!-- Kelurahan -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleHomeManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!homeManual.sub_district" class="relative">
+                <select :value="editAlamatRumahForm.home_sub_district" @change="onHomeVillageSelect" :disabled="!homeCodes.district || homeLoadings.villages"
+                  :class="[inputCls(editAlamatRumahErrors.home_sub_district), 'appearance-none pr-10', editAlamatRumahForm.home_sub_district ? '' : 'text-gray-400']">
+                  <option value="">{{ homeLoadings.villages ? 'Memuat...' : !homeCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
+                  <option v-for="v in homeOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="homeLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatRumahForm.home_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" :class="inputCls(editAlamatRumahErrors.home_sub_district)" />
+              <p v-if="editAlamatRumahErrors.home_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_sub_district }}</p>
+            </div>
+
+            <!-- Kode Pos -->
+            <div>
+              <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
+              <input v-model="editAlamatRumahForm.home_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls(editAlamatRumahErrors.home_postal_code)" />
+              <p v-if="editAlamatRumahErrors.home_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_postal_code }}</p>
+            </div>
+
+            <!-- Jalan -->
+            <div class="sm:col-span-2">
+              <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
+              <textarea v-model="editAlamatRumahForm.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                  editAlamatRumahErrors.home_street_address
+                    ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                    : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
+              <p v-if="editAlamatRumahErrors.home_street_address" class="mt-1 text-xs text-error-500">{{ editAlamatRumahErrors.home_street_address }}</p>
+            </div>
+          </div>
+
+          <div v-if="editAlamatRumahError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editAlamatRumahError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditAlamatRumah" :disabled="editAlamatRumahLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditAlamatRumah" :disabled="editAlamatRumahLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editAlamatRumahLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                Menyimpan...
+              </span>
+              <span v-else>Simpan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal Ubah Alamat Kerja ══ -->
+    <Teleport to="body">
+      <div v-if="showEditAlamatKerjaModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditAlamatKerja" />
+        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
+          <!-- Header -->
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+            <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20">
+                  <svg class="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Alamat Kerja</h3>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Fasyankes, provinsi, kota, kecamatan, kelurahan, kode pos.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Provinsi Kerja -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleWorkManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!workManual.province" class="relative">
+                <select :value="workCodes.province" @change="onWorkProvinceSelect" :disabled="workLoadings.provinces"
+                  :class="[inputCls(editAlamatKerjaErrors.work_province), 'appearance-none pr-10', workCodes.province ? '' : 'text-gray-400']">
+                  <option value="">{{ workLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
+                  <option v-for="p in workOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="workLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatKerjaForm.work_province" type="text" placeholder="Ketik nama provinsi" :class="inputCls(editAlamatKerjaErrors.work_province)" />
+              <p v-if="editAlamatKerjaErrors.work_province" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_province }}</p>
+            </div>
+
+            <!-- Kab/Kota Kerja -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kab / Kota <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleWorkManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!workManual.city" class="relative">
+                <select :value="workCodes.city" @change="onWorkCitySelect" :disabled="!workCodes.province || workLoadings.cities"
+                  :class="[inputCls(editAlamatKerjaErrors.work_city), 'appearance-none pr-10', workCodes.city ? '' : 'text-gray-400']">
+                  <option value="">{{ workLoadings.cities ? 'Memuat...' : !workCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
+                  <option v-for="c in workOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="workLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatKerjaForm.work_city" type="text" placeholder="Ketik nama kota/kabupaten" :class="inputCls(editAlamatKerjaErrors.work_city)" />
+              <p v-if="editAlamatKerjaErrors.work_city" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_city }}</p>
+            </div>
+
+            <!-- Kecamatan Kerja -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleWorkManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!workManual.district" class="relative">
+                <select :value="workCodes.district" @change="onWorkDistrictSelect" :disabled="!workCodes.city || workLoadings.districts"
+                  :class="[inputCls(editAlamatKerjaErrors.work_district), 'appearance-none pr-10', workCodes.district ? '' : 'text-gray-400']">
+                  <option value="">{{ workLoadings.districts ? 'Memuat...' : !workCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
+                  <option v-for="d in workOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="workLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatKerjaForm.work_district" type="text" placeholder="Ketik nama kecamatan" :class="inputCls(editAlamatKerjaErrors.work_district)" />
+              <p v-if="editAlamatKerjaErrors.work_district" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_district }}</p>
+            </div>
+
+            <!-- Kelurahan Kerja -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label>
+                <button type="button" @click="toggleWorkManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
+              </div>
+              <div v-if="!workManual.sub_district" class="relative">
+                <select :value="editAlamatKerjaForm.work_sub_district" @change="onWorkVillageSelect" :disabled="!workCodes.district || workLoadings.villages"
+                  :class="[inputCls(editAlamatKerjaErrors.work_sub_district), 'appearance-none pr-10', editAlamatKerjaForm.work_sub_district ? '' : 'text-gray-400']">
+                  <option value="">{{ workLoadings.villages ? 'Memuat...' : !workCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
+                  <option v-for="v in workOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg v-if="workLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <input v-else v-model="editAlamatKerjaForm.work_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" :class="inputCls(editAlamatKerjaErrors.work_sub_district)" />
+              <p v-if="editAlamatKerjaErrors.work_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_sub_district }}</p>
+            </div>
+
+            <!-- Kode Pos Kerja -->
+            <div>
+              <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
+              <input v-model="editAlamatKerjaForm.work_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls(editAlamatKerjaErrors.work_postal_code)" />
+              <p v-if="editAlamatKerjaErrors.work_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_postal_code }}</p>
+            </div>
+
+            <!-- Fasyankes -->
+            <div class="sm:col-span-2">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
+                <button v-if="!selectedFasyankes" type="button" @click="toggleFasyankesManual" class="text-xs text-brand-500 hover:text-brand-600 transition">
+                  {{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}
+                </button>
+              </div>
+              <!-- Selected fasyankes -->
+              <div v-if="selectedFasyankes && !fasyankesManual" class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
+                  <p class="text-xs text-gray-500 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
+                  <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
+                </div>
+                <button type="button" @click="clearFasyankes" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors mt-0.5">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+                </button>
+              </div>
+              <!-- Manual input -->
+              <input v-else-if="fasyankesManual" v-model="editAlamatKerjaForm.work_street_address" type="text"
+                placeholder="Nama dan alamat fasyankes" :class="inputCls(editAlamatKerjaErrors.work_street_address)" />
+              <!-- Search -->
+              <div v-else class="relative">
+                <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
+                  @input="onFasyankesInput" @focus="onFasyankesInput"
+                  @blur="() => setTimeout(() => fasyankes.showDropdown = false, 150)"
+                  :class="inputCls(editAlamatKerjaErrors.work_street_address) + ' pr-10'" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                  <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
+                </span>
+                <div v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
+                  class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto">
+                  <template v-if="fasyankes.results.length > 0">
+                    <button v-for="item in fasyankes.results" :key="item.kode_satusehat" type="button"
+                      @mousedown.prevent="selectFasyankes(item)"
+                      class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
+                      <p class="text-xs text-gray-500 mt-0.5">{{ item.jenis_sarana }}</p>
+                      <p class="text-xs text-gray-400 mt-0.5 truncate">{{ item.alamat }}</p>
+                    </button>
+                  </template>
+                  <div v-else-if="!fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">Fasyankes tidak ditemukan</div>
+                </div>
+              </div>
+              <p v-if="editAlamatKerjaErrors.work_street_address" class="mt-1 text-xs text-error-500">{{ editAlamatKerjaErrors.work_street_address }}</p>
+            </div>
+          </div>
+
+          <div v-if="editAlamatKerjaError" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editAlamatKerjaError }}</div>
+          <div class="mt-6 flex gap-3">
+            <button type="button" @click="closeEditAlamatKerja" :disabled="editAlamatKerjaLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">Batal</button>
+            <button type="button" @click="confirmEditAlamatKerja" :disabled="editAlamatKerjaLoading"
+              class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+              <span v-if="editAlamatKerjaLoading" class="flex items-center justify-center gap-2">
                 <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
                 Menyimpan...
               </span>

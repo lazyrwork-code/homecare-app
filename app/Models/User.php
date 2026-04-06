@@ -116,6 +116,11 @@ class User extends Authenticatable
         return $this->hasMany(UserShift::class);
     }
 
+    public function regions()
+    {
+        return $this->belongsToMany(Region::class, 'user_regions');
+    }
+
     public function todayShift()
     {
         return $this->hasOne(UserShift::class)

@@ -46,7 +46,19 @@
 
         <div>
           <p class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">Wilayah</p>
-          <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ user?.region || 'Semua Wilayah' }}</p>
+          <!-- Superadmin: tampilkan semua wilayah -->
+          <div v-if="user?.role_id === 1">
+            <span v-if="user?.region_names?.length">
+              {{ user.region_names.join(', ') }}
+            </span>
+            <span v-else class="text-sm font-medium text-gray-800 dark:text-white/90">
+              Semua Wilayah
+            </span>
+          </div>
+          <!-- Admin: tampilkan satu wilayah -->
+          <p v-else class="text-sm font-medium text-gray-800 dark:text-white/90">
+            {{ user?.region_name || 'Semua Wilayah' }}
+          </p>
         </div>
 
       </div>
@@ -54,7 +66,7 @@
   </div>
 
   <!-- Modal Edit Profil -->
-  <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+  <div v-if="showModal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 px-4">
     <div class="relative w-full max-w-[480px] rounded-3xl bg-white p-6 dark:bg-gray-900 lg:p-8 max-h-[90vh] overflow-y-auto">
 
       <!-- Close -->
@@ -134,10 +146,63 @@
         </div>
 
         <!-- Wilayah -->
-        <div v-if="user?.role_id !== 1">
-          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah</label>
+        <!-- Superadmin: multi region chips -->
+        <div v-if="user?.role_id === 1">
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+            Wilayah Kerja
+          </label>
+          <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
+            
+            <!-- Chips wilayah terpilih -->
+            <span
+              v-for="(name, idx) in form.region_names" :key="form.region_ids[idx]"
+              class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
+            >
+              {{ name }}
+              <button type="button" @click="removeRegion(form.region_ids[idx])" class="hover:text-error-500 transition-colors">
+                <svg width="10" height="10" viewBox="0 0 20 20" fill="none">
+                  <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </span>
+
+            <!-- Input search -->
+            <input
+              v-model="regionKeyword" type="text" placeholder="Ketik nama wilayah..."
+              @input="onRegionInput"
+              @focus="showRegionDropdown = true"
+              @blur="() => setTimeout(() => showRegionDropdown = false, 150)"
+              class="flex-1 min-w-[120px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30"
+            />
+          </div>
+
+          <!-- Dropdown hasil search -->
+          <div
+            v-if="showRegionDropdown && (regionResults.length > 0 || (regionKeyword.length >= 2 && !regionLoading))"
+            class="relative z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-48 overflow-y-auto"
+          >
+            <template v-if="regionResults.length > 0">
+              <button
+                v-for="item in regionResults" :key="item.id" type="button"
+                @mousedown.prevent="addRegion(item)"
+                class="w-full px-4 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
+              >
+                {{ item.name }}
+              </button>
+            </template>
+            <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
+              Wilayah tidak ditemukan
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin: single select -->
+        <div v-else>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+            Wilayah
+          </label>
           <select v-model="form.region_id"
-            class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+            class="h-11 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm ...">
             <option value="">-- Pilih Wilayah --</option>
             <option v-for="r in regions" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
@@ -174,12 +239,51 @@ const selectedFile = ref(null)
 
 const user = ref(JSON.parse(localStorage.getItem('admin_user') || 'null'))
 
+const regionKeyword = ref('')
+const regionResults = ref([])
+const regionLoading = ref(false)
+const showRegionDropdown = ref(false)
+
+const onRegionInput = async () => {
+  if (regionKeyword.value.length < 2) {
+    regionResults.value = []
+    return
+  }
+  regionLoading.value = true
+  try {
+    const res = await axios.get('/admin/regions', { params: { search: regionKeyword.value } })
+    // filter yang sudah dipilih
+    regionResults.value = (res.data?.data || []).filter(
+      r => !form.value.region_ids.includes(r.id)
+    )
+  } catch {
+    regionResults.value = []
+  } finally {
+    regionLoading.value = false
+  }
+}
+
+const addRegion = (item) => {
+  if (!form.value.region_ids.includes(item.id)) {
+    form.value.region_ids.push(item.id)
+    form.value.region_names.push(item.name) // untuk display
+  }
+  regionKeyword.value = ''
+  regionResults.value = []
+  showRegionDropdown.value = false
+}
+
+const removeRegion = (id) => {
+  const idx = form.value.region_ids.indexOf(id)
+  if (idx !== -1) {
+    form.value.region_ids.splice(idx, 1)
+    form.value.region_names.splice(idx, 1)
+  }
+}
+
 const photoUrl = computed(() => {
   if (!user.value) return null
-  const path = user.value.profile_photo_path
-  if (!path) return null
-  if (path.startsWith('images/')) return `/${path}`
-  return `/storage/${path}`
+  return user.value.profile_photo_url || null
 })
 
 const form = ref({
@@ -187,6 +291,8 @@ const form = ref({
   username: '',
   role: '',
   region_id: '',
+  region_ids: [],
+  region_names: [],
 })
 
 const fetchRegions = async () => {
@@ -204,6 +310,8 @@ const openModal = async () => {
     username:  user.value?.username  || '',
     role:      user.value?.role      || '',
     region_id: user.value?.region_id || '',
+    region_ids: user.value?.region_ids || [],
+    region_names: user.value?.region_names || [],
   }
   previewPhoto.value = null
   selectedFile.value = null
@@ -243,9 +351,9 @@ const uploadPhoto = async () => {
     const res = await axios.post(`/admin/admins/${user.value.id}/photo`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    const newPath = res.data?.data?.profile_photo_path
+    const newPath = res.data?.data?.profile_photo_url
     if (newPath) {
-      const updated = { ...user.value, profile_photo_path: newPath }
+      const updated = { ...user.value, profile_photo_url: newPath }
       localStorage.setItem('admin_user', JSON.stringify(updated))
       user.value = updated
     }
@@ -283,26 +391,33 @@ const saveProfile = async () => {
   generalError.value = ''
 
   try {
-    // Upload foto dulu kalau ada
     if (selectedFile.value) await uploadPhoto()
 
-    // Update data profil
-    await axios.put(`/admin/admins/${user.value.id}`, {
-      name:      form.value.name,
-      username:  form.value.username,
-      role:      form.value.role,
-      region_id: form.value.region_id || null,
-    })
+    const payload = {
+      name:     form.value.name,
+      username: form.value.username,
+      role:     form.value.role,
+      ...(user.value.role_id === 1
+        ? { region_ids: form.value.region_ids }
+        : { region_id: form.value.region_id || null }
+      ),
+    }
 
-    // Update region_name untuk ditampilkan
+    await axios.put(`/admin/admins/${user.value.id}`, payload)
+
+    // Update localStorage
     const selectedRegion = regions.value.find(r => r.id === form.value.region_id)
+    const selectedRegions = regions.value.filter(r => form.value.region_ids.includes(r.id))
+
     const updated = {
       ...user.value,
-      name:        form.value.name,
-      username:    form.value.username,
-      role:        form.value.role,
-      region_id:   form.value.region_id,
-      region_name: selectedRegion?.name || user.value.region_name,
+      name:       form.value.name,
+      username:   form.value.username,
+      role:       form.value.role,
+      ...(user.value.role_id === 1
+        ? { region_ids: form.value.region_ids, region_names: selectedRegions.map(r => r.name) }
+        : { region_id: form.value.region_id, region_name: selectedRegion?.name || '' }
+      ),
     }
     localStorage.setItem('admin_user', JSON.stringify(updated))
     user.value = updated
