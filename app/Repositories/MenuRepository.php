@@ -12,9 +12,11 @@ class MenuRepository
 
     public function allGroups(): Collection
     {
-        return MenuGroup::with(['items.subItems.roles', 'items.roles'])
-            ->orderBy('order')
-            ->get();
+        return MenuGroup::with(['items' => function ($q) {
+            $q->whereNull('parent_id')
+              ->with(['subItems.roles', 'roles'])
+              ->orderBy('order');
+        }])->orderBy('order')->get();
     }
 
     public function storeGroup(array $data): MenuGroup
@@ -37,7 +39,10 @@ class MenuRepository
 
     public function allItems(MenuGroup $group): Collection
     {
-        return $group->items()->with(['subItems.roles', 'roles'])->get();
+        return $group->items()->whereNull('parent_id')
+            ->with(['subItems.roles', 'roles'])
+            ->orderBy('order')
+            ->get();
     }
 
     public function storeItem(MenuGroup $group, array $data): MenuItem
@@ -58,7 +63,6 @@ class MenuRepository
     {
         $item->update($data);
         $item->roles()->sync($data['role_ids'] ?? []);
-
         return $item->fresh(['roles', 'subItems']);
     }
 
@@ -67,49 +71,72 @@ class MenuRepository
         $item->delete();
     }
 
-    // ==================== USER OVERRIDE ====================
+    // ==================== AKSES PER ROLE ====================
 
-    public function getUserOverrides(int $userId): array
+    public function getMenuForRole(int $roleId): Collection
     {
-        return MenuItem::whereHas('userOverrides', function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        })
-        ->with(['userOverrides' => function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        }])
-        ->get()
-        ->mapWithKeys(fn($item) => [
-            $item->id => $item->userOverrides->first()->pivot->is_allowed
-                ? 'allowed'
-                : 'blocked'
-        ])
-        ->toArray();
+        return MenuGroup::with(['items' => function ($q) use ($roleId) {
+            $q->whereNull('parent_id')
+              ->with([
+                  'roles' => function ($r) use ($roleId) {
+                      $r->where('role.id', $roleId);
+                  },
+                  'subItems' => function ($s) use ($roleId) {
+                      $s->with(['roles' => function ($r) use ($roleId) {
+                          $r->where('role.id', $roleId);
+                      }]);
+                  }
+              ])
+              ->orderBy('order');
+        }])->orderBy('order')->get();
     }
 
-    public function syncUserOverride(int $userId, int $menuItemId, ?bool $isAllowed): void
+    public function getAccessibleMenuForUser(int $roleId, bool $isSuperadmin = false): Collection
+    {
+        return MenuGroup::with(['items' => function ($q) use ($roleId, $isSuperadmin) {
+            $q->whereNull('parent_id')
+              ->where('is_active', true)
+              ->when(!$isSuperadmin, function ($q) use ($roleId) {
+                  $q->whereHas('roles', function ($r) use ($roleId) {
+                      $r->where('role.id', $roleId)
+                        ->whereJsonContains('permissions->read', true);
+                  });
+              })
+              ->with([
+                  'subItems' => function ($s) use ($roleId, $isSuperadmin) {
+                      $s->where('is_active', true)
+                        ->when(!$isSuperadmin, function ($s) use ($roleId) {
+                            $s->whereHas('roles', function ($r) use ($roleId) {
+                                $r->where('role.id', $roleId)
+                                  ->whereJsonContains('permissions->read', true);
+                            });
+                        })
+                        ->with(['roles' => function ($r) use ($roleId) {
+                            $r->where('role.id', $roleId);
+                        }]);
+                  },
+                  'roles' => function ($r) use ($roleId) {
+                      $r->where('role.id', $roleId);
+                  }
+              ])
+              ->orderBy('order');
+        }])->orderBy('order')->get();
+    }
+
+    public function syncRolePermission(int $menuItemId, int $roleId, array $permissions): void
     {
         $item = MenuItem::findOrFail($menuItemId);
-
-        if ($isAllowed === null) {
-            // Hapus override → ikut role default
-            $item->userOverrides()->detach($userId);
-        } else {
-            // Set override
-            $item->userOverrides()->syncWithoutDetaching([
-                $userId => ['is_allowed' => $isAllowed]
-            ]);
-            // Update kalau sudah ada
-            $item->userOverrides()->updateExistingPivot($userId, ['is_allowed' => $isAllowed]);
-        }
+        $item->roles()->syncWithoutDetaching([
+            $roleId => ['permissions' => json_encode($permissions)]
+        ]);
+        $item->roles()->updateExistingPivot($roleId, [
+            'permissions' => json_encode($permissions)
+        ]);
     }
 
-    public function clearUserOverrides(int $userId): void
+    public function removeRoleFromItem(int $menuItemId, int $roleId): void
     {
-        MenuItem::whereHas('userOverrides', function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        })->each(function ($item) use ($userId) {
-            $item->userOverrides()->detach($userId);
-        });
+        $item = MenuItem::findOrFail($menuItemId);
+        $item->roles()->detach($roleId);
     }
-
 }

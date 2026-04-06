@@ -4,7 +4,7 @@
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
 
       <!-- Kiri: foto + info -->
-      <div class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+      <div class="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
         <!-- Avatar -->
         <div class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full shrink-0 dark:border-gray-800">
           <img
@@ -19,17 +19,10 @@
           <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">
             {{ user?.name || '-' }}
           </h4>
-          <p class="text-sm text-gray-500 dark:text-gray-400">@{{ user?.username || '-' }}</p>
-          <div class="flex flex-wrap gap-2 mt-1.5">
-            <span v-if="user?.role"
-              class="inline-block px-2 py-0.5 text-xs rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-              {{ user.role }}
-            </span>
-            <span v-if="user?.region_name"
-              class="inline-block px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 dark:bg-white/[0.05] dark:text-gray-400">
-              {{ user.region_name }}
-            </span>
-          </div>
+          <span v-if="user?.username"
+            class="inline-block px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 dark:bg-white/[0.05] dark:text-gray-400">
+            {{ user.username }}
+          </span>
         </div>
       </div>
 
@@ -41,6 +34,22 @@
         </svg>
         Ubah
       </button>
+    </div>
+
+    <div class="mt-7">
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
+
+        <div>
+          <p class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">Jabatan</p>
+          <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ user?.role || '-' }}</p>
+        </div>
+
+        <div>
+          <p class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">Wilayah</p>
+          <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ user?.region || 'Semua Wilayah' }}</p>
+        </div>
+
+      </div>
     </div>
   </div>
 
@@ -125,7 +134,7 @@
         </div>
 
         <!-- Wilayah -->
-        <div>
+        <div v-if="user?.role_id !== 1">
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah</label>
           <select v-model="form.region_id"
             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
@@ -267,6 +276,7 @@ const validate = (field) => {
 const saveProfile = async () => {
   validate('name')
   validate('username')
+  console.log('user:', user.value)
   if (Object.keys(errors.value).filter(k => errors.value[k]).length > 0) return
 
   loading.value      = true

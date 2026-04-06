@@ -117,6 +117,7 @@
     />
 
   </FullScreenLayout>
+  <LoadingOverlay :show="showOverlay" label="Masuk..." />
 </template>
 
 <script setup lang="ts">
@@ -126,6 +127,7 @@ import axios from 'axios'
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import Toast from '@/components/ui/Toast.vue'
+import LoadingOverlay from '@/components/ui/LoadingOverlay.vue'
 import { startAutoLogout } from '@/utils/autoLogout'
 
 const router = useRouter()
@@ -135,6 +137,7 @@ const password     = ref('')
 const showPassword = ref(false)
 const authError    = ref('')
 const isLoading    = ref(false)
+const showOverlay = ref(false)
 
 // Force light mode di halaman login
 onMounted(() => {
@@ -181,6 +184,7 @@ const handleLogin = async () => {
       localStorage.setItem('admin_user', JSON.stringify(response.data.user))
       startAutoLogout()
       showToast('success', 'Login Berhasil', 'Selamat datang kembali!')
+      showOverlay.value = true
       setTimeout(() => router.push('/dashboard'), 1500)
     }
   } catch (error: any) {

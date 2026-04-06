@@ -6,7 +6,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
-use App\Repositories\PenggunaAuthRepositoryInterface;
+use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Repositories\PenggunaAuthRepository;
 
 class AppServiceProvider extends ServiceProvider

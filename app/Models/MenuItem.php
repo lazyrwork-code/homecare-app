@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class MenuItem extends Model
 {
@@ -24,9 +25,10 @@ class MenuItem extends Model
                     ->orderBy('order');
     }
 
-    public function roles()
+    public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(Role::class, 'menu_item_role', 'menu_item_id', 'role_id');
+        return $this->belongsToMany(Role::class, 'menu_item_role')
+            ->withPivot('permissions');
     }
 
     public function userOverrides()

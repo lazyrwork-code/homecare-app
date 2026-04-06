@@ -17,7 +17,7 @@ class AdminRepository
 
     public function find(int $id): ?User
     {
-        return User::admins()->find($id);
+        return User::whereIn('role_id', [1, 2])->find($id);
     }
 
     public function store(array $validated, array $files = []): User
@@ -51,7 +51,7 @@ class AdminRepository
 
         if (array_key_exists('role', $validated)) {
             $admin->role    = $validated['role'];
-            $admin->role_id = Role::where('slug', $validated['role'])->value('id');
+            // $admin->role_id = Role::where('slug', $validated['role'])->value('id');
         }
 
         if (!empty($validated['password'])) {
