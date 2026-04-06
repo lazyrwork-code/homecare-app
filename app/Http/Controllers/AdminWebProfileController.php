@@ -8,13 +8,14 @@ use App\Repositories\AdminRepository;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Interfaces\AdminRepositoryInterface;
 
 class AdminWebProfileController extends Controller
 {
     use ApiResponse;
 
     public function __construct(
-        private readonly AdminRepository $repository
+        private readonly AdminRepositoryInterface $repository
     ) {}
 
     public function index(): JsonResponse
@@ -55,7 +56,12 @@ class AdminWebProfileController extends Controller
             return $this->error('Admin tidak ditemukan.', status: 404);
         }
 
-        $updated = $this->repository->update($admin, $request->validated());
+        $files = [];
+        if ($request->hasFile('photo')) {
+            $files['photo'] = $request->file('photo');
+        }
+
+        $updated = $this->repository->update($admin, $request->validated(), $files);
 
         return $this->success('Profil admin berhasil diperbarui.', new AdminResource($updated));
     }

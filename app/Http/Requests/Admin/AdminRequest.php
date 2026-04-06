@@ -29,8 +29,9 @@ class AdminRequest extends FormRequest
                 'string', 'min:3', 'max:50', 'alpha_dash',
                 Rule::unique('users', 'username')->ignore($id),
             ],
-            'role'      => [$isStore ? 'required' : 'sometimes', Rule::in(['admin', 'cs'])],
-            'region_id' => [$isStore ? 'required' : 'sometimes', 'exists:regions,id'],
+            'status' => ['sometimes', 'in:active,inactive'],
+            'role' => [$isStore ? 'required' : 'nullable', 'string'],
+            'region_id' => $isStore ? ['required', 'exists:regions,id'] : ['nullable', 'exists:regions,id'],
             'password'  => [$isStore ? 'required' : 'nullable', 'string'/*, 'confirmed'*/],
         ];
     }

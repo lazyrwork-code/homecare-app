@@ -1,17 +1,17 @@
 <template>
   <FullScreenLayout>
-    <div class="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
-      <div class="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900">
+    <div class="relative p-6 bg-white z-1 sm:p-0">
+      <div class="relative flex flex-col justify-center w-full h-screen lg:flex-row">
         
-        <!-- Panel Kiri (Form) -->
-        <div class="relative items-center hidden w-full h-full lg:w-1/2 bg-gray-800 dark:bg-gray-900 lg:grid">
+        <!-- Panel Kiri -->
+        <div class="relative items-center hidden w-full h-full lg:w-1/2 bg-gray-800 lg:grid">
           <div class="flex items-center justify-center z-1">
             <CommonGridShape />
             <div class="flex flex-col items-center max-w-xs">
               <router-link to="/" class="block mb-4">
                 <img width="200" height="40" src="/images/logo/logo.png" alt="Logo" />
               </router-link>
-              <p class="text-center text-white/70 dark:text-white/70 text-sm leading-relaxed">
+              <p class="text-center text-white/70 text-sm leading-relaxed">
                 Platform manajemen homecare terintegrasi untuk memudahkan pengelolaan caregiver, pasien, dan layanan kesehatan di rumah.
               </p>
             </div>
@@ -19,14 +19,14 @@
         </div>
 
         <!-- Panel Kanan -->
-        <div class="flex flex-col flex-1 w-full lg:w-1/2">
+        <div class="flex flex-col flex-1 w-full lg:w-1/2 bg-white">
           <div class="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
             <div>
               <div class="mb-5 sm:mb-8">
-                <h1 class="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
+                <h1 class="mb-2 font-semibold text-gray-800 text-title-sm sm:text-title-md">
                   Sign In
                 </h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400">
+                <p class="text-sm text-gray-500">
                   Silahkan masuk menggunakan username dan kata sandi untuk mengakses Homecare-Go.
                 </p>
               </div>
@@ -34,7 +34,7 @@
               <!-- Alert Error -->
               <div
                 v-if="authError"
-                class="mb-5 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+                class="mb-5 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
                 <svg class="shrink-0" width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" clip-rule="evenodd"
@@ -48,7 +48,7 @@
 
                   <!-- Username -->
                   <div>
-                    <label for="username" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    <label for="username" class="mb-1.5 block text-sm font-medium text-gray-700">
                       Username<span class="text-error-500">*</span>
                     </label>
                     <input
@@ -56,13 +56,13 @@
                       type="text"
                       id="username"
                       placeholder="Enter your username"
-                      class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                      class="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10"
                     />
                   </div>
 
                   <!-- Password -->
                   <div>
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700">
                       Kata Sandi<span class="text-error-500">*</span>
                     </label>
                     <div class="relative">
@@ -71,11 +71,11 @@
                         :type="showPassword ? 'text' : 'password'"
                         id="password"
                         placeholder="Enter your password"
-                        class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pl-4 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                        class="h-11 w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-4 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10"
                       />
                       <span
                         @click="togglePasswordVisibility"
-                        class="absolute z-30 text-gray-500 -translate-y-1/2 cursor-pointer right-4 top-1/2 dark:text-gray-400"
+                        class="absolute z-30 text-gray-500 -translate-y-1/2 cursor-pointer right-4 top-1/2"
                       >
                         <svg v-if="!showPassword" class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" fill="#98A2B3"/>
@@ -117,15 +117,17 @@
     />
 
   </FullScreenLayout>
+  <LoadingOverlay :show="showOverlay" label="Masuk..." />
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import Toast from '@/components/ui/Toast.vue'
+import LoadingOverlay from '@/components/ui/LoadingOverlay.vue'
 import { startAutoLogout } from '@/utils/autoLogout'
 
 const router = useRouter()
@@ -135,6 +137,19 @@ const password     = ref('')
 const showPassword = ref(false)
 const authError    = ref('')
 const isLoading    = ref(false)
+const showOverlay = ref(false)
+
+// Force light mode di halaman login
+onMounted(() => {
+  document.documentElement.classList.remove('dark')
+})
+
+onUnmounted(() => {
+  const savedTheme = localStorage.getItem('theme')
+  if (savedTheme === 'dark') {
+    document.documentElement.classList.add('dark')
+  }
+})
 
 const toast = reactive({
   show:    false,
@@ -169,6 +184,7 @@ const handleLogin = async () => {
       localStorage.setItem('admin_user', JSON.stringify(response.data.user))
       startAutoLogout()
       showToast('success', 'Login Berhasil', 'Selamat datang kembali!')
+      showOverlay.value = true
       setTimeout(() => router.push('/dashboard'), 1500)
     }
   } catch (error: any) {

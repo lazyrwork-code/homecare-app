@@ -82,6 +82,7 @@ Route::prefix('admin')->group(function () {
     Route::get('/admins',               [AdminWebProfileController::class, 'index']);
     Route::get('/admins/{id}',          [AdminWebProfileController::class, 'show']);
     Route::put('/admins/{id}',          [AdminWebProfileController::class, 'update']);
+    Route::patch('/admins/{id}',        [AdminWebProfileController::class, 'update']);
     Route::post('/admins/{id}/photo',   [AdminWebProfileController::class, 'updatePhoto']);
     Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
 
@@ -90,6 +91,7 @@ Route::prefix('admin')->group(function () {
     Route::get('/caregivers',               [CaregiverWebProfileController::class, 'index']);
     Route::get('/caregivers/{id}',          [CaregiverWebProfileController::class, 'showById']);
     Route::put('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);
+    Route::patch('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);
     Route::delete('/caregivers/{id}',       [CaregiverWebProfileController::class, 'destroyById']);
     Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
     Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
@@ -104,6 +106,7 @@ Route::prefix('admin')->group(function () {
     Route::post('/pengguna',            [PenggunaWebProfileController::class, 'store']);
     Route::get('/pengguna/{id}',        [PenggunaWebProfileController::class, 'showById']);
     Route::put('/pengguna/{id}',        [PenggunaWebProfileController::class, 'updateById']);
+    Route::patch('/pengguna/{id}',      [PenggunaWebProfileController::class, 'updateById']);
     Route::post('/pengguna/{id}/photo', [PenggunaWebProfileController::class, 'updatePhotoById']);
     Route::delete('/pengguna/{id}',     [PenggunaWebProfileController::class, 'destroyById']);
 
@@ -168,12 +171,12 @@ Route::prefix('admin')->group(function () {
         Route::delete('/groups/{group}/items/{item}',[AdminMenuController::class, 'destroyItem']);
     });
 
-    // Hak Akses Menu per User
+    // Hak Akses Menu per Role
     Route::prefix('hak-akses')->group(function () {
-        Route::get('/users',              [AdminMenuAccessController::class, 'searchUsers']);
-        Route::get('/users/{user}',       [AdminMenuAccessController::class, 'show']);
-        Route::post('/users/{user}',      [AdminMenuAccessController::class, 'update']);
-        Route::delete('/users/{user}/reset', [AdminMenuAccessController::class, 'reset']);
+        Route::get('/roles',                     [AdminMenuAccessController::class, 'getRoles']);
+        Route::get('/roles/{role}',              [AdminMenuAccessController::class, 'show']);
+        Route::post('/roles/{role}',             [AdminMenuAccessController::class, 'update']);
+        Route::delete('/roles/{role}/reset',     [AdminMenuAccessController::class, 'reset']);
     });
 
     // Role Management

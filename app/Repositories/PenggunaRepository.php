@@ -4,11 +4,12 @@ namespace App\Repositories;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Interfaces\PenggunaRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
-class PenggunaRepository
+class PenggunaRepository implements PenggunaRepositoryInterface
 {
     public function all(): Collection
     {
@@ -25,24 +26,27 @@ class PenggunaRepository
         $roleId = Role::where('slug', 'user')->value('id');
 
         return User::create([
-            'name'               => "-",
+            'name'               => $validated['name'],
             'email'              => $validated['email'] ?? null,
             'phone'              => $validated['phone'],
+            'gender'             => $validated['gender'] ?? null,
+            'birth_place'        => $validated['birth_place'] ?? null,
+            'birth_date'         => $validated['birth_date'] ?? null,
             'password'           => Hash::make($validated['password']),
             'role'               => 'pengguna',
             'role_id'            => $roleId,
             'status'             => 'active',
             'email_verified_at'  => now(),
             'phone_verified_at'  => now(),
-            'profile_photo_path' => isset($files['photo'])
-                ? $files['photo']->store('user-photos', 'public')
+            'profile_photo_path' => isset($files['photo_profile'])
+                ? $files['photo_profile']->store('user-photos', 'public')
                 : 'images/user/default.png',
         ]);
     }
 
-    public function update(User $user, array $validated): User
+    public function update(User $user, array $validated, array $files = []): User
     {
-        foreach (['name', 'phone', 'birth_place', 'birth_date', 'gender'] as $field) {
+        foreach (['name', 'email', 'phone', 'gender', 'birth_place', 'birth_date', 'status'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $user->$field = $validated[$field];
             }
@@ -50,6 +54,16 @@ class PenggunaRepository
 
         if (!empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
+        }
+
+        if (isset($files['photo'])) {
+            if (
+                $user->profile_photo_path &&
+                $user->profile_photo_path !== 'images/user/default.png'
+            ) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+            $user->profile_photo_path = $files['photo']->store('user-photos', 'public');
         }
 
         $user->save();

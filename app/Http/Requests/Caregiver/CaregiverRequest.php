@@ -28,6 +28,8 @@ class CaregiverRequest extends FormRequest
         $userId    = $isStore ? null : $id;
         $profileId = $isStore ? null : \App\Models\CaregiverProfile::where('user_id', $id)->value('id');
 
+        $isSuperAdmin = auth()->user()?->role === 'superadmin';
+
         return [
             // Akun
             'name'          => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
@@ -44,6 +46,16 @@ class CaregiverRequest extends FormRequest
             'description'   => ['nullable', 'string'],
             'photo_profile' => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'ktp'           => [$isStore ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
+
+            // Bidang Keahlian
+            'bidang_keahlian'   => ['nullable', 'array'],
+            'bidang_keahlian.*' => ['string', 'max:100'],
+
+            // Region — wajib diisi hanya jika superadmin yang store
+            'region_id' => [
+                $isStore && $isSuperAdmin ? 'required' : 'nullable',
+                'exists:regions,id',
+            ],
 
             // Alamat Rumah
             'home_street_address' => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
@@ -78,6 +90,13 @@ class CaregiverRequest extends FormRequest
             'ktp.required'           => 'Foto KTP harus diunggah.',
             'ktp.image'              => 'Foto KTP harus berupa gambar JPG atau PNG.',
             'ktp.max'                => 'Foto KTP maksimal 10MB.',
+
+            'bidang_keahlian.array'    => 'Format bidang keahlian tidak valid.',
+            'bidang_keahlian.*.string' => 'Setiap keahlian harus berupa teks.',
+            'bidang_keahlian.*.max'    => 'Setiap keahlian maksimal 100 karakter.',
+
+            'region_id.required' => 'Wilayah wajib dipilih.',
+            'region_id.exists'   => 'Wilayah yang dipilih tidak valid.',
 
             'home_street_address.required' => 'Alamat jalan rumah wajib diisi.',
             'home_district.required'       => 'Kecamatan rumah wajib diisi.',

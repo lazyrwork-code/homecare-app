@@ -22,7 +22,7 @@
       <router-link to="/" class="flex items-center gap-2">
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="dark:hidden h-16 w-auto"
+          class="block dark:hidden h-16 w-auto"
           src="/images/logo/logo.png"
           alt="Logo"
         />
@@ -33,12 +33,11 @@
           alt="Logo"
         />
         <img
-          v-else
+          v-if="!isExpanded && !isHovered && !isMobileOpen"
           class="h-16 w-16"
           src="/images/logo/logo-icon.png"
           alt="Logo"
         />
-
         <span
           v-if="isExpanded || isHovered || isMobileOpen"
           class="text-sm font-semibold text-gray-800 dark:text-white/90 whitespace-nowrap"
@@ -86,10 +85,7 @@
                   >
                     <component :is="item.icon" />
                   </span>
-                  <span
-                    v-if="isExpanded || isHovered || isMobileOpen"
-                    class="menu-item-text"
-                  >
+                  <span v-if="isExpanded || isHovered || isMobileOpen" class="menu-item-text">
                     {{ item.name }}
                   </span>
                   <ChevronDownIcon
@@ -119,10 +115,7 @@
                   >
                     <component :is="item.icon" />
                   </span>
-                  <span
-                    v-if="isExpanded || isHovered || isMobileOpen"
-                    class="menu-item-text"
-                  >
+                  <span v-if="isExpanded || isHovered || isMobileOpen" class="menu-item-text">
                     {{ item.name }}
                   </span>
                 </router-link>
@@ -193,166 +186,23 @@
 </template>
 
 <script setup>
-import { ref, onMounted, markRaw } from 'vue'
+import { onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 
-import {
-  ArchiveIcon,
-  BarChartIcon,
-  BellIcon,
-  BoxCubeIcon,
-  BoxIcon,
-  Calendar2Line,
-  CalenderIcon,
-  ChatIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  DraftIcon,
-  DocsIcon,
-  ErrorHexaIcon,
-  ErrorIcon,
-  FlagIcon,
-  FolderIcon,
-  GridIcon,
-  HomeIcon,
-  HorizontalDots,
-  InfoCircleIcon,
-  InfoIcon,
-  LayoutDashboardIcon,
-  ListIcon,
-  LocationIcon,
-  LogoutIcon,
-  MailBox,
-  MailIcon,
-  MenuIcon,
-  Message2Line,
-  PaperclipIcon,
-  PageIcon,
-  PieChartIcon,
-  PlugInIcon,
-  PlusIcon,
-  RefreshIcon,
-  SendIcon,
-  SettingsIcon,
-  StaredIcon,
-  SuccessIcon,
-  SupportIcon,
-  TableIcon,
-  TaskIcon,
-  TrashIcon,
-  TrashIconLg,
-  UserCircleIcon,
-  UserGroupIcon,
-  WarningIcon
-} from '../../icons'
+import { ChevronDownIcon, HorizontalDots } from '../../icons'
 import SidebarWidget from './SidebarWidget.vue'
-// import BoxCubeIcon from '@/icons/BoxCubeIcon.vue'
 import { useSidebar } from '@/composables/useSidebar'
-import axios from 'axios'
+import { useMenuStore } from '@/stores/menuStore'
 
 const route = useRoute()
 const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar()
 
-const iconMap = {
-  ArchiveIcon:      markRaw(ArchiveIcon),
-  BarChartIcon:     markRaw(BarChartIcon),
-  BellIcon:         markRaw(BellIcon),
-  BoxCubeIcon:      markRaw(BoxCubeIcon),
-  BoxIcon:          markRaw(BoxIcon),
-  CalenderIcon:     markRaw(CalenderIcon),
-  Calendar2Line:    markRaw(Calendar2Line),
-  ChatIcon:         markRaw(ChatIcon),
-  CheckIcon:        markRaw(CheckIcon),
-  ChevronDownIcon:  markRaw(ChevronDownIcon),
-  ChevronRightIcon: markRaw(ChevronRightIcon),
-  DraftIcon:        markRaw(DraftIcon),
-  DocsIcon:         markRaw(DocsIcon),
-  ErrorHexaIcon:    markRaw(ErrorHexaIcon),
-  ErrorIcon:        markRaw(ErrorIcon),
-  FlagIcon:         markRaw(FlagIcon),
-  FolderIcon:       markRaw(FolderIcon),
-  GridIcon:         markRaw(GridIcon),
-  HomeIcon:         markRaw(HomeIcon),
-  HorizontalDots:   markRaw(HorizontalDots),
-  InfoCircleIcon:   markRaw(InfoCircleIcon),
-  InfoIcon:         markRaw(InfoIcon),
-  LayoutDashboardIcon: markRaw(LayoutDashboardIcon),
-  ListIcon:         markRaw(ListIcon),
-  LocationIcon:     markRaw(LocationIcon),
-  LogoutIcon:       markRaw(LogoutIcon),
-  MailBox:          markRaw(MailBox),
-  MailIcon:         markRaw(MailIcon),
-  MenuIcon:         markRaw(MenuIcon),
-  Message2Line:     markRaw(Message2Line),
-  PaperclipIcon:    markRaw(PaperclipIcon),
-  PageIcon:         markRaw(PageIcon),
-  PieChartIcon:     markRaw(PieChartIcon),
-  PlugInIcon:       markRaw(PlugInIcon),
-  PlusIcon:         markRaw(PlusIcon),
-  RefreshIcon:      markRaw(RefreshIcon),
-  SendIcon:         markRaw(SendIcon),
-  SettingsIcon:     markRaw(SettingsIcon),
-  StaredIcon:       markRaw(StaredIcon),
-  SuccessIcon:      markRaw(SuccessIcon),
-  SupportIcon:      markRaw(SupportIcon),
-  TableIcon:        markRaw(TableIcon),
-  TaskIcon:         markRaw(TaskIcon),
-  TrashIcon:        markRaw(TrashIcon),
-  TrashIconLg:      markRaw(TrashIconLg),
-  UserCircleIcon:   markRaw(UserCircleIcon),
-  UserGroupIcon:    markRaw(UserGroupIcon),
-  WarningIcon:      markRaw(WarningIcon)
-}
+const menuStore = useMenuStore()
+const { menuGroups } = storeToRefs(menuStore)
 
-const menuGroups = ref([])
-
-const fetchMenus = async () => {
-  try {
-    const raw = localStorage.getItem('admin_user')
-    const user = raw ? JSON.parse(raw) : null
-
-    if (!user) return
-
-    const response = await axios.get(`/admin/hak-akses/users/${user.id}`)
-    if (!response.data.success) return
-
-    const { groups } = response.data.data
-
-    menuGroups.value = groups
-      .map(group => ({
-        title: group.title,
-        items: group.items
-          .filter(item => {
-            // Filter parent item
-            if (item.sub_items?.length) {
-              item.sub_items = item.sub_items.filter(sub => sub.override !== 'blocked')
-              return item.sub_items.length > 0
-            }
-            return item.override !== 'blocked'
-          })
-          .map(item => ({
-            name: item.name,
-            path: item.path ?? undefined,
-            icon: iconMap[item.icon] ?? GridIcon,
-            subItems: item.sub_items?.length
-              ? item.sub_items.map(sub => ({
-                  name: sub.name,
-                  path: sub.path,
-                  new: sub.is_new,
-                  pro: sub.is_pro,
-                }))
-              : undefined,
-          })),
-      }))
-      .filter(group => group.items.length > 0)
-
-  } catch (err) {
-    console.error('Gagal fetch menu:', err)
-  }
-}
-
-onMounted(() => fetchMenus())
+// Hanya fetch jika belum pernah load
+onMounted(() => menuStore.fetchMenus())
 
 const isActive = (path) => route.path === path
 

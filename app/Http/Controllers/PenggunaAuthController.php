@@ -13,7 +13,7 @@ use App\Http\Requests\Pengguna\PenggunaLoginGoogleRequest;
 use App\Http\Requests\Pengguna\PenggunaReactivateRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
 use App\Http\Requests\Pengguna\PenggunaVerifyOtpRequest;
-use App\Repositories\PenggunaAuthRepositoryInterface;
+use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Services\GoogleTokenService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;

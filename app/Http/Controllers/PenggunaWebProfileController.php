@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Pengguna\PenggunaRequest;
 use App\Http\Resources\PenggunaResource;
 use App\Repositories\PenggunaRepository;
+use App\Interfaces\PenggunaRepositoryInterface;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class PenggunaWebProfileController extends Controller
     use ApiResponse;
 
     public function __construct(
-        private readonly PenggunaRepository $repository
+        private readonly PenggunaRepositoryInterface $repository
     ) {}
 
     public function index(): JsonResponse
@@ -27,8 +28,8 @@ class PenggunaWebProfileController extends Controller
     public function store(PenggunaRequest $request): JsonResponse
     {
         $files = [];
-        if ($request->hasFile('photo')) {
-            $files['photo'] = $request->file('photo');
+        if ($request->hasFile('photo_profile')) {
+            $files['photo_profile'] = $request->file('photo_profile');
         }
 
         $user = $this->repository->store($request->validated(), $files);
@@ -55,7 +56,12 @@ class PenggunaWebProfileController extends Controller
             return $this->error('Pengguna tidak ditemukan.', status: 404);
         }
 
-        $updated = $this->repository->update($user, $request->validated());
+        $files = [];
+        if ($request->hasFile('photo')) {
+            $files['photo'] = $request->file('photo');
+        }
+
+        $updated = $this->repository->update($user, $request->validated(), $files);
 
         return $this->success('Profil pengguna berhasil diperbarui.', new PenggunaResource($updated));
     }

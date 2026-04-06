@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\CaregiverProfile;
 use App\Models\CaregiverSession;
 use App\Models\User;
+use App\Models\Role;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +28,8 @@ class CaregiverRepository
 
     public function store(array $validated, array $files): CaregiverProfile
     {
+        $roleId = Role::where('slug', 'caregiver')->value('id');
+
         return DB::transaction(function () use ($validated, $files) {
             $user = User::create([
                 'name'        => $validated['name'],
@@ -38,7 +41,8 @@ class CaregiverRepository
                 'birth_place' => $validated['birth_place'],
                 'birth_date'  => $validated['birth_date'],
                 'gender'      => $validated['gender'],
-                'region_id'   => auth()->user()->region_id,
+                'role_id'     => $roleId,
+                'region_id'   => $validated['region_id'] ?? auth()->user()->region_id,
             ]);
 
             $homeAddress = Address::create([
@@ -70,12 +74,13 @@ class CaregiverRepository
                 'nik'                => $validated['nik'],
                 'no_str'             => $validated['no_str'],
                 'profession'         => $validated['profession'],
+                'bidang_keahlian'    => $validated['bidang_keahlian'] ?? [],
                 'description'        => $validated['description'] ?? null,
                 'home_address'       => $homeAddress->id,
                 'work_address'       => $workAddress->id,
                 'profile_photo_path' => $files['photo_profile']->store('nurse-photos', 'public'),
                 'ktp_photo_path'     => $files['ktp']->store('nurse-ktp', 'public'),
-                'status'             => 'inactive',
+                'status'             => 'pending',
             ]);
 
             return $profile->load(['user', 'documents']);
@@ -154,7 +159,7 @@ class CaregiverRepository
             $profile->work_address = $workAddress->id;
         }
 
-        foreach (['nik', 'profession', 'description', 'status'] as $field) {
+        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }

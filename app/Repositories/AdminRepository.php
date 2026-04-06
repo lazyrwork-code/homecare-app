@@ -2,13 +2,14 @@
 
 namespace App\Repositories;
 
+use App\Interfaces\AdminRepositoryInterface;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
-class AdminRepository
+class AdminRepository implements AdminRepositoryInterface
 {
     public function all(): Collection
     {
@@ -17,14 +18,13 @@ class AdminRepository
 
     public function find(int $id): ?User
     {
-        return User::admins()->find($id);
+        return User::whereIn('role_id', [1, 2])->find($id);
     }
 
     public function store(array $validated, array $files = []): User
     {
-
         $roleId = Role::where('slug', 'admin')->value('id');
-        
+
         return User::create([
             'name'               => $validated['name'],
             'email'              => $validated['email'],
@@ -41,21 +41,30 @@ class AdminRepository
         ]);
     }
 
-    public function update(User $admin, array $validated): User
+    public function update(User $admin, array $validated, array $files = []): User
     {
-        foreach (['name', 'email', 'username', 'region_id'] as $field) {
+        foreach (['name', 'email', 'username', 'region_id', 'status'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $admin->$field = $validated[$field];
             }
         }
 
         if (array_key_exists('role', $validated)) {
-            $admin->role    = $validated['role'];
-            $admin->role_id = Role::where('slug', $validated['role'])->value('id');
+            $admin->role = $validated['role'];
         }
 
         if (!empty($validated['password'])) {
             $admin->password = Hash::make($validated['password']);
+        }
+
+        if (isset($files['photo'])) {
+            if (
+                $admin->profile_photo_path &&
+                $admin->profile_photo_path !== 'images/user/default.png'
+            ) {
+                Storage::disk('public')->delete($admin->profile_photo_path);
+            }
+            $admin->profile_photo_path = $files['photo']->store('profile-photos', 'public');
         }
 
         $admin->save();

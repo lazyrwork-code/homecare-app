@@ -3,26 +3,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, provide, onMounted, watch, computed } from 'vue'
+import { ref, provide, watch, computed } from 'vue'
 
 type Theme = 'light' | 'dark'
 
-const theme = ref<Theme>('light')
-const isInitialized = ref(false)
+const savedTheme = localStorage.getItem('theme') as Theme | null
+const theme = ref<Theme>(savedTheme || 'light')
+const isInitialized = ref(true)
+
+// Apply langsung sebelum render
+if (theme.value === 'dark') {
+  document.documentElement.classList.add('dark')
+} else {
+  document.documentElement.classList.remove('dark')
+}
 
 const isDarkMode = computed(() => theme.value === 'dark')
 
 const toggleTheme = () => {
   theme.value = theme.value === 'light' ? 'dark' : 'light'
 }
-
-onMounted(() => {
-  const savedTheme = localStorage.getItem('theme') as Theme | null
-  const initialTheme = savedTheme || 'light' // Default to light theme
-
-  theme.value = initialTheme
-  isInitialized.value = true
-})
 
 watch([theme, isInitialized], ([newTheme, newIsInitialized]) => {
   if (newIsInitialized) {
@@ -35,10 +35,7 @@ watch([theme, isInitialized], ([newTheme, newIsInitialized]) => {
   }
 })
 
-provide('theme', {
-  isDarkMode,
-  toggleTheme,
-})
+provide('theme', { isDarkMode, toggleTheme })
 </script>
 
 <script lang="ts">

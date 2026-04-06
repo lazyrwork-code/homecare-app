@@ -30,7 +30,10 @@ class CustomerServiceSeeder extends Seeder
         ];
 
         foreach ($customerServices as $cs) {
-            CustomerService::create($cs);
-        }
+        CustomerService::updateOrCreate(
+            ['email' => $cs['email']], 
+            $cs                        
+        );
+    }
     }
 }
