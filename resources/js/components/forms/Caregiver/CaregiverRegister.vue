@@ -1,4 +1,5 @@
 <script setup>
+// ... (script setup tidak berubah sama sekali)
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
@@ -30,11 +31,9 @@ const flatpickrConfig = {
   maxDate: 'today',
 }
 
-// ───── Auth & Role ─────
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
 const isSuperAdmin = authUser.role === 'superadmin'
 
-// ───── Region (hanya superadmin) ─────
 const selectedRegion = ref(null)
 const region = ref({
   keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null,
@@ -78,7 +77,6 @@ const clearRegion = () => {
   region.value.results = []
 }
 
-// ───── Keahlian (LinkedIn-style tags) ─────
 const keahlianInput   = ref('')
 const keahlianOptions = [
   'Perawatan Lansia', 'Perawatan Pasca Operasi', 'Fisioterapi', 'Perawatan Luka',
@@ -113,7 +111,6 @@ const removeKeahlian = (k) => {
   form.value.bidang_keahlian = form.value.bidang_keahlian.filter((x) => x !== k)
 }
 
-// ───── Form ─────
 const form = ref({
   email:                 '',
   phone:                 '',
@@ -130,7 +127,7 @@ const form = ref({
   description:           '',
   photo_profile:         null,
   ktp:                   null,
-   region_id: '',
+  region_id:             '',
   home_street_address:   '',
   home_district:         '',
   home_sub_district:     '',
@@ -145,7 +142,6 @@ const form = ref({
   work_postal_code:      '',
 })
 
-// ───── Same as Home watcher ─────
 watch(sameAsHome, (val) => {
   if (val) {
     form.value.work_province     = form.value.home_province
@@ -154,7 +150,6 @@ watch(sameAsHome, (val) => {
     form.value.work_sub_district = form.value.home_sub_district
     form.value.work_postal_code  = form.value.home_postal_code
     form.value.work_street_address = form.value.home_street_address
-    // sync codes too
     workCodes.value.province = homeCodes.value.province
     workCodes.value.city     = homeCodes.value.city
     workCodes.value.district = homeCodes.value.district
@@ -173,7 +168,6 @@ watch(sameAsHome, (val) => {
   }
 })
 
-// ───── Dokumen Queue ─────
 const documentQueue     = ref([])
 const onDocumentQueued  = (doc) => documentQueue.value.push(doc)
 const onDocumentRemoved = (doc) => {
@@ -191,7 +185,6 @@ const uploadQueuedDocuments = async (caregiverId) => {
   }
 }
 
-// ───── Fasyankes ─────
 const fasyankesManual   = ref(false)
 const selectedFasyankes = ref(null)
 const fasyankes = ref({
@@ -244,7 +237,6 @@ const clearFasyankes = () => {
   fasyankes.value.results        = []
 }
 
-// ───── Cascade Alamat Rumah ─────
 const homeCodes    = ref({ province: '', city: '', district: '' })
 const homeOptions  = ref({ provinces: [], cities: [], districts: [], villages: [] })
 const homeLoadings = ref({ provinces: false, cities: false, districts: false, villages: false })
@@ -349,7 +341,6 @@ const toggleHomeManual = (field) => {
   }
 }
 
-// ───── Cascade Alamat Kerja ─────
 const workCodes    = ref({ province: '', city: '', district: '' })
 const workOptions  = ref({ provinces: [], cities: [], districts: [], villages: [] })
 const workLoadings = ref({ provinces: false, cities: false, districts: false, villages: false })
@@ -430,12 +421,10 @@ const toggleWorkManual = (field) => {
   }
 }
 
-// ───── onMounted ─────
 onMounted(async () => {
   await Promise.all([loadHomeProvinces(), loadWorkProvinces()])
 })
 
-// ───── File Handlers ─────
 const handlePhotoProfileChange = (event) => {
   const file = event.target.files[0]
   if (!file) return
@@ -455,7 +444,6 @@ const handleKtpChange = (event) => {
   }
 }
 
-// ───── Submit ─────
 const finishAndRedirect = () => router.push(`/caregiver/${newCaregiverId.value}`)
 
 const handleSubmit = async () => {
@@ -501,7 +489,6 @@ const handleSubmit = async () => {
   }
 }
 
-// ───── Validasi ─────
 const validateEmail = () => {
   if (!form.value.email) errors.value.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
@@ -591,7 +578,6 @@ const validateKtp = (event) => {
   else delete errors.value.ktp
 }
 
-// ───── Reusable select/input classes ─────
 const inputCls = (field) =>
   `h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 ${
     errors.value[field]
@@ -608,33 +594,40 @@ const selectCls = (field, hasValue = true) =>
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb :pageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      pageTitle="Manajemen Caregiver"
+      currentPageTitle="Tambah Caregiver"
+      :breadcrumbs="[
+        { label: 'Manajemen Caregiver', to: '/caregivers' },
+        { label: 'Caregiver', to: '/caregivers' },
+      ]"
+    />
+
     <div class="space-y-5 sm:space-y-6">
       <ComponentCard title="Tambah Caregiver">
         <form @submit.prevent="handleSubmit" class="space-y-0">
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 1 · Informasi Personal
-          ══════════════════════════════════════════ -->
+          <!-- ══ Informasi Personal ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
             </div>
             <div class="p-5 space-y-5">
 
-              <!-- Row 1: Nama + Jenis Kelamin -->
+              <!-- Nama & Jenis Kelamin -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Nama Lengkap <span class="text-red-500">*</span>
+                  </label>
                   <input v-model="form.name" type="text" placeholder="Nama lengkap"
                     @input="validateName" @blur="validateName" :class="inputCls('name')" />
                   <p v-if="errors.name" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}</p>
                 </div>
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jenis Kelamin <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Jenis Kelamin <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
                     <select v-model="form.gender" @change="validateGender" :class="selectCls('gender', !!form.gender)">
                       <option value="" disabled>Pilih jenis kelamin</option>
@@ -649,16 +642,20 @@ const selectCls = (field, hasValue = true) =>
                 </div>
               </div>
 
-              <!-- Row 2: Tempat Lahir + Tanggal Lahir -->
+              <!-- Tempat Lahir & Tanggal Lahir -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Tempat Lahir <span class="text-red-500">*</span>
+                  </label>
                   <input v-model="form.birth_place" type="text" placeholder="Kota kelahiran"
                     @input="validateBirthPlace" @blur="validateBirthPlace" :class="inputCls('birth_place')" />
                   <p v-if="errors.birth_place" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.birth_place) ? errors.birth_place[0] : errors.birth_place }}</p>
                 </div>
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Lahir <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Tanggal Lahir <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
                     <flat-pickr v-model="form.birth_date" :config="flatpickrConfig" placeholder="Pilih tanggal lahir"
                       @on-change="validateBirthDate" :class="inputCls('birth_date') + ' pr-11'" />
@@ -670,16 +667,20 @@ const selectCls = (field, hasValue = true) =>
                 </div>
               </div>
 
-              <!-- Row 3: Email + No HP -->
+              <!-- Email & No HP -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Email <span class="text-red-500">*</span>
+                  </label>
                   <input v-model="form.email" type="email" placeholder="email@example.com"
                     @input="validateEmail" @blur="validateEmail" :class="inputCls('email')" />
                   <p v-if="errors.email" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
                 </div>
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nomor Telepon <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Nomor Telepon <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
                     <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 pointer-events-none select-none">+62</span>
                     <input v-model="form.phone" type="text" placeholder="8xxxxxxxxxx" maxlength="13"
@@ -690,21 +691,23 @@ const selectCls = (field, hasValue = true) =>
                 </div>
               </div>
 
-              <!-- Row 4: NIK + Foto Profil -->
+              <!-- NIK & Foto Profil -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">NIK <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    NIK <span class="text-red-500">*</span>
+                  </label>
                   <input v-model="form.nik" type="text" placeholder="16 digit NIK" maxlength="16"
                     @input="validateNik" @blur="validateNik" :class="inputCls('nik')" />
                   <p v-if="errors.nik" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.nik) ? errors.nik[0] : errors.nik }}</p>
                 </div>
-                <!-- Foto Profil -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto Profil <span class="text-red-500">*</span></label>
-                  <div class="flex items-center gap-3">
-                    <!-- Preview avatar kecil -->
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Foto Profil <span class="text-red-500">*</span>
+                  </label>
+                  <div class="flex items-center gap-4">
                     <div class="shrink-0">
-                      <div v-if="photoPreview" class="relative group w-11 h-11">
+                      <div v-if="photoPreview" class="relative w-11 h-11">
                         <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
                         <button type="button" @click="photoPreview = ''; form.photo_profile = null"
                           class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
@@ -730,22 +733,19 @@ const selectCls = (field, hasValue = true) =>
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 2 · Tentang Caregiver
-          ══════════════════════════════════════════ -->
+          <!-- ══ Tentang Caregiver ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Tentang Caregiver</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Tentang Caregiver</h4>
             </div>
             <div class="p-5 space-y-5">
 
-              <!-- Row 1: Profesi + Wilayah (placeholder info) -->
+              <!-- Profesi & Wilayah -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Profesi <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Profesi <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
                     <select v-model="form.profession" @change="validateProfession" :class="selectCls('profession', !!form.profession)">
                       <option value="" disabled>Pilih profesi</option>
@@ -761,88 +761,72 @@ const selectCls = (field, hasValue = true) =>
                   </div>
                   <p v-if="errors.profession" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
                 </div>
+
                 <div v-if="isSuperAdmin">
-                  <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                      Wilayah <span class="text-red-500">*</span>
-                    </label>
-
-                    <!-- Admin biasa: read-only -->
-                    <div v-if="!isSuperAdmin"
-                      class="flex items-center h-11 rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                      {{ authUser.region_name ?? 'Wilayah otomatis dari akun Anda' }}
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Wilayah <span class="text-red-500">*</span>
+                  </label>
+                  <div v-if="selectedRegion"
+                    class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
+                      <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
                     </div>
-
-                    <!-- Superadmin: sudah dipilih -->
-                    <template v-else>
-                      <div v-if="selectedRegion"
-                        class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
-                        <div class="flex-1 min-w-0">
-                          <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
-                          <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
-                        </div>
-                        <button type="button" @click="clearRegion"
-                          class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
-                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                            <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      <!-- Superadmin: search input -->
-                      <div v-else class="relative">
-                        <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
-                          @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
-                          :class="inputCls('region_id') + ' pr-10'" />
-                        <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                          </svg>
-                          <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
-                          </svg>
-                        </span>
-
-                        <!-- Dropdown -->
-                        <div v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
-                          class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
-                          <template v-if="region.results.length > 0">
-                            <button v-for="item in region.results" :key="item.id" type="button"
-                              @mousedown.prevent="selectRegion(item)"
-                              class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                              <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
-                              <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
-                            </button>
-                          </template>
-                          <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
-                            {{ region.keyword.length >= 2 ? 'Wilayah tidak ditemukan' : 'Ketik minimal 2 karakter...' }}
-                          </div>
-                        </div>
-                      </div>
-
-                      <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
-                        {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
-                      </p>
-                    </template>
+                    <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      </svg>
+                    </button>
                   </div>
+                  <div v-else class="relative">
+                    <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
+                      @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
+                      :class="inputCls('region_id') + ' pr-10'" />
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
+                      </svg>
+                    </span>
+                    <div v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
+                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
+                      <template v-if="region.results.length > 0">
+                        <button v-for="item in region.results" :key="item.id" type="button"
+                          @mousedown.prevent="selectRegion(item)"
+                          class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                          <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
+                          <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
+                        </button>
+                      </template>
+                      <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
+                        {{ region.keyword.length >= 2 ? 'Wilayah tidak ditemukan' : 'Ketik minimal 2 karakter...' }}
+                      </div>
+                    </div>
+                  </div>
+                  <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
+                    {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
+                  </p>
                 </div>
               </div>
 
-              <!-- Row 2: No STR -->
+              <!-- No. STR -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    No. STR <span class="text-red-500">*</span>
+                  </label>
                   <input v-model="form.no_str" type="text" placeholder="Nomor STR"
                     @input="validateNoStr" @blur="validateNoStr" :class="inputCls('no_str')" />
                   <p v-if="errors.no_str" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.no_str) ? errors.no_str[0] : errors.no_str }}</p>
                 </div>
               </div>
 
-              <!-- Row 3: Bidang Keahlian (tag input) -->
+              <!-- Bidang Keahlian -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
-                <!-- Tags display -->
                 <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
                   <span v-for="k in form.bidang_keahlian" :key="k"
                     class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
@@ -856,7 +840,6 @@ const selectCls = (field, hasValue = true) =>
                     @focus="onKeahlianInput" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
                     class="flex-1 min-w-[140px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30" />
                 </div>
-                <!-- Dropdown suggestions -->
                 <div v-if="showKeahlianDropdown && filteredKeahlian.length > 0"
                   class="relative z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-48 overflow-y-auto">
                   <button v-for="k in filteredKeahlian" :key="k" type="button"
@@ -868,7 +851,7 @@ const selectCls = (field, hasValue = true) =>
                 <p class="mt-1 text-xs text-gray-400">Pilih dari saran atau ketik lalu tekan Enter untuk menambahkan.</p>
               </div>
 
-              <!-- Row 4: Deskripsi -->
+              <!-- Deskripsi -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
                 <textarea v-model="form.description" placeholder="Deskripsi singkat (opsional)" rows="3"
@@ -878,23 +861,18 @@ const selectCls = (field, hasValue = true) =>
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 3 · Alamat Rumah
-          ══════════════════════════════════════════ -->
+          <!-- ══ Alamat Rumah ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">3</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Rumah</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Rumah</h4>
             </div>
             <div class="p-5">
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
                 <!-- Provinsi -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Provinsi <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleHomeManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!homeManual.province" class="relative">
@@ -908,13 +886,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.home_province" type="text" placeholder="Ketik nama provinsi" maxlength="100" :class="inputCls('home_province')" />
-                  <p v-if="errors.home_province" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_province) ? errors.home_province[0] : errors.home_province }}</p>
+                  <p v-if="errors.home_province" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_province) ? errors.home_province[0] : errors.home_province }}</p>
                 </div>
 
                 <!-- Kabupaten/Kota -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kabupaten / Kota <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kabupaten / Kota <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleHomeManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!homeManual.city" class="relative">
@@ -928,13 +906,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.home_city" type="text" placeholder="Ketik nama kota/kabupaten" maxlength="100" :class="inputCls('home_city')" />
-                  <p v-if="errors.home_city" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_city) ? errors.home_city[0] : errors.home_city }}</p>
+                  <p v-if="errors.home_city" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_city) ? errors.home_city[0] : errors.home_city }}</p>
                 </div>
 
                 <!-- Kecamatan -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kecamatan <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleHomeManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!homeManual.district" class="relative">
@@ -948,13 +926,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.home_district" type="text" placeholder="Ketik nama kecamatan" maxlength="100" :class="inputCls('home_district')" />
-                  <p v-if="errors.home_district" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_district) ? errors.home_district[0] : errors.home_district }}</p>
+                  <p v-if="errors.home_district" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_district) ? errors.home_district[0] : errors.home_district }}</p>
                 </div>
 
                 <!-- Kelurahan -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kelurahan / Desa <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleHomeManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!homeManual.sub_district" class="relative">
@@ -968,39 +946,33 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.home_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" maxlength="100" :class="inputCls('home_sub_district')" />
-                  <p v-if="errors.home_sub_district" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_sub_district) ? errors.home_sub_district[0] : errors.home_sub_district }}</p>
+                  <p v-if="errors.home_sub_district" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_sub_district) ? errors.home_sub_district[0] : errors.home_sub_district }}</p>
                 </div>
 
                 <!-- Kode Pos -->
                 <div>
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kode Pos <span class="text-red-500">*</span></label>
                   <input v-model="form.home_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls('home_postal_code')" />
-                  <p v-if="errors.home_postal_code" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_postal_code) ? errors.home_postal_code[0] : errors.home_postal_code }}</p>
+                  <p v-if="errors.home_postal_code" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_postal_code) ? errors.home_postal_code[0] : errors.home_postal_code }}</p>
                 </div>
 
                 <!-- Alamat Lengkap -->
                 <div class="sm:col-span-2">
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
                   <textarea v-model="form.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
-                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.value?.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
-                  <p v-if="errors.home_street_address" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.home_street_address) ? errors.home_street_address[0] : errors.home_street_address }}</p>
+                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
+                  <p v-if="errors.home_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_street_address) ? errors.home_street_address[0] : errors.home_street_address }}</p>
                 </div>
 
               </div>
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 4 · Alamat Kerja
-          ══════════════════════════════════════════ -->
+          <!-- ══ Alamat Kerja ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">4</span>
-                  <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja (Fasyankes)</h4>
-                </div>
-                <!-- Checkbox sama dengan rumah -->
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja (Fasyankes)</h4>
                 <label class="flex items-center gap-2 cursor-pointer select-none">
                   <div class="relative">
                     <input type="checkbox" v-model="sameAsHome" class="sr-only peer" />
@@ -1017,8 +989,8 @@ const selectCls = (field, hasValue = true) =>
 
                 <!-- Provinsi Kerja -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Provinsi <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleWorkManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!workManual.province" class="relative">
@@ -1032,13 +1004,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.work_province" type="text" placeholder="Ketik nama provinsi" maxlength="100" :class="inputCls('work_province')" />
-                  <p v-if="errors.work_province" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_province) ? errors.work_province[0] : errors.work_province }}</p>
+                  <p v-if="errors.work_province" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_province) ? errors.work_province[0] : errors.work_province }}</p>
                 </div>
 
                 <!-- Kab/Kota Kerja -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kabupaten / Kota <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kabupaten / Kota <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleWorkManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!workManual.city" class="relative">
@@ -1052,13 +1024,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.work_city" type="text" placeholder="Ketik nama kota/kabupaten" maxlength="100" :class="inputCls('work_city')" />
-                  <p v-if="errors.work_city" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_city) ? errors.work_city[0] : errors.work_city }}</p>
+                  <p v-if="errors.work_city" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_city) ? errors.work_city[0] : errors.work_city }}</p>
                 </div>
 
                 <!-- Kecamatan Kerja -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kecamatan <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleWorkManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!workManual.district" class="relative">
@@ -1072,13 +1044,13 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.work_district" type="text" placeholder="Ketik nama kecamatan" maxlength="100" :class="inputCls('work_district')" />
-                  <p v-if="errors.work_district" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_district) ? errors.work_district[0] : errors.work_district }}</p>
+                  <p v-if="errors.work_district" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_district) ? errors.work_district[0] : errors.work_district }}</p>
                 </div>
 
                 <!-- Kelurahan Kerja -->
                 <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kelurahan / Desa <span class="text-red-500">*</span></label>
                     <button type="button" @click="toggleWorkManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
                   </div>
                   <div v-if="!workManual.sub_district" class="relative">
@@ -1092,26 +1064,27 @@ const selectCls = (field, hasValue = true) =>
                     </span>
                   </div>
                   <input v-else v-model="form.work_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" maxlength="100" :class="inputCls('work_sub_district')" />
-                  <p v-if="errors.work_sub_district" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_sub_district) ? errors.work_sub_district[0] : errors.work_sub_district }}</p>
+                  <p v-if="errors.work_sub_district" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_sub_district) ? errors.work_sub_district[0] : errors.work_sub_district }}</p>
                 </div>
 
                 <!-- Kode Pos Kerja -->
                 <div>
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kode Pos <span class="text-red-500">*</span></label>
                   <input v-model="form.work_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls('work_postal_code')" />
-                  <p v-if="errors.work_postal_code" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_postal_code) ? errors.work_postal_code[0] : errors.work_postal_code }}</p>
+                  <p v-if="errors.work_postal_code" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_postal_code) ? errors.work_postal_code[0] : errors.work_postal_code }}</p>
                 </div>
 
-                <!-- Fasyankes / Alamat Kerja -->
+                <!-- Fasyankes -->
                 <div class="sm:col-span-2">
                   <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
                     <button v-if="!selectedFasyankes" type="button" @click="toggleFasyankesManual" class="text-xs text-brand-500 hover:text-brand-600 transition">
                       {{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}
                     </button>
                   </div>
 
-                  <div v-if="selectedFasyankes && !fasyankesManual" class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
+                  <div v-if="selectedFasyankes && !fasyankesManual"
+                    class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
                     <div class="flex-1 min-w-0">
                       <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
                       <p class="text-xs text-gray-500 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
@@ -1122,19 +1095,17 @@ const selectCls = (field, hasValue = true) =>
                     </button>
                   </div>
 
-                  <input v-else-if="fasyankesManual" v-model="form.work_street_address" type="text" placeholder="Nama dan alamat fasyankes"
-                    :class="inputCls('work_street_address')" />
+                  <input v-else-if="fasyankesManual" v-model="form.work_street_address" type="text"
+                    placeholder="Nama dan alamat fasyankes" :class="inputCls('work_street_address')" />
 
                   <div v-else class="relative">
-                    <div class="relative">
-                      <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
-                        @input="onFasyankesInput" @focus="onFasyankesInput" @blur="onFasyankesBlur"
-                        :class="inputCls('work_street_address') + ' pr-10'" />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                        <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
-                      </span>
-                    </div>
+                    <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
+                      @input="onFasyankesInput" @focus="onFasyankesInput" @blur="onFasyankesBlur"
+                      :class="inputCls('work_street_address') + ' pr-10'" />
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
+                    </span>
                     <div v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
                       class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto">
                       <template v-if="fasyankes.results.length > 0">
@@ -1150,23 +1121,18 @@ const selectCls = (field, hasValue = true) =>
                       <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">Ketik minimal 3 karakter...</div>
                     </div>
                   </div>
-                  <p v-if="errors.work_street_address" class="mt-1 text-xs text-error-500">{{ Array.isArray(errors.work_street_address) ? errors.work_street_address[0] : errors.work_street_address }}</p>
+                  <p v-if="errors.work_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_street_address) ? errors.work_street_address[0] : errors.work_street_address }}</p>
                 </div>
 
               </div>
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 5 · Berkas Dokumen
-          ══════════════════════════════════════════ -->
+          <!-- ══ Berkas Dokumen ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">5</span>
-                  <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
-                </div>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
                 <button type="button" @click="showDocumentModal = true"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition">
                   <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1180,7 +1146,9 @@ const selectCls = (field, hasValue = true) =>
 
               <!-- Foto KTP -->
               <div class="mb-5">
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto KTP <span class="text-red-500">*</span></label>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  Foto KTP <span class="text-red-500">*</span>
+                </label>
                 <div class="flex items-start gap-4">
                   <div v-if="ktpPreview" class="relative shrink-0">
                     <img :src="ktpPreview" alt="Preview KTP" class="h-20 w-32 rounded-lg object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
@@ -1206,12 +1174,11 @@ const selectCls = (field, hasValue = true) =>
 
               <hr class="border-gray-100 dark:border-gray-800 mb-5" />
 
-              <!-- List Dokumen Queue -->
+              <!-- Dokumen Lainnya -->
               <div>
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-400 mb-1">Dokumen Lainnya</p>
                 <p class="text-xs text-gray-400 mb-3">Opsional. Bisa ditambah/diubah setelah caregiver disimpan.</p>
 
-                <!-- Empty state -->
                 <div v-if="documentQueue.length === 0"
                   class="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 py-8 text-center">
                   <svg class="h-8 w-8 text-gray-300 dark:text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1224,24 +1191,19 @@ const selectCls = (field, hasValue = true) =>
                   </button>
                 </div>
 
-                <!-- Document list -->
                 <ul v-else class="space-y-2">
                   <li v-for="doc in documentQueue" :key="doc._tempId"
                     class="flex items-center gap-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 px-4 py-3">
-                    <!-- Icon file -->
                     <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-500/10">
                       <svg class="h-4.5 w-4.5 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
                     </div>
-                    <!-- Info -->
                     <div class="flex-1 min-w-0">
                       <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ doc.name || doc.file?.name || 'Dokumen' }}</p>
                       <p class="text-xs text-gray-400 mt-0.5">{{ doc.type || '-' }} · {{ doc.file ? (doc.file.size / 1024 / 1024).toFixed(2) + ' MB' : '' }}</p>
                     </div>
-                    <!-- Hapus -->
-                    <button type="button" @click="onDocumentRemoved(doc)"
-                      class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                    <button type="button" @click="onDocumentRemoved(doc)" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
                       <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
                         <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                       </svg>
@@ -1253,21 +1215,18 @@ const selectCls = (field, hasValue = true) =>
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 6 · Password
-          ══════════════════════════════════════════ -->
+          <!-- ══ Kata Sandi ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">6</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Keamanan Akun</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
             </div>
             <div class="p-5">
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Kata Sandi <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
                     <input :type="showPassword ? 'text' : 'password'" v-model="form.password" placeholder="Min. 8 karakter"
                       @input="validatePassword" @blur="validatePassword" :class="[inputCls('password'), 'pr-11']" />
@@ -1280,9 +1239,11 @@ const selectCls = (field, hasValue = true) =>
                 </div>
 
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Konfirmasi Password <span class="text-red-500">*</span></label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Konfirmasi Kata Sandi <span class="text-red-500">*</span>
+                  </label>
                   <div class="relative">
-                    <input :type="showPasswordConfirm ? 'text' : 'password'" v-model="form.password_confirmation" placeholder="Ulangi password"
+                    <input :type="showPasswordConfirm ? 'text' : 'password'" v-model="form.password_confirmation" placeholder="Ulangi kata sandi"
                       @input="validatePasswordConfirm" @blur="validatePasswordConfirm" :class="[inputCls('password_confirmation'), 'pr-11']" />
                     <span @click="showPasswordConfirm = !showPasswordConfirm" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer">
                       <svg v-if="!showPasswordConfirm" class="fill-gray-500" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" /></svg>
@@ -1309,7 +1270,10 @@ const selectCls = (field, hasValue = true) =>
             </button>
             <button type="submit" :disabled="loading"
               class="inline-flex items-center gap-2 px-6 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition font-medium">
-              <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+              <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
               {{ loading ? 'Menyimpan...' : 'Simpan Caregiver' }}
             </button>
           </div>
@@ -1322,19 +1286,17 @@ const selectCls = (field, hasValue = true) =>
     <Teleport to="body">
       <div v-if="showSuccessModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" />
-        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div class="relative z-10 mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
           <div class="flex flex-col items-center text-center gap-3">
             <div class="flex h-14 w-14 items-center justify-center rounded-full bg-success-50 dark:bg-success-500/10">
               <svg class="h-7 w-7 text-success-500" viewBox="0 0 24 24" fill="none">
-                <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
             <div>
               <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Caregiver Berhasil Ditambahkan!</h4>
               <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Data dan dokumen telah berhasil disimpan.</p>
             </div>
-          </div>
-          <div class="mt-6 flex justify-center">
           </div>
         </div>
       </div>
@@ -1345,8 +1307,6 @@ const selectCls = (field, hasValue = true) =>
       <div v-if="showDocumentModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="showDocumentModal = false" />
         <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-
-          <!-- Header -->
           <div class="flex items-center justify-between mb-5">
             <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Tambah Dokumen</h4>
             <button type="button" @click="showDocumentModal = false"
@@ -1356,19 +1316,14 @@ const selectCls = (field, hasValue = true) =>
               </svg>
             </button>
           </div>
-
-          <!-- DocumentUploader -->
           <DocumentUploader :caregiver-id="0" :offline-mode="true" :initial-documents="[]"
             @queued="onDocumentQueued" @deleted="onDocumentRemoved" />
-
-          <!-- Footer -->
           <div class="mt-5 flex justify-end">
             <button type="button" @click="showDocumentModal = false"
               class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition">
               Selesai
             </button>
           </div>
-
         </div>
       </div>
     </Teleport>
