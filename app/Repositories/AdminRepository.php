@@ -21,6 +21,11 @@ class AdminRepository implements AdminRepositoryInterface
         return User::whereIn('role_id', [1, 2])->find($id);
     }
 
+    public function findWithRegions(int $id): ?User
+    {
+        return User::whereIn('role_id', [1, 2])->with('regions')->find($id);
+    }
+
     public function store(array $validated, array $files = []): User
     {
         $roleId = Role::where('slug', 'admin')->value('id');
@@ -77,7 +82,8 @@ class AdminRepository implements AdminRepositoryInterface
 
         $admin->save();
 
-        return $admin->fresh();
+        // Load ulang dengan relasi agar resource dapat data lengkap
+        return $admin->fresh(['regions']);
     }
 
     public function updatePhoto(User $admin, string $path): User
@@ -92,7 +98,7 @@ class AdminRepository implements AdminRepositoryInterface
         $admin->profile_photo_path = $path;
         $admin->save();
 
-        return $admin->fresh();
+        return $admin->fresh(['regions']);
     }
 
     public function destroy(User $admin): void

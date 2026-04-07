@@ -40,7 +40,8 @@ class AdminWebProfileController extends Controller
 
     public function show(int $id): JsonResponse
     {
-        $admin = $this->repository->find($id);
+        // Ganti find biasa dengan load relasi
+        $admin = $this->repository->findWithRegions($id);
 
         if (!$admin) {
             return $this->error('Admin tidak ditemukan.', status: 404);
@@ -122,7 +123,7 @@ class AdminWebProfileController extends Controller
         }
 
         $admin->password = Hash::make($request->new_password);
-        $admin->save();
+        $admin->save(); // updated_at otomatis terupdate di sini
 
         return $this->success('Password berhasil diubah.');
     }

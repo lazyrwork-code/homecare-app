@@ -13,4 +13,5 @@ interface AdminRepositoryInterface
     public function update(User $admin, array $validated, array $files = []): User;
     public function updatePhoto(User $admin, string $path): User;
     public function destroy(User $admin): void;
+    public function findWithRegions(int $id): ?User;
 }
