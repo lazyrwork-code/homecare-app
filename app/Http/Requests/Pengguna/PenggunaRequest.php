@@ -34,7 +34,7 @@ class PenggunaRequest extends FormRequest
             'gender'        => ['nullable', 'in:male,female'],
             'birth_place'   => ['nullable', 'string', 'max:100'],
             'birth_date'    => ['nullable', 'date', 'before_or_equal:' . now()->subYears(17)->toDateString()],
-            'status'        => ['nullable', 'in:active,inactive'],
+            'status'        => ['nullable'],
             'password'      => [$isStore ? 'required' : 'nullable', 'string', 'min:8', 'confirmed'],
             'photo_profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],

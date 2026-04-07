@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -8,10 +8,9 @@ import ComponentCard from '@/components/common/ComponentCard.vue'
 
 const router = useRouter()
 
-const currentPageTitle    = ref('Tambah Admin')
-const loading             = ref(false)
-const generalError        = ref('')
-const errors              = ref({})
+const loading      = ref(false)
+const generalError = ref('')
+const errors       = ref({})
 const showPassword        = ref(false)
 const showPasswordConfirm = ref(false)
 const showSuccessModal    = ref(false)
@@ -19,8 +18,8 @@ const photoPreview        = ref('')
 
 const form = ref({
   name:                  '',
-  email:                 '',
   username:              '',
+  email:                 '',  
   role:                  '',
   region_id:             '',
   password:              '',
@@ -28,11 +27,18 @@ const form = ref({
   photo_profile:         null,
 })
 
-// Region Search
+// ── Region Search ──────────────────────────────────────────────
 const selectedRegion = ref(null)
 const region = ref({
   keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null,
 })
+
+const onRegionFocus = async () => {
+  region.value.showDropdown = true
+  if (region.value.results.length === 0 && region.value.keyword.length === 0) {
+    await searchRegion()   // load awal saat fokus
+  }
+}
 
 const onRegionInput = () => {
   region.value.showDropdown = true
@@ -51,7 +57,6 @@ const searchRegion = async () => {
     const res = await axios.get('/admin/regions', {
       params: { keyword: region.value.keyword, limit: 10 },
     })
-    // Pastikan hanya array of object yang masuk
     region.value.results = (res.data.data || []).filter(item => item && item.id)
   } catch {
     region.value.results = []
@@ -67,13 +72,13 @@ const selectRegion = (item) => {
   delete errors.value.region_id
 }
 const clearRegion = () => {
-  selectedRegion.value      = null
-  form.value.region_id      = ''
-  region.value.keyword      = ''
-  region.value.results      = []
+  selectedRegion.value = null
+  form.value.region_id = ''
+  region.value.keyword = ''
+  region.value.results = []
 }
 
-// File Handler
+// ── File Handler ───────────────────────────────────────────────
 const handlePhotoProfileChange = (event) => {
   const file = event.target.files[0]
   if (!file) return
@@ -84,10 +89,9 @@ const handlePhotoProfileChange = (event) => {
   }
 }
 
-// Submit
+// ── Submit ─────────────────────────────────────────────────────
 const handleSubmit = async () => {
   validateName()
-  validateEmail()
   validateUsername()
   validateRole()
   validateRegion()
@@ -109,9 +113,6 @@ const handleSubmit = async () => {
     })
 
     const user_id = res.data.data.id
-    console.log(res.data)
-    console.log(res.data.data)
-
     showSuccessModal.value = true
     setTimeout(() => {
       showSuccessModal.value = false
@@ -125,29 +126,27 @@ const handleSubmit = async () => {
   }
 }
 
-// Validasi
+// ── Validasi ───────────────────────────────────────────────────
 const validateName = () => {
   const v = form.value.name.trim()
-  if (!v)                                  errors.value.name = 'Nama wajib diisi.'
-  else if (v.length < 3 || v.length > 60) errors.value.name = 'Panjang nama harus antara 3-60 karakter.'
-  else if (!/^[a-zA-Z0-9\s]+$/.test(v))   errors.value.name = 'Nama hanya boleh berisi huruf, angka, dan spasi.'
+  if (!v)                               errors.value.name = 'Nama wajib diisi.'
+  else if (v.length < 3 || v.length > 60) errors.value.name = 'Panjang nama harus antara 3–60 karakter.'
+  else if (!/^[a-zA-Z0-9\s]+$/.test(v)) errors.value.name = 'Nama hanya boleh berisi huruf, angka, dan spasi.'
   else delete errors.value.name
-}
-const validateEmail = () => {
-  if (!form.value.email)                                            errors.value.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email))  errors.value.email = 'Format email tidak valid.'
-  else delete errors.value.email
 }
 const validateUsername = () => {
   const v = form.value.username
   if (!v)                               errors.value.username = 'Username wajib diisi.'
-  else if (v.length < 3)                errors.value.username = 'Minimal 3 karakter.'
-  else if (v.length > 50)               errors.value.username = 'Maks 50 karakter.'
+  else if (v.length < 3)               errors.value.username = 'Minimal 3 karakter.'
+  else if (v.length > 50)              errors.value.username = 'Maks 50 karakter.'
   else if (!/^[a-zA-Z0-9_]+$/.test(v)) errors.value.username = 'Hanya huruf, angka, dan underscore.'
   else delete errors.value.username
+  form.value.email = v ? `${v}@mail.com` : ''
 }
 const validateRole = () => {
-  if (!form.value.role) errors.value.role = 'Jabatan wajib dipilih.'
+  const v = form.value.role.trim()
+  if (!v)            errors.value.role = 'Jabatan wajib diisi.'
+  else if (v.length > 50) errors.value.role = 'Maks 50 karakter.'
   else delete errors.value.role
 }
 const validateRegion = () => {
@@ -156,7 +155,7 @@ const validateRegion = () => {
 }
 const validatePassword = () => {
   const v = form.value.password
-  if (!v)               errors.value.password = 'Password wajib diisi.'
+  if (!v)                errors.value.password = 'Password wajib diisi.'
   else if (v.length < 8) errors.value.password = 'Password minimal 8 karakter.'
   else delete errors.value.password
   if (form.value.password_confirmation) validatePasswordConfirm()
@@ -171,9 +170,9 @@ const validatePasswordConfirm = () => {
 }
 const validatePhotoProfile = (event) => {
   const file = event.target.files[0]
-  if (!file)                                               errors.value.photo_profile = 'Foto profil wajib diupload.'
+  if (!file)                                                 errors.value.photo_profile = 'Foto profil wajib diupload.'
   else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.photo_profile = 'Harus JPG atau PNG.'
-  else if (file.size > 2 * 1024 * 1024)                   errors.value.photo_profile = 'Maks 2MB.'
+  else if (file.size > 2 * 1024 * 1024)                     errors.value.photo_profile = 'Maks 2MB.'
   else delete errors.value.photo_profile
 }
 </script>
@@ -181,26 +180,26 @@ const validatePhotoProfile = (event) => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      :pageTitle="currentPageTitle"
-      :breadcrumbs="[{ label: 'Admin', to: '/admins' }]"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Tambah Admin"
+      :breadcrumbs="[
+        { label: 'Manajemen Profil', to: '/admins' },
+        { label: 'Admin', to: '/admins' },
+      ]"
     />
+
     <div class="space-y-5 sm:space-y-6">
       <ComponentCard title="Tambah Admin">
         <form @submit.prevent="handleSubmit" class="space-y-0">
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 1 · Informasi Personal
-          ══════════════════════════════════════════ -->
+          <!-- ══ Informasi Personal ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
             </div>
             <div class="p-5 space-y-5">
 
-              <!-- Baris 1: Nama & Username -->
+              <!-- Nama & Username -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
@@ -236,46 +235,36 @@ const validatePhotoProfile = (event) => {
                 </div>
               </div>
 
-              <!-- Baris 2: Jabatan & Wilayah Kerja -->
+              <!-- Jabatan & Wilayah -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
-                <!-- Jabatan -->
+                <!-- Jabatan (freetext) -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Jabatan <span class="text-red-500">*</span>
                   </label>
-                  <div class="relative">
-                    <select
-                      v-model="form.role" @change="validateRole"
-                      :class="[
-                        errors.role
-                          ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
-                          : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
-                        form.role ? 'text-gray-800 dark:text-white/90' : 'text-gray-400',
-                      ]"
-                      class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
-                    >
-                      <option value="" disabled>Pilih jabatan</option>
-                      <option value="admin" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Admin</option>
-                      <option value="cs"    class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Customer Service</option>
-                    </select>
-                    <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                      <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </span>
-                  </div>
+                  <input
+                    v-model="form.role" type="text" placeholder="Jabatan" maxlength="50"
+                    @input="validateRole" @blur="validateRole"
+                    :class="errors.role
+                      ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                      : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                    class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  />
                   <p v-if="errors.role" class="mt-1.5 text-xs text-error-500">
                     {{ Array.isArray(errors.role) ? errors.role[0] : errors.role }}
                   </p>
                 </div>
 
-                <!-- Wilayah Kerja -->
+                <!-- Wilayah (single dropdown search) -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Wilayah Kerja <span class="text-red-500">*</span>
                   </label>
-                  <div v-if="selectedRegion" class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+
+                  <!-- Sudah dipilih -->
+                  <div v-if="selectedRegion"
+                    class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
                     <p class="flex-1 text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
                     <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
                       <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
@@ -283,10 +272,12 @@ const validatePhotoProfile = (event) => {
                       </svg>
                     </button>
                   </div>
+
+                  <!-- Input search -->
                   <div v-else class="relative">
                     <input
                       v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
-                      @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
+                      @input="onRegionInput" @focus="onRegionFocus" @blur="onRegionBlur"
                       :class="errors.region_id
                         ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                         : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -302,7 +293,7 @@ const validatePhotoProfile = (event) => {
                       </svg>
                     </span>
                     <div
-                      v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
+                      v-if="region.showDropdown && (region.results.length > 0 || !region.loading)"
                       class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto"
                     >
                       <template v-if="region.results.length > 0">
@@ -314,40 +305,23 @@ const validatePhotoProfile = (event) => {
                           {{ item.name }}
                         </button>
                       </template>
-                      <div v-else-if="region.keyword.length >= 2 && !region.loading" class="px-4 py-3 text-sm text-gray-400 text-center">
+                      <div v-else-if="region.keyword.length >= 2 && !region.loading"
+                        class="px-4 py-3 text-sm text-gray-400 text-center">
                         Wilayah tidak ditemukan
                       </div>
                     </div>
                   </div>
+
                   <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
                     {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
                   </p>
                 </div>
-
               </div>
-
-              <!-- Baris 3: Email -->
+              <input type="hidden" :value="form.email" name="email" />
+              <!-- Foto Profil -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                  Email <span class="text-red-500">*</span>
-                </label>
-                <input
-                  v-model="form.email" type="email" placeholder="email@example.com"
-                  @input="validateEmail" @blur="validateEmail"
-                  :class="errors.email
-                    ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
-                    : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
-                  class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
-                <p v-if="errors.email" class="mt-1.5 text-xs text-error-500">
-                  {{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}
-                </p>
-              </div>
-
-              <!-- Baris 4: Foto Profil -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                  Foto Profil <span class="text-red-500">*</span>
+                  Foto Profil
                 </label>
                 <div class="flex items-center gap-4">
                   <div class="shrink-0">
@@ -355,7 +329,9 @@ const validatePhotoProfile = (event) => {
                       <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
                       <button type="button" @click="photoPreview = ''; form.photo_profile = null"
                         class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
-                        <svg width="8" height="8" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+                        <svg width="8" height="8" viewBox="0 0 20 20" fill="none">
+                          <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
                       </button>
                     </div>
                     <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
@@ -380,15 +356,10 @@ const validatePhotoProfile = (event) => {
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 2 · Keamanan Akun
-          ══════════════════════════════════════════ -->
+          <!-- ══ Kata Sandi ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Keamanan Akun</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
             </div>
             <div class="p-5">
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

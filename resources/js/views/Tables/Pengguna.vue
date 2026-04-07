@@ -29,7 +29,13 @@ onMounted(async () => {
 
 const handleAdd  = () => router.push('/pengguna/add')
 const handleView = (u) => router.push(`/pengguna/${u.id}`)
-const handleEdit = (u) => router.push(`/pengguna/${u.id}/edit`)
+
+const onUserUpdated = (updatedUser) => {
+  const idx = users.value.findIndex(u => u.id === updatedUser.id)
+  if (idx !== -1) {
+    users.value[idx] = { ...users.value[idx], ...updatedUser }
+  }
+}
 
 const handleDeleteClick = (u) => {
   deleteModal.value = { show: true, pengguna: u, loading: false, error: '' }
@@ -62,9 +68,9 @@ const confirmDelete = async () => {
       <ComponentCard title="Pengguna">
         <UserTable
           :items="users"
+          @updated="onUserUpdated"
           @add="handleAdd"
           @view="handleView"
-          @edit="handleEdit"
           @delete="handleDeleteClick"
         />
       </ComponentCard>

@@ -78,6 +78,15 @@
                   </svg>
                 </button>
                 <button
+                  @click="openEditModal(u)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition"
+                  title="Edit"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button
                   @click="$emit('delete', u)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
                   title="Hapus"
@@ -101,19 +110,376 @@
         </tbody>
       </table>
     </div>
-
   </div>
+
+  <!-- ════════════════════════════════════════════════════
+       Modal Ubah Informasi Personal Pengguna
+  ═════════════════════════════════════════════════════ -->
+  <Teleport to="body">
+    <div v-if="showEditModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+      <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeEditModal" />
+      <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[90vh]">
+
+        <!-- Header -->
+        <div class="shrink-0 px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-800">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ editTarget?.name }}</p>
+            </div>
+            <button @click="closeEditModal"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
+              <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Body scroll -->
+        <div class="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+
+          <!-- Foto Profil -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto Profil</label>
+            <div class="flex items-center gap-4">
+              <div class="shrink-0">
+                <div v-if="photoPreview" class="relative w-11 h-11">
+                  <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
+                  <button type="button" @click="photoPreview = null; editForm.photo = null"
+                    class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
+                    <svg width="8" height="8" viewBox="0 0 20 20" fill="none">
+                      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                </div>
+                <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
+                  <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <input @change="onPhotoChange" type="file" accept="image/jpg,image/jpeg,image/png"
+                  class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
+                />
+                <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 2MB</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nama -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Nama <span class="text-red-500">*</span>
+            </label>
+            <input v-model="editForm.name" type="text" placeholder="Masukkan nama"
+              @input="validateForm" @blur="validateForm"
+              :class="editErrors.name
+                ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+              class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+            />
+            <p v-if="editErrors.name" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.name) ? editErrors.name[0] : editErrors.name }}
+            </p>
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Email <span class="text-red-500">*</span>
+            </label>
+            <input v-model="editForm.email" type="email" placeholder="contoh@email.com"
+              @input="validateForm" @blur="validateForm"
+              :class="editErrors.email
+                ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+              class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+            />
+            <p v-if="editErrors.email" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.email) ? editErrors.email[0] : editErrors.email }}
+            </p>
+          </div>
+
+          <!-- No. Handphone -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              No. Handphone <span class="text-red-500">*</span>
+            </label>
+            <div class="flex">
+              <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+                +62
+              </span>
+              <input v-model="editForm.phone" type="text" placeholder="8xxxxxxxxxx"
+                @input="validateForm" @blur="validateForm"
+                :class="editErrors.phone
+                  ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                  : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                class="h-11 flex-1 rounded-r-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+              />
+            </div>
+            <p v-if="editErrors.phone" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.phone) ? editErrors.phone[0] : editErrors.phone }}
+            </p>
+          </div>
+
+          <!-- Jenis Kelamin -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Jenis Kelamin <span class="text-red-500">*</span>
+            </label>
+            <div class="relative">
+              <select v-model="editForm.gender" @change="validateForm"
+                :class="[
+                  editErrors.gender
+                    ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                    : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
+                  editForm.gender ? 'text-gray-800 dark:text-white/90' : 'text-gray-400',
+                ]"
+                class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
+              >
+                <option value="" disabled>Pilih jenis kelamin</option>
+                <option value="male"   class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
+                <option value="female" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
+              </select>
+              <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </div>
+            <p v-if="editErrors.gender" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.gender) ? editErrors.gender[0] : editErrors.gender }}
+            </p>
+          </div>
+
+          <!-- Tempat Lahir -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Tempat Lahir <span class="text-red-500">*</span>
+            </label>
+            <input v-model="editForm.birth_place" type="text" placeholder="Kota kelahiran"
+              @input="validateForm" @blur="validateForm"
+              :class="editErrors.birth_place
+                ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+              class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+            />
+            <p v-if="editErrors.birth_place" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.birth_place) ? editErrors.birth_place[0] : editErrors.birth_place }}
+            </p>
+          </div>
+
+          <!-- Tanggal Lahir -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Tanggal Lahir <span class="text-red-500">*</span>
+            </label>
+            <div class="relative">
+              <flat-pickr
+                v-model="editForm.birth_date"
+                :config="flatpickrConfig"
+                placeholder="Pilih tanggal lahir"
+                @on-change="validateForm"
+                :class="editErrors.birth_date
+                  ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                  : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" />
+                </svg>
+              </span>
+            </div>
+            <p v-if="editErrors.birth_date" class="mt-1.5 text-xs text-error-500">
+              {{ Array.isArray(editErrors.birth_date) ? editErrors.birth_date[0] : editErrors.birth_date }}
+            </p>
+          </div>
+
+          <!-- Error umum -->
+          <div v-if="editError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
+            {{ editError }}
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="shrink-0 px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex gap-3">
+          <button type="button" @click="closeEditModal" :disabled="editLoading"
+            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
+            Batal
+          </button>
+          <button type="button" @click="confirmEdit" :disabled="editLoading"
+            class="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 transition">
+            <span v-if="editLoading" class="flex items-center justify-center gap-2">
+              <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+              Menyimpan...
+            </span>
+            <span v-else>Simpan</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
-import { unpromisify } from '@fullcalendar/core/internal';
+import { ref } from 'vue'
+import axios from 'axios'
+import flatPickr from 'vue-flatpickr-component'
+import 'flatpickr/dist/flatpickr.css'
+import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 
-defineProps({
-  items: {
-    type: Array,
-    default: () => [],
-  },
+const props = defineProps({
+  items: { type: Array, default: () => [] },
 })
 
-defineEmits(['view', 'edit', 'delete', 'add'])
+const emit = defineEmits(['view', 'delete', 'add', 'updated'])
+
+// ── Flatpickr ─────────────────────────────────────────────
+const maxBirthDate = (() => {
+  const d = new Date()
+  d.setFullYear(d.getFullYear() - 17)
+  return d.toISOString().split('T')[0]
+})()
+
+const flatpickrConfig = {
+  locale:     Indonesian,
+  dateFormat: 'Y-m-d',
+  maxDate:    maxBirthDate,
+}
+
+// ── State ─────────────────────────────────────────────────
+const showEditModal = ref(false)
+const editTarget   = ref(null)
+const editLoading  = ref(false)
+const editError    = ref('')
+const editErrors   = ref({})
+const photoPreview = ref(null)
+const editForm     = ref({
+  name:        '',
+  email:       '',
+  phone:       '',
+  gender:      '',
+  birth_place: '',
+  birth_date:  '',
+  photo:       null,
+})
+
+// ── Open / Close ──────────────────────────────────────────
+const openEditModal = (u) => {
+  editTarget.value  = u
+  editError.value   = ''
+  editErrors.value  = {}
+  photoPreview.value = u.profile_photo_url || null
+
+  const rawPhone     = u.phone || ''
+  const phoneDisplay = rawPhone.startsWith('0') ? rawPhone.slice(1) : rawPhone
+
+  editForm.value = {
+    name:        u.name        || '',
+    email:       u.email       || '',
+    phone:       phoneDisplay,
+    gender:      u.gender      || '',
+    birth_place: u.birth_place || '',
+    birth_date:  u.birth_date  || '',
+    photo:       null,
+  }
+  showEditModal.value = true
+}
+
+const closeEditModal = () => {
+  if (editLoading.value) return
+  showEditModal.value = false
+}
+
+// ── Foto ──────────────────────────────────────────────────
+const onPhotoChange = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  editForm.value.photo = file
+  photoPreview.value   = URL.createObjectURL(file)
+}
+
+// ── Validasi ──────────────────────────────────────────────
+const validateForm = () => {
+  editErrors.value = {}
+
+  if (!editForm.value.name.trim())
+    editErrors.value.name = 'Nama wajib diisi.'
+
+  if (!editForm.value.email.trim())
+    editErrors.value.email = 'Email wajib diisi.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.value.email))
+    editErrors.value.email = 'Format email tidak valid.'
+
+  const p = editForm.value.phone
+  if (!p)
+    editErrors.value.phone = 'No. Handphone wajib diisi.'
+  else if (!/^\d+$/.test(p))
+    editErrors.value.phone = 'Hanya angka.'
+  else if (!p.startsWith('8'))
+    editErrors.value.phone = 'Nomor harus diawali angka 8.'
+  else if (p.length < 9 || p.length > 13)
+    editErrors.value.phone = 'Nomor harus 9–13 digit (tanpa +62).'
+
+  if (!editForm.value.gender)
+    editErrors.value.gender = 'Jenis kelamin wajib dipilih.'
+
+  if (!editForm.value.birth_place.trim())
+    editErrors.value.birth_place = 'Tempat lahir wajib diisi.'
+
+  if (!editForm.value.birth_date) {
+    editErrors.value.birth_date = 'Tanggal lahir wajib diisi.'
+  } else {
+    const today = new Date()
+    const birth = new Date(editForm.value.birth_date)
+    let age = today.getFullYear() - birth.getFullYear()
+    const m = today.getMonth() - birth.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+    if (age < 17)
+      editErrors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
+  }
+}
+
+// ── Submit ────────────────────────────────────────────────
+const confirmEdit = async () => {
+  validateForm()
+  if (Object.keys(editErrors.value).length > 0) return
+
+  editLoading.value = true
+  editError.value   = ''
+  try {
+    const fd = new FormData()
+    fd.append('name',        editForm.value.name.trim())
+    fd.append('email',       editForm.value.email.trim())
+    fd.append('phone',       '0' + editForm.value.phone)
+    fd.append('gender',      editForm.value.gender)
+    fd.append('birth_place', editForm.value.birth_place.trim())
+    fd.append('birth_date',  editForm.value.birth_date)
+    if (editForm.value.photo)
+      fd.append('photo', editForm.value.photo)
+
+    const res = await axios.post(
+      `/admin/pengguna/${editTarget.value.id}?_method=PATCH`,
+      fd,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    )
+    emit('updated', res.data.data || res.data)
+    showEditModal.value = false
+  } catch (err) {
+    if (err.response?.status === 422)
+      editErrors.value = err.response.data.errors || {}
+    else
+      editError.value = err.response?.data?.message || 'Gagal menyimpan perubahan.'
+  } finally {
+    editLoading.value = false
+  }
+}
 </script>

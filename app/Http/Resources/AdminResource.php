@@ -14,6 +14,10 @@ class AdminResource extends JsonResource
         $regionNames = $regions->pluck('name')->toArray();
         $firstRegion = $regions->first();
 
+        if (!$firstRegion && $this->region_id) {
+            $firstRegion = \App\Models\Region::find($this->region_id);
+        }
+
         return [
             'id'                  => $this->id,
             'name'                => $this->name,
@@ -33,7 +37,7 @@ class AdminResource extends JsonResource
             // Single (admin biasa & backward compat)
             'region_id'           => $firstRegion?->id ?? $this->region_id,
             'region_name'         => $firstRegion?->name ?? '-',
-            'region'              => $firstRegion?->name ?? '-', // backward compat
+            'region'              => $firstRegion,
 
             // Multi (superadmin)
             'region_ids'          => $regionIds,

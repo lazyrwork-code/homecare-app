@@ -101,18 +101,18 @@ const validateName = () => {
 
 const validateEmail = () => {
   const v = form.value.email
-  if (!v)                                            errors.value.email = 'Email wajib diisi.'
+  if (!v)                                           errors.value.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))  errors.value.email = 'Format email tidak valid.'
-  else                                               delete errors.value.email
+  else                                              delete errors.value.email
 }
 
 const validatePhone = () => {
   const v = form.value.phone
-  if (!v)                          errors.value.phone = 'No. Telp wajib diisi.'
-  else if (!/^\d+$/.test(v))       errors.value.phone = 'Hanya angka.'
-  else if (!v.startsWith('8'))     errors.value.phone = 'Nomor harus diawali angka 8.'
+  if (!v)                                errors.value.phone = 'No. Telp wajib diisi.'
+  else if (!/^\d+$/.test(v))             errors.value.phone = 'Hanya angka.'
+  else if (!v.startsWith('8'))           errors.value.phone = 'Nomor harus diawali angka 8.'
   else if (v.length < 9 || v.length > 13) errors.value.phone = 'Nomor harus 9–13 digit (tanpa +62).'
-  else                             delete errors.value.phone
+  else                                   delete errors.value.phone
 }
 
 const validateGender = () => {
@@ -160,10 +160,10 @@ const validatePasswordConfirm = () => {
 
 const validatePhotoProfile = (event) => {
   const file = event.target.files[0]
-  if (!file)                                                 errors.value.photo_profile = 'Foto profil wajib diupload.'
-  else if (!['image/jpeg', 'image/png'].includes(file.type)) errors.value.photo_profile = 'Harus JPG atau PNG.'
-  else if (file.size > 2 * 1024 * 1024)                     errors.value.photo_profile = 'Maks 2MB.'
-  else                                                       delete errors.value.photo_profile
+  if (!file)                                                  errors.value.photo_profile = 'Foto profil wajib diupload.'
+  else if (!['image/jpeg', 'image/png'].includes(file.type))  errors.value.photo_profile = 'Harus JPG atau PNG.'
+  else if (file.size > 2 * 1024 * 1024)                      errors.value.photo_profile = 'Maks 2MB.'
+  else                                                        delete errors.value.photo_profile
 }
 
 const maxBirthDate = (() => {
@@ -182,29 +182,27 @@ const flatpickrConfig = {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      :pageTitle="currentPageTitle"
-      :breadcrumbs="[{ label: 'Pengguna', to: '/pengguna' }]"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Tambah Pengguna"
+      :breadcrumbs="[
+        { label: 'Manajemen Profil', to: '/pengguna' },
+        { label: 'Pengguna', to: '/pengguna' },
+      ]"
     />
+
     <div class="space-y-5 sm:space-y-6">
       <ComponentCard title="Tambah Pengguna">
         <form @submit.prevent="handleSubmit" class="space-y-0">
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 1 · Informasi Personal
-          ══════════════════════════════════════════ -->
+          <!-- ══ Informasi Personal ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">1</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Informasi Personal</h4>
             </div>
             <div class="p-5 space-y-5">
 
-              <!-- Baris 1: Nama & Email -->
+              <!-- Nama & Email -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                <!-- Nama -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Nama Lengkap <span class="text-red-500">*</span>
@@ -221,8 +219,6 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}
                   </p>
                 </div>
-
-                <!-- Email -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Email <span class="text-red-500">*</span>
@@ -239,21 +235,16 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}
                   </p>
                 </div>
-
               </div>
 
-              <!-- Baris 2: No. Telp & Jenis Kelamin -->
+              <!-- No. Telp & Jenis Kelamin -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                <!-- No. Telp -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     No. Handphone <span class="text-red-500">*</span>
                   </label>
                   <div class="relative">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">
-                      +62
-                    </span>
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400 pointer-events-none select-none">+62</span>
                     <input
                       v-model="form.phone" type="text" placeholder="8xxxxxxxxxx" maxlength="13"
                       @input="validatePhone" @blur="validatePhone"
@@ -267,8 +258,6 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}
                   </p>
                 </div>
-
-                <!-- Jenis Kelamin -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Jenis Kelamin <span class="text-red-500">*</span>
@@ -298,13 +287,10 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.gender) ? errors.gender[0] : errors.gender }}
                   </p>
                 </div>
-
               </div>
 
-              <!-- Baris 3: Tempat Lahir & Tanggal Lahir -->
+              <!-- Tempat Lahir & Tanggal Lahir -->
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                <!-- Tempat Lahir -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Tempat Lahir <span class="text-red-500">*</span>
@@ -321,8 +307,6 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.birth_place) ? errors.birth_place[0] : errors.birth_place }}
                   </p>
                 </div>
-
-                <!-- Tanggal Lahir -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Tanggal Lahir <span class="text-red-500">*</span>
@@ -349,10 +333,9 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.birth_date) ? errors.birth_date[0] : errors.birth_date }}
                   </p>
                 </div>
-
               </div>
 
-              <!-- Baris 4: Foto Profil -->
+              <!-- Foto Profil -->
               <div>
                 <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                   Foto Profil
@@ -388,15 +371,10 @@ const flatpickrConfig = {
             </div>
           </div>
 
-          <!-- ══════════════════════════════════════════
-               SUBSECTION 2 · Keamanan Akun
-          ══════════════════════════════════════════ -->
+          <!-- ══ Kata Sandi ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-600 dark:text-brand-400">2</span>
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Keamanan Akun</h4>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Kata Sandi</h4>
             </div>
             <div class="p-5">
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
