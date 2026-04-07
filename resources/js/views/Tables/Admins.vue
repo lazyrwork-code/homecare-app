@@ -29,7 +29,12 @@ onMounted(async () => {
 
 const handleAdd  = () => router.push('/admins/add')
 const handleView = (u) => router.push(`/admins/${u.id}`)
-const handleEdit = (u) => router.push(`/admins/${u.id}/edit`)
+// const handleEdit = (u) => router.push(`/admins/${u.id}/edit`)
+const handleEdit = (updatedAdmin) => {
+  const idx = admins.value.findIndex(a => a.id === updatedAdmin.id)
+  if (idx !== -1) admins.value[idx] = { ...admins.value[idx], ...updatedAdmin }
+}
+
 
 const handleDeleteClick = (u) => {
   deleteModal.value = { show: true, admin: u, loading: false, error: '' }
@@ -53,6 +58,13 @@ const confirmDelete = async () => {
     deleteModal.value.loading = false
   }
 }
+
+const onAdminUpdated = (updatedUser) => {
+  const idx = admins.value.findIndex(a => a.id === updatedUser.id)
+  if (idx !== -1) {
+    admins.value[idx] = { ...admins.value[idx], ...updatedUser }
+  }
+}
 </script>
 
 <template>
@@ -62,6 +74,7 @@ const confirmDelete = async () => {
       <ComponentCard title="Admin Management">
         <AdminTable
           :items="admins"
+          @updated="onAdminUpdated"
           @add="handleAdd"
           @view="handleView"
           @edit="handleEdit"
@@ -88,7 +101,7 @@ const confirmDelete = async () => {
           <div class="text-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Admin</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah Anda yakin ingin menghapus akun ini? Tindakan ini tidak dapat dibatalkan.
+              Apakah Anda yakin ingin menghapus akun <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.admin?.name }}</span>? Tindakan ini tidak dapat dibatalkan dan data yang terkait akan terhapus secara permanen.
             </p>
           </div>
 

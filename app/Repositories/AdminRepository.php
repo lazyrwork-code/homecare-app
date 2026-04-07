@@ -13,7 +13,7 @@ class AdminRepository implements AdminRepositoryInterface
 {
     public function all(): Collection
     {
-        return User::admins()->get();
+        return User::admins()->with('regions')->get();
     }
 
     public function find(int $id): ?User
@@ -30,13 +30,13 @@ class AdminRepository implements AdminRepositoryInterface
     {
         $roleId = Role::where('slug', 'admin')->value('id');
 
-        return User::create([
+        $user = User::create([
             'name'               => $validated['name'],
             'email'              => $validated['email'],
             'username'           => $validated['username'],
             'role'               => $validated['role'],
             'role_id'            => $roleId,
-            'region_id'          => $validated['region_id'],
+            'region_id'          => $validated['region_id'] ?? null,
             'password'           => Hash::make($validated['password']),
             'status'             => 'active',
             'email_verified_at'  => now(),
@@ -44,6 +44,12 @@ class AdminRepository implements AdminRepositoryInterface
                 ? $files['photo_profile']->store('profile-photos', 'public')
                 : 'images/user/default.png',
         ]);
+
+        if (!empty($validated['region_id'])) {
+            $user->regions()->sync([$validated['region_id']]);
+        }
+
+        return $user->fresh(['regions']);
     }
 
     public function update(User $admin, array $validated, array $files = []): User
@@ -73,16 +79,21 @@ class AdminRepository implements AdminRepositoryInterface
         }
 
         if ($admin->role_id === 1) {
-            $admin->regions()->sync($validated['region_ids'] ?? []);
-            $admin->region_id = null;
+            if (array_key_exists('region_ids', $validated)) {
+                $admin->regions()->sync($validated['region_ids'] ?? []);
+                $admin->region_id = null;
+            }
         } else {
-            $admin->region_id = $validated['region_id'] ?? null;
-            $admin->regions()->detach();
+            if (array_key_exists('region_id', $validated)) {
+                $admin->region_id = $validated['region_id'];
+                $admin->regions()->sync(
+                    $validated['region_id'] ? [$validated['region_id']] : []
+                );
+            }
         }
 
         $admin->save();
 
-        // Load ulang dengan relasi agar resource dapat data lengkap
         return $admin->fresh(['regions']);
     }
 
