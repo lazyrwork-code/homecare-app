@@ -7,8 +7,8 @@
           :items="caregivers"
           @add="handleAdd"
           @view="handleView"
-          @edit="handleEdit"
           @delete="handleDeleteClick"
+          @updated="handleUpdated"
         />
       </ComponentCard>
     </div>
@@ -106,7 +106,12 @@ const deleteModal = ref({
 
 const handleAdd  = () => router.push('/caregiver/register')
 const handleView = (c) => router.push(`/caregiver/${c.user_id}`)
-const handleEdit = (c) => router.push(`/caregiver/${c.user_id}/edit`)
+// const handleEdit = (c) => router.push(`/caregiver/${c.user_id}/edit`)
+
+const handleUpdated = (updatedCaregiver) => {
+  const idx = caregivers.value.findIndex(c => c.user_id === updatedCaregiver.user_id)
+  if (idx !== -1) caregivers.value[idx] = { ...caregivers.value[idx], ...updatedCaregiver }
+}
 
 const handleDeleteClick = (c) => {
   deleteModal.value = { show: true, caregiver: c, loading: false, error: '' }
