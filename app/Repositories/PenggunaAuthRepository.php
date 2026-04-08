@@ -7,6 +7,7 @@ use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -196,6 +197,8 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
             ])->save();
 
         } else {
+            $roleId = Role::where('slug', 'user')->value('id');
+
             $user = User::create([
                 'name'               => $googleData['name'] ?? 'Pengguna',
                 'email'              => $googleData['email'],
@@ -204,7 +207,8 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
                 'password'           => Hash::make(Str::random(32)),
                 'email_verified_at'  => now(),
                 'auth_provider'      => 'google',
-                'profile_photo_path' => $googleData['picture'] ?? null, // <-- auto set foto
+                'profile_photo_path' => $googleData['picture'] ?? null,
+                'role_id'            => $roleId
             ]);
         }
 
