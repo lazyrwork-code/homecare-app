@@ -14,7 +14,8 @@ class PenggunaVerifyOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email'      => ['required', 'string'],
+            'phone'      => ['required', 'string'],
+            'email'      => ['sometimes', 'string'],
             'otp'        => ['required', 'string'],
         ];
     }
@@ -22,7 +23,7 @@ class PenggunaVerifyOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required'         => 'Email atau nomor HP wajib diisi',
+            'phone.required'         => 'Nomor telepon tidak teridentifikasi, hubungi administrator anda',
             'otp.required'           => 'Kode OTP wajib diisi',
             'otp.digits'             => 'Kode OTP harus terdiri dari 6 digit angka',
         ];
