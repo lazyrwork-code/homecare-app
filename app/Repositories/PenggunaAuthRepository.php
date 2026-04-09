@@ -63,17 +63,21 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
     public function verifyOtp(array $data): array
     {
-        $user = $this->findByEmailOrPhone($data);
+        $identifier = $data['email'];
+        $type       = $this->detectIdentifierType($identifier);
+
+        $user = match ($type) {
+            'email' => User::where('email', $identifier)->first(),
+            'phone' => User::where('phone', $identifier)->first(),
+        };
 
         if (!$user) {
             return ['error' => 'Akun tidak ditemukan', 'status' => 404];
         }
 
-        if (!empty($data['email'])) {
-            return $this->verifyEmailOtp($user, $data['otp']);
-        }
-
-        return $this->verifyPhoneOtp($user, $data['otp']);
+        return $type === 'email'
+            ? $this->verifyEmailOtp($user, $data['otp'])
+            : $this->verifyPhoneOtp($user, $data['otp']);
     }
 
     private function verifyEmailOtp(User $user, string $otp): array
@@ -232,5 +236,10 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
     private function formatUser(User $user): array
     {
         return (new \App\Http\Resources\PenggunaResource($user))->toArray(request());
+    }
+
+    private function detectIdentifierType(string $identifier): string
+    {
+        return filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
     }
 }

@@ -24,12 +24,19 @@ class PenggunaAuthRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+     public function rules(): array
     {
         return [
-            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
-            'phone' => ['sometimes', 'required_without:email', 'string'],
+            'email'    => ['required', 'string'],
             'password' => ['required', 'string'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.required_without' => 'Email atau nomor HP wajib diisi.',
+            'password.required'      => 'Password wajib diisi.',
         ];
     }
 
