@@ -61,7 +61,7 @@ class PenggunaForgotPasswordAction
         }
 
         $via      = $type === 'email' ? 'email' : 'WhatsApp';
-        $response = ['message' => "OTP reset password telah dikirim ke {$via}"];
+        $response = ['message' => "Kode OTP telah dikirim ke {$via} Anda. Silakan periksa pesan masuk Anda."];
 
         if (config('app.debug')) {
             $response['otp_debug'] = $otpCode;

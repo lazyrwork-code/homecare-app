@@ -19,23 +19,17 @@ class PenggunaForgotPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['sometimes', 'required_without:phone', 'email'],
-            'phone' => ['sometimes', 'required_without:email', 'string'],
+            'email' => ['sometimes', 'string'],
+            'phone' => ['sometimes', 'string'],
         ];
     }
 
-    public function messages(): array
-    {
-        return [
-            'email.required_without' => 'Email atau nomor HP wajib diisi',
-            'phone.required_without' => 'Email atau nomor HP wajib diisi',
-        ];
-    }
+    // public function messages(): array
+    // {
+    //     return [
+    //         'email' => 'Email atau nomor HP wajib diisi',
+    //         'phone' => 'Email atau nomor HP wajib diisi',
+    //     ];
+    // }
 
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(
-            $this->validationError('Pastikan email sudah diisi dengan benar.', $validator->errors())
-        );
-    }
 }

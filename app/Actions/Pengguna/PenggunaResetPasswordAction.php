@@ -33,6 +33,6 @@ class PenggunaResetPasswordAction
         $user->update(['password' => Hash::make($data['password'])]);
         $record->update(['used_at' => now()]);
 
-        return ['message' => 'Password berhasil direset'];
+        return ['message' => 'Kata Sandi Berhasil Diubah'];
     }
 }

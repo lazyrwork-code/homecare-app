@@ -38,7 +38,7 @@ class PenggunaRegisterRequest extends FormRequest
             'email.email' => 'Format email tidak valid',
             'email.unique' => 'Email sudah terdaftar',
             'phone.required_without' => 'Email atau nomor HP wajib diisi',
-            'phone.unique' => 'Nomor HP sudah terdaftar',
+            'phone.unique' => 'Nomor handphone sudah terdaftar',
             'password.required' => 'Password wajib diisi',
             'password.min' => 'Password minimal 8 karakter',
             'password.confirmed' => 'Konfirmasi password tidak sama',
