@@ -21,10 +21,16 @@ class PenggunaRegisterAction
     public function execute(array $data): array
     {
         $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-
         $byPhone = !empty($data['phone']);
 
         $user = DB::transaction(function () use ($data, $otpCode, $byPhone) {
+
+            if ($byPhone) {
+                User::onlyTrashed()->where('phone', $data['phone'])->forceDelete();
+            } else {
+                User::onlyTrashed()->where('email', $data['email'])->forceDelete();
+            }
+
             $user = User::create([
                 'name'     => $data['name'] ?? 'Pengguna',
                 'email'    => $data['email'] ?? $this->placeholderEmailFromPhone($data['phone'] ?? null),
