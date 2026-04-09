@@ -11,47 +11,39 @@ class PenggunaLoginAction
 {
     public function execute(array $data): array
     {
-        $user = null;
-        if (!empty($data['email'])) {
-            $user = User::where('email', $data['email'])->first();
-        } else {
-            $user = User::where('phone', $data['phone'])->first();
-        }
+        $identifier = $data['identifier'];
+        $type       = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        if (! $user) {
+        $user = User::where($type, $identifier)->first();
+
+        if (!$user) {
             return [
-                'error' => 'Akun tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
-                'status' => 401
+                'error'  => 'Akun tidak ditemukan. Pastikan kamu sudah mendaftar sebelumnya.',
+                'status' => 401,
             ];
         }
 
-        if (! Hash::check($data['password'], $user->password)) {
+        if (!Hash::check($data['password'], $user->password)) {
             return [
-                'error' => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
-                'status' => 401
+                'error'  => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
+                'status' => 401,
             ];
         }
 
-        if (!empty($data['email'])) {
-            if (! $user->email_verified_at) {
-                return [
-                    'error' => 'Akunmu belum diverifikasi melalui email.',
-                    'status' => 403
-                ];
-            }
-        } else {
-            if (! $user->phone_verified_at) {
-                return [
-                    'error' => 'Akunmu belum diverifikasi melalui nomor HP.',
-                    'status' => 403
-                ];
-            }
+        // Akun dianggap terverifikasi kalau salah satu (email atau phone) sudah verif
+        $isVerified = $user->email_verified_at || $user->phone_verified_at;
+
+        if (!$isVerified) {
+            return [
+                'error'  => 'Akunmu belum diverifikasi. Silakan verifikasi melalui email atau nomor HP terlebih dahulu.',
+                'status' => 403,
+            ];
         }
 
         if ($user->status && $user->status !== 'active') {
             return [
-                'error' => 'Akunmu belum aktif atau sedang dinonaktifkan. Silakan hubungi tim kami untuk informasi lebih lanjut.',
-                'status' => 403
+                'error'  => 'Akunmu belum aktif atau sedang dinonaktifkan. Silakan hubungi tim kami untuk informasi lebih lanjut.',
+                'status' => 403,
             ];
         }
 
@@ -62,15 +54,15 @@ class PenggunaLoginAction
             ->update(['revoked_at' => now()]);
 
         UserSession::create([
-            'id' => $token,
-            'user_id' => $user->id,
-            'expires_at' => now()->addMinutes(120),
+            'id'           => $token,
+            'user_id'      => $user->id,
+            'expires_at'   => now()->addMinutes(120),
             'last_used_at' => now(),
         ]);
 
         return [
-            'token' => $token,
-            'user' => $user,
+            'token'      => $token,
+            'user'       => $user,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
         ];
     }

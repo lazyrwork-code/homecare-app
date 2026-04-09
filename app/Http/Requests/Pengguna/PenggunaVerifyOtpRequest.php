@@ -14,18 +14,15 @@ class PenggunaVerifyOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns'],
-            'phone' => ['sometimes', 'required_without:email', 'string'],
-            'otp'   => ['required', 'digits:6'],
+            'email'      => ['required', 'string'],
+            'otp'        => ['required', 'string'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'email.required_without' => 'Email atau nomor HP wajib diisi',
-            'email.email'            => 'Format email tidak valid',
-            'phone.required_without' => 'Email atau nomor HP wajib diisi',
+            'email.required' => 'Email atau nomor HP wajib diisi',
             'otp.required'           => 'Kode OTP wajib diisi',
             'otp.digits'             => 'Kode OTP harus terdiri dari 6 digit angka',
         ];
