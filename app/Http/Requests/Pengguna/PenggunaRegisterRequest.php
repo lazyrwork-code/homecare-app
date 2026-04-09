@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Pengguna;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PenggunaRegisterRequest extends FormRequest
 {
@@ -19,12 +20,13 @@ class PenggunaRegisterRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
+
     public function rules(): array
     {
         return [
-            'name' => ['nullable', 'string', 'max:255'],
-            'email' => ['sometimes', 'required_without:phone', 'email:rfc,dns', 'unique:users,email'],
-            'phone' => ['sometimes', 'required_without:email', 'string', 'max:20', 'unique:users,phone'],
+            'name'     => ['nullable', 'string', 'max:255'],
+            'email'    => ['sometimes', 'required_without:phone', 'email:rfc,dns', Rule::unique('users', 'email')->whereNull('deleted_at')],
+            'phone'    => ['sometimes', 'required_without:email', 'string', 'max:20', Rule::unique('users', 'phone')->whereNull('deleted_at')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
