@@ -7,6 +7,7 @@ use App\Actions\Pengguna\PenggunaLoginAction;
 use App\Actions\Pengguna\PenggunaLogoutAction;
 use App\Actions\Pengguna\PenggunaRegisterAction;
 use App\Actions\Pengguna\PenggunaResetPasswordAction;
+use App\Actions\Pengguna\PenggunaVerifyForgotPasswordOtpAction;
 use App\Http\Requests\Pengguna\PenggunaAuthRequest;
 use App\Http\Requests\Pengguna\PenggunaForgotPasswordRequest;
 use App\Http\Requests\Pengguna\PenggunaLoginGoogleRequest;
@@ -331,15 +332,51 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="Email tidak terdaftar")
      * )
      */
+    // Tambah import
+
     public function forgotPassword(PenggunaForgotPasswordRequest $request, PenggunaForgotPasswordAction $action): JsonResponse
     {
-        $result = $action->execute($request->validated()['email']);
+        $result = $action->execute($request->validated());
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
         }
 
-        return $this->success('Link reset password telah dikirim ke email');
+        return $this->success($result['message']);
+    }
+
+    // Endpoint baru — verify OTP reset password
+    /**
+     * @OA\Post(
+     *     path="/api/pengguna/verify-forgot-password-otp",
+     *     tags={"User - Auth"},
+     *     summary="Verifikasi OTP reset password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","otp"},
+     *             @OA\Property(property="email", type="string", format="email", example="user@email.com"),
+     *             @OA\Property(property="otp", type="string", example="123456")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="OTP valid, reset_token dikembalikan"),
+     *     @OA\Response(response=422, description="OTP tidak valid atau kedaluwarsa")
+     * )
+     */
+    public function verifyForgotPasswordOtp(Request $request, PenggunaVerifyForgotPasswordOtpAction $action): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'otp'   => ['required', 'string', 'size:6'],
+        ]);
+
+        $result = $action->execute($request->only('email', 'otp'));
+
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
+        }
+
+        return $this->success($result['message'], ['reset_token' => $result['reset_token']]);
     }
 
     /**
@@ -365,13 +402,13 @@ class PenggunaAuthController extends Controller
     public function resetPassword(Request $request, PenggunaResetPasswordAction $action): JsonResponse
     {
         $request->validate([
-            'email'                 => ['required', 'email:rfc,dns'],
+            'email'                 => ['required', 'email'],
             'token'                 => ['required', 'string'],
             'password'              => ['required', 'string', 'min:8', 'confirmed'],
             'password_confirmation' => ['required', 'string'],
         ]);
 
-        $result = $action->execute($request->only('email', 'password', 'password_confirmation', 'token'));
+        $result = $action->execute($request->only('email', 'token', 'password', 'password_confirmation'));
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);

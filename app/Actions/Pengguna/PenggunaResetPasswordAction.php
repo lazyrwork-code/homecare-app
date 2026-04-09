@@ -2,29 +2,37 @@
 
 namespace App\Actions\Pengguna;
 
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
+use App\Models\PasswordResetOtp;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class PenggunaResetPasswordAction
 {
     public function execute(array $data): array
     {
-        $status = Password::reset(
-            $data,
-            function ($user, $password) {
-                $user->password = $password;
-                $user->setRememberToken(Str::random(60));
-                $user->save();
-            }
-        );
+        $user = User::where('email', $data['email'])->first();
 
-        if ($status === Password::PASSWORD_RESET) {
-            return ['success' => true];
+        if (!$user) {
+            return ['error' => 'Akun tidak ditemukan', 'status' => 404];
         }
 
-        return [
-            'error'  => 'Token reset password tidak valid atau kedaluwarsa',
-            'status' => 422,
-        ];
+        $record = PasswordResetOtp::where('user_id', $user->id)
+            ->where('reset_token', $data['token'])
+            ->whereNull('used_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$record) {
+            return ['error' => 'Token reset tidak valid atau sudah digunakan', 'status' => 422];
+        }
+
+        if ($record->expires_at->isPast()) {
+            return ['error' => 'Token reset sudah kedaluwarsa', 'status' => 422];
+        }
+
+        $user->update(['password' => Hash::make($data['password'])]);
+        $record->update(['used_at' => now()]);
+
+        return ['message' => 'Password berhasil direset'];
     }
 }
