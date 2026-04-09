@@ -129,7 +129,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
             }
         });
 
-        return ['message' => 'Nomor HP berhasil diverifikasi'];
+        return ['message' => 'Akun Anda telah aktif. Selamat datang di Homecare SOMA.'];
     }
 
     // -------------------------------------------------------
