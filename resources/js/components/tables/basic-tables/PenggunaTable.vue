@@ -1,11 +1,27 @@
 <template>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
-    <div class="flex items-center justify-between px-5 py-4 sm:px-6">
-      <h2 class="text-sm font-semibold text-gray-700 dark:text-white/80">Daftar Pengguna</h2>
+    <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <!-- Search -->
+      <div class="relative w-full sm:max-w-xs">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+        </span>
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Cari nama, email, no hp..."
+          class="h-9 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+        />
+      </div>
+
+      <!-- <h2 class="text-sm font-semibold text-gray-700 dark:text-white/80">Daftar Pengguna</h2> -->
       <button
         @click="$emit('add')"
-        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shrink-0"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -18,15 +34,15 @@
       <table class="min-w-full">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Pengguna</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Email</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">No. Telp</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('name')">Pengguna <AppSortIcon field="name" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('email')">Email <AppSortIcon field="email" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('phone')">No. Telp <AppSortIcon field="phone" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-          <tr v-for="(u, idx) in items" :key="idx" class="border-t border-gray-100 dark:border-gray-800">
+          <tr v-for="(u, idx) in  paginatedItems" :key="u.id ?? idx" class="border-t border-gray-100 dark:border-gray-800">
 
             <!-- Pengguna -->
             <td class="px-5 py-4 sm:px-6">
@@ -101,15 +117,26 @@
           </tr>
 
           <!-- Empty state -->
-          <tr v-if="items.length === 0">
-            <td colspan="5" class="px-5 py-8 text-center text-gray-400 text-theme-sm">
-              Tidak ada data pengguna.
+           <tr v-if="paginatedItems.length === 0">
+            <td colspan="6" class="px-5 py-6 text-center text-gray-400 text-theme-sm">
+              {{ search ? 'Tidak ada hasil untuk pencarian ini.' : 'Belum ada data pengguna.' }}
             </td>
           </tr>
 
         </tbody>
       </table>
     </div>
+    <AppPagination
+      :current-page="currentPage"
+      :per-page="perPage"
+      :total-pages="totalPages"
+      :range-start="rangeStart"
+      :range-end="rangeEnd"
+      :total="sourceItems.length"
+      :visible-pages="visiblePages"
+      @go="currentPage = $event"
+      @update:per-page="perPage = $event"
+    />
   </div>
 
   <!-- ════════════════════════════════════════════════════
@@ -330,17 +357,27 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, computed } from 'vue'
 import axios from 'axios'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
 import { Indonesian } from 'flatpickr/dist/l10n/id.js'
+import { useDataTable } from '@/composables/useDataTable'
+import AppPagination from '@/components/ui/AppPagination.vue'
+import AppSortIcon from '@/components/ui/AppSortIcon.vue'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['view', 'delete', 'add', 'updated'])
+
+const sourceItems = computed(() => props.items)
+
+const {
+  search, sortKey, sortDir, currentPage, perPage,
+  setSort, paginatedItems, totalPages, rangeStart, rangeEnd, visiblePages,
+} = useDataTable(sourceItems, ['name', 'email', 'phone'])
 
 // ── Flatpickr ─────────────────────────────────────────────
 const maxBirthDate = (() => {

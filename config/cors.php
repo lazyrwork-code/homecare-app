@@ -22,7 +22,7 @@ return [
     'allowed_origins_patterns' => [],
     
     // Allow specific headers
-    'allowed_headers' => ['Content-Type', 'X-Requested-With', 'Authorization', 'Accept', 'Origin'],
+    'allowed_headers' => ['*'],
     
     // Expose specific response headers
     'exposed_headers' => ['Authorization', 'X-Total-Count'],

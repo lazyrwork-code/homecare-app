@@ -17,16 +17,16 @@
       <table class="min-w-full">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Nama</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Jabatan</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Wilayah</p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('email')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Nama <AppSortIcon field="name" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('username')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username <AppSortIcon field="username" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('role')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Jabatan <AppSortIcon field="role" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('region')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Wilayah <AppSortIcon field="region" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-          <tr v-for="(u, idx) in items" :key="idx" class="border-t border-gray-100 dark:border-gray-800">
+          <tr v-for="(u, idx) in paginatedItems" :key="u.id ?? idx" class="border-t border-gray-100 dark:border-gray-800">
 
             <!-- Nama -->
             <td class="px-5 py-4 sm:px-6">
@@ -107,15 +107,26 @@
           </tr>
 
           <!-- Empty state -->
-          <tr v-if="items.length === 0">
-            <td colspan="6" class="px-5 py-8 text-center text-gray-400 text-theme-sm">
-              Tidak ada data admin.
+          <tr v-if="paginatedItems.length === 0">
+            <td colspan="6" class="px-5 py-6 text-center text-gray-400 text-theme-sm">
+              {{ search ? 'Tidak ada hasil untuk pencarian ini.' : 'Belum ada data admin.' }}
             </td>
           </tr>
 
         </tbody>
       </table>
     </div>
+    <AppPagination
+      :current-page="currentPage"
+      :per-page="perPage"
+      :total-pages="totalPages"
+      :range-start="rangeStart"
+      :range-end="rangeEnd"
+      :total="sourceItems.length"
+      :visible-pages="visiblePages"
+      @go="currentPage = $event"
+      @update:per-page="perPage = $event"
+    />
   </div>
 
   <!-- ════════════════════════════════════════════════════
@@ -405,14 +416,24 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, computed } from 'vue'
 import axios from 'axios'
+import { useDataTable } from '@/composables/useDataTable'
+import AppPagination from '@/components/ui/AppPagination.vue'
+import AppSortIcon from '@/components/ui/AppSortIcon.vue'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['view', 'edit', 'delete', 'add', 'updated'])
+
+const sourceItems = computed(() => props.items)
+
+const {
+  search, sortKey, sortDir, currentPage, perPage,
+  setSort, paginatedItems, totalPages, rangeStart, rangeEnd, visiblePages,
+} = useDataTable(sourceItems, ['name', 'username', 'role', 'region'])
 
 // ── State ─────────────────────────────────────────────────
 const showEditModal = ref(false)
