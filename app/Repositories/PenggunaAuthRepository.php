@@ -63,7 +63,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
     public function verifyOtp(array $data): array
     {
-        $identifier = $data['email'];
+        $identifier = $data['phone'] ?? $data['email'];
         $type       = $this->detectIdentifierType($identifier);
 
         $user = match ($type) {
