@@ -61,8 +61,9 @@ Route::middleware('api.key')->group(function () {
         Route::post('login/google', [PenggunaAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
         Route::get('terms', [PenggunaAuthController::class, 'terms']);
         Route::post('forgot-password', [PenggunaAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+        Route::post('verify-forgot-password-otp', [PenggunaAuthController::class, 'verifyForgotPasswordOtp']);
         Route::post('reset-password', [PenggunaAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
-        Route::get('/ping', [PingController::class, 'index']);
+        Route::get('ping', [PingController::class, 'index']);
 
         // Protected endpoints (user must be logged in)
         Route::middleware('auth.pengguna', 'sanitize')->group(function () {

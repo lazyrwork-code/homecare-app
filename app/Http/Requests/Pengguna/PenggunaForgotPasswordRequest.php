@@ -19,15 +19,16 @@ class PenggunaForgotPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email:rfc,dns'],
+            'email' => ['sometimes', 'required_without:phone', 'email'],
+            'phone' => ['sometimes', 'required_without:email', 'string'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email'    => 'Format email tidak valid.',
+            'email.required_without' => 'Email atau nomor HP wajib diisi',
+            'phone.required_without' => 'Email atau nomor HP wajib diisi',
         ];
     }
 
