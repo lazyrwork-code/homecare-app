@@ -10,6 +10,10 @@ class ValidateApiKey
 {
     public function handle(Request $request, Closure $next)
     {
+        if ($request->isMethod('OPTIONS')) {
+            return response()->noContent(); // 204
+        }
+
         $token = $request->header('X-API-KEY');
 
         if (!$token) {
