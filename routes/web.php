@@ -87,6 +87,7 @@ Route::prefix('admin')->group(function () {
     Route::delete('/admins/{id}',       [AdminWebProfileController::class, 'destroy']);
     Route::put('/admins/{id}/password', [AdminWebProfileController::class, 'updatePassword']);
     Route::patch('/admins/{id}/password', [AdminWebProfileController::class, 'updatePassword']);
+    Route::post('/admins/{id}/reset-password', [AdminWebProfileController::class, 'resetPassword']);
 
     // Caregiver
     Route::post('/caregivers',              [CaregiverWebProfileController::class, 'store']);
@@ -95,8 +96,11 @@ Route::prefix('admin')->group(function () {
     Route::put('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);
     Route::patch('/caregivers/{id}',          [CaregiverWebProfileController::class, 'updateById']);
     Route::delete('/caregivers/{id}',       [CaregiverWebProfileController::class, 'destroyById']);
-    Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
-    Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
+    // Route::get('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'getServices']);
+    // Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
+    Route::post('/caregivers/{id}/reset-password', [CaregiverWebProfileController::class, 'resetPassword']);
+
+
     
     // Documents
     Route::get('/caregivers/{id}/documents',                    [CaregiverDocumentController::class, 'index']);
@@ -111,6 +115,7 @@ Route::prefix('admin')->group(function () {
     Route::patch('/pengguna/{id}',      [PenggunaWebProfileController::class, 'updateById']);
     Route::post('/pengguna/{id}/photo', [PenggunaWebProfileController::class, 'updatePhotoById']);
     Route::delete('/pengguna/{id}',     [PenggunaWebProfileController::class, 'destroyById']);
+    Route::post('/pengguna/{id}/reset-password', [PenggunaWebProfileController::class, 'resetPassword']);
 
     // Alamat per user
     Route::get('/users/search', [AdminUserController::class, 'search']);

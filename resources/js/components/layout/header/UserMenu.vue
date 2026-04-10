@@ -6,7 +6,7 @@
     >
       <span class="mr-3 overflow-hidden rounded-full h-11 w-11">
         <img
-          :src="user?.profile_photo_url || '/images/user/default.png'"
+          :src="photoUrl || '/images/user/default.png'"
           :alt="user?.name || 'User'"
           class="w-full h-full object-cover"
         />
@@ -76,6 +76,8 @@ const user = computed(() => {
   if (!data) return null
   return JSON.parse(data)
 })
+
+const photoUrl = computed(() => user.value?.profile_photo_url || null)
 
 const menuItems = [
   { href: '/profile', icon: UserCircleIcon, text: 'Edit profile' },

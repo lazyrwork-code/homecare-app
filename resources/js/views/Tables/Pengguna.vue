@@ -63,9 +63,13 @@ const confirmDelete = async () => {
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb :pageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      parent="Manajemen Profil"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Pengguna"
+    />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard title="Pengguna">
+      <ComponentCard>
         <UserTable
           :items="users"
           @updated="onUserUpdated"

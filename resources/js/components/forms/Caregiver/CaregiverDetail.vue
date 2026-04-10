@@ -937,7 +937,7 @@ const confirmDelete   = async () => {
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Status Akun</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ caregiver?.name }}</p>
+                <!-- <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ caregiver?.name }}</p> -->
               </div>
               <button @click="closeStatusModal" class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
                 <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/></svg>
@@ -956,13 +956,13 @@ const confirmDelete   = async () => {
                   <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </span>
               </div>
-              <div class="mt-2 flex items-center gap-2">
+              <!-- <div class="mt-2 flex items-center gap-2">
                 <span class="text-xs text-gray-400">Preview:</span>
                 <span :class="['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', statusClass(selectedStatus)]">
                   <span :class="['h-1.5 w-1.5 rounded-full', statusDot(selectedStatus)]" />
                   {{ statusLabel(selectedStatus) }}
                 </span>
-              </div>
+              </div> -->
             </div>
             <div v-if="statusError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ statusError }}</div>
           </div>

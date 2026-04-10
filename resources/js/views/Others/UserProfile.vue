@@ -1,6 +1,10 @@
 <template>
   <admin-layout>
-    <PageBreadcrumb :pageTitle="pageTitle" :currentPageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      parent="Dashboard"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Profil"
+    />
 
     <!-- Alert global (di luar modal) -->
     <transition
@@ -33,8 +37,7 @@
     </transition>
 
     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-      <h3 class="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">Profil Saya</h3>
-      <p class="mb-5 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">Informasi Personal</p>
+      <h3 class="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">Profil Saya</h3><br>
 
       <ProfileCard @notify="handleNotify" />
       <PasswordCard @notify="handleNotify" />
@@ -48,9 +51,6 @@ import AdminLayout from '../../components/layout/AdminLayout.vue'
 import PageBreadcrumb from '../../components/common/PageBreadcrumb.vue'
 import ProfileCard from '../../components/profile/ProfileCard.vue'
 import PasswordCard from '../../components/profile/PasswordCard.vue'
-
-const pageTitle        = ref('Profil')
-const currentPageTitle = ref('Profil')
 
 const notification = reactive({
   show:    false,

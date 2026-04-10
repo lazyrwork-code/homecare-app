@@ -1,7 +1,24 @@
 <template>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
     <div class="flex items-center justify-between px-5 py-4 sm:px-6">
-      <h2 class="text-sm font-semibold text-gray-700 dark:text-white/80">Daftar Admin</h2>
+      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Admin</h2>
+
+      <!-- Search -->
+      <div class="relative w-full sm:max-w-xs">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+        </span>
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Cari nama, username, jabatan, wilayah..."
+          class="h-9 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+        />
+      </div>
+
       <button
         @click="$emit('add')"
         class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
@@ -142,9 +159,9 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Data Personal Admin</h3>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              <!-- <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 {{ editTarget?.name }}
-              </p>
+              </p> -->
             </div>
             <button @click="closeEditModal"
               class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
@@ -549,9 +566,24 @@ const confirmEditProfile = async () => {
 // ── Validasi Password ─────────────────────────────────────
 const validatePassword = () => {
   const v = passwordForm.value.password
-  if (!v)                passwordErrors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) passwordErrors.value.password = 'Password minimal 8 karakter.'
-  else                   delete passwordErrors.value.password
+  if (!v) {
+    passwordErrors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    passwordErrors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    passwordErrors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    passwordErrors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    passwordErrors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    passwordErrors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    passwordErrors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete passwordErrors.value.password
+  }
+
   if (passwordForm.value.password_confirmation) validatePasswordConfirm()
 }
 

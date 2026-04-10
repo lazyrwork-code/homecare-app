@@ -4,9 +4,9 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div>
         <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">Kata Sandi</h4>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <!-- <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Terakhir diubah: {{ lastChanged }}
-        </p>
+        </p> -->
       </div>
       <button class="edit-button shrink-0" @click="openModal">
         <svg class="fill-current" width="18" height="18" viewBox="0 0 18 18">
@@ -34,7 +34,7 @@
         </button>
 
         <h4 class="text-xl font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h4>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Masukkan password lama dan password baru kamu.</p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Masukkan kata sandi lama untuk membuat kata sandi baru.</p>
       </div>
 
       <!-- Scrollable Body -->
@@ -56,7 +56,7 @@
 
           <!-- Password Lama -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password Lama</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kata Sandi Lama<span class="text-red-500">*</span></label>
             <div class="relative">
               <input v-model="form.current_password"
                 :type="show.current ? 'text' : 'password'"
@@ -80,7 +80,7 @@
 
           <!-- Password Baru -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password Baru</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kata Sandi Baru<span class="text-red-500">*</span></label>
             <div class="relative">
               <input v-model="form.new_password"
                 :type="show.new ? 'text' : 'password'"
@@ -104,7 +104,7 @@
 
           <!-- Konfirmasi Password -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Konfirmasi Password Baru</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Konfirmasi Kata Sandi Baru<span class="text-red-500">*</span></label>
             <div class="relative">
               <input v-model="form.new_password_confirmation"
                 :type="show.confirm ? 'text' : 'password'"

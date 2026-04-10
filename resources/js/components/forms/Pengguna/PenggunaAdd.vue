@@ -143,9 +143,24 @@ const validateBirthDate = () => {
 
 const validatePassword = () => {
   const v = form.value.password
-  if (!v)                errors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) errors.value.password = 'Password minimal 8 karakter.'
-  else                   delete errors.value.password
+  if (!v) {
+    errors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    errors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    errors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    errors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    errors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    errors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    errors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete errors.value.password
+  }
+
   if (form.value.password_confirmation) validatePasswordConfirm()
 }
 
@@ -182,10 +197,10 @@ const flatpickrConfig = {
 <template>
   <AdminLayout>
     <PageBreadcrumb
+      parent="Manajemen Profil"
       pageTitle="Manajemen Profil"
       currentPageTitle="Tambah Pengguna"
       :breadcrumbs="[
-        { label: 'Manajemen Profil', to: '/pengguna' },
         { label: 'Pengguna', to: '/pengguna' },
       ]"
     />
@@ -274,8 +289,8 @@ const flatpickrConfig = {
                       class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
                     >
                       <option value="" disabled>Pilih jenis kelamin</option>
-                      <option value="male"   class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
-                      <option value="female" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
+                      <option value="male"   class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
+                      <option value="female" class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
                     </select>
                     <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                       <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -333,37 +348,36 @@ const flatpickrConfig = {
                     {{ Array.isArray(errors.birth_date) ? errors.birth_date[0] : errors.birth_date }}
                   </p>
                 </div>
-              </div>
-
-              <!-- Foto Profil -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                  Foto Profil
-                </label>
-                <div class="flex items-center gap-4">
-                  <div class="shrink-0">
-                    <div v-if="photoPreview" class="relative w-11 h-11">
-                      <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
-                      <button type="button" @click="photoPreview = ''; form.photo_profile = null"
-                        class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
-                        <svg width="8" height="8" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
-                      </button>
+                <!-- Foto Profil -->
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Foto Profil
+                  </label>
+                  <div class="flex items-center gap-4">
+                    <div class="shrink-0">
+                      <div v-if="photoPreview" class="relative w-11 h-11">
+                        <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
+                        <button type="button" @click="photoPreview = ''; form.photo_profile = null"
+                          class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
+                          <svg width="8" height="8" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+                        </button>
+                      </div>
+                      <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
+                        <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                      </div>
                     </div>
-                    <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
-                      <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
+                    <div class="flex-1 min-w-0">
+                      <input
+                        @change="handlePhotoProfileChange" type="file" accept="image/jpg,image/jpeg,image/png"
+                        class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
+                      />
+                      <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 2MB</p>
+                      <p v-if="errors.photo_profile" class="mt-1 text-xs text-error-500">
+                        {{ Array.isArray(errors.photo_profile) ? errors.photo_profile[0] : errors.photo_profile }}
+                      </p>
                     </div>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <input
-                      @change="handlePhotoProfileChange" type="file" accept="image/jpg,image/jpeg,image/png"
-                      class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
-                    />
-                    <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 2MB</p>
-                    <p v-if="errors.photo_profile" class="mt-1 text-xs text-error-500">
-                      {{ Array.isArray(errors.photo_profile) ? errors.photo_profile[0] : errors.photo_profile }}
-                    </p>
                   </div>
                 </div>
               </div>
