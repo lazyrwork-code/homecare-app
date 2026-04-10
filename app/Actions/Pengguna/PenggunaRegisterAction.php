@@ -2,6 +2,7 @@
 
 namespace App\Actions\Pengguna;
 
+use App\Jobs\SendEmailOtpJob;
 use App\Jobs\SendWhatsAppOtpJob;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
@@ -87,15 +88,7 @@ class PenggunaRegisterAction
         }
 
         // Kirim via email
-        try {
-            Mail::to($user->email)->send(new OtpVerificationMail($otpCode, $user->name));
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP Pengguna', [
-                'user_id' => $user->id,
-                'email'   => $user->email,
-                'error'   => $e->getMessage(),
-            ]);
-        }
+        dispatch(new SendEmailOtpJob($user, $otpCode));
 
         return [
             'user' => [
