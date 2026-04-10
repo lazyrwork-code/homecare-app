@@ -7,12 +7,8 @@ use App\Jobs\SendWhatsAppOtpJob;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
-use App\Mail\OtpVerificationMail;
 use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 class PenggunaRegisterAction
 {

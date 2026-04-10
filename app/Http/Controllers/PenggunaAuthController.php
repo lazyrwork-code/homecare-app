@@ -6,6 +6,7 @@ use App\Actions\Pengguna\PenggunaForgotPasswordAction;
 use App\Actions\Pengguna\PenggunaLoginAction;
 use App\Actions\Pengguna\PenggunaLogoutAction;
 use App\Actions\Pengguna\PenggunaRegisterAction;
+use App\Actions\Pengguna\PenggunaRequestOtpAction;
 use App\Actions\Pengguna\PenggunaResetPasswordAction;
 use App\Actions\Pengguna\PenggunaVerifyForgotPasswordOtpAction;
 use App\Http\Requests\Pengguna\PenggunaAuthRequest;
@@ -13,6 +14,7 @@ use App\Http\Requests\Pengguna\PenggunaForgotPasswordRequest;
 use App\Http\Requests\Pengguna\PenggunaLoginGoogleRequest;
 use App\Http\Requests\Pengguna\PenggunaReactivateRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
+use App\Http\Requests\Pengguna\PenggunaRequestOtpRequest;
 use App\Http\Requests\Pengguna\PenggunaVerifyOtpRequest;
 use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Services\GoogleTokenService;
@@ -89,6 +91,19 @@ class PenggunaAuthController extends Controller
             : 'Registrasi pengguna berhasil, cek email untuk OTP verifikasi';
 
         return $this->success($message, $result, 201);
+    }
+
+    public function requestOtp(PenggunaRequestOtpRequest $request, PenggunaRequestOtpAction $action): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $result = $action->execute($validated);
+
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
+        }
+
+        return $this->success('OTP berhasil dikirim');
     }
 
     // -------------------------------------------------------

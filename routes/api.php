@@ -56,6 +56,7 @@ Route::middleware('api.key')->group(function () {
 
         // Public auth endpoints
         Route::post('register', [PenggunaAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize');
+        Route::post('request-otp', [PenggunaAuthController::class, 'requestOtp'])->middleware('throttle:10,1');
         Route::post('verify-otp', [PenggunaAuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
         Route::post('login', [PenggunaAuthController::class, 'login'])->middleware('throttle:10,1');
         Route::post('login/google', [PenggunaAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
