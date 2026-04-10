@@ -21,17 +21,17 @@ const formatDate  = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: 'n
 const genderLabel = (v) => v === 'male' ? 'Laki-laki' : v === 'female' ? 'Perempuan' : '—'
 const statusLabel = (v) => ({ active: 'Aktif', inactive: 'Nonaktif', suspended: 'Suspended', pending: 'Pending', request_delete: 'Request Delete' })[v] ?? v
 const statusClass = (v) => ({
-  active:         'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500',
-  inactive:       'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400',
-  suspended:      'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400',
-  pending:        'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+  active:         'bg-blue-50 text-blue-700 dark:bg-success-500/15 dark:text-success-500',
+  inactive:       'bg-error-50 text-error-700 dark:bg-warning-500/15 dark:text-warning-400',
+  suspended:      'bg-warning-50 text-warning-700 dark:bg-error-500/15 dark:text-error-400',
+  pending:        'bg-success-50 text-success-700 dark:bg-blue-500/15 dark:text-blue-400',
   request_delete: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
 })[v] ?? 'bg-gray-100 text-gray-600'
 const statusDot = (v) => ({
-  active:         'bg-success-500',
-  inactive:       'bg-warning-500',
-  suspended:      'bg-error-500',
-  pending:        'bg-blue-500',
+  active:         'bg-blue-500',
+  inactive:       'bg-error-500',
+  suspended:      'bg-warning-500',
+  pending:        'bg-success-500',
   request_delete: 'bg-gray-400',
 })[v] ?? 'bg-gray-400'
 

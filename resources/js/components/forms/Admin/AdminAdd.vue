@@ -51,6 +51,7 @@ const onRegionInput = () => {
 const onRegionBlur = () => {
   setTimeout(() => { region.value.showDropdown = false }, 150)
 }
+
 const searchRegion = async () => {
   region.value.loading = true
   try {

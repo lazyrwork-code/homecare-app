@@ -188,10 +188,12 @@ const maxBirthDate = (() => {
 })()
 
 const flatpickrConfig = {
-  locale:     Indonesian,
-  dateFormat: 'Y-m-d',
-  maxDate:    maxBirthDate,
+  locale:      Indonesian,
+  dateFormat:  'Y-m-d',
+  maxDate:     maxBirthDate,
+  defaultDate: maxBirthDate,
 }
+
 </script>
 
 <template>

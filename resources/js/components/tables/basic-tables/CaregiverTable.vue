@@ -2,6 +2,8 @@
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
     <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Caregiver</h2>
+
       <!-- Search -->
       <div class="relative w-full sm:max-w-xs">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">

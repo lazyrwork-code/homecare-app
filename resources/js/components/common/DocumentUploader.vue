@@ -142,7 +142,7 @@
 
         <!-- Aksi -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <a
+          <!-- <a
             :href="doc.url"
             target="_blank"
             class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition"
@@ -152,7 +152,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
             </svg>
-          </a>
+          </a> -->
           <button
             type="button"
             @click="deleteDocument(doc)"

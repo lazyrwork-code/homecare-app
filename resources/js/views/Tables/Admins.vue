@@ -135,7 +135,7 @@ const onAdminUpdated = (updatedUser) => {
                 </svg>
                 Menghapus...
               </span>
-              <span v-else>Ya, Hapus</span>
+              <span v-else>Hapus Akun</span>
             </button>
           </div>
         </div>
