@@ -11,7 +11,7 @@ class PenggunaLoginAction
 {
     public function execute(array $data): array
     {
-        $identifier = $data['identifier'];
+        $identifier = $data['phone'] ?? $data['email'];
         $type       = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
         $user = User::where($type, $identifier)->first();
