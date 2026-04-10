@@ -14,8 +14,8 @@ class PenggunaVerifyOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone'      => ['required', 'string'],
-            'email'      => ['sometimes', 'string'],
+            'phone'      => ['required_without:email', 'string'],
+            'email'      => ['required_without:phone', 'email'],
             'otp'        => ['required', 'string'],
         ];
     }
