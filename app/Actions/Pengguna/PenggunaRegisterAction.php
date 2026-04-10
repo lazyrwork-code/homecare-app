@@ -2,6 +2,7 @@
 
 namespace App\Actions\Pengguna;
 
+use App\Jobs\SendWhatsAppOtpJob;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
@@ -67,14 +68,7 @@ class PenggunaRegisterAction
         });
 
         if ($byPhone) {
-            $sent = $this->whatsapp->sendOtp($user->phone, $otpCode, $user->name);
-
-            if (!$sent) {
-                Log::warning('OTP Whatsapp gagal terkirim, silakan verifikasi ulang di bagian profil', [
-                    'user_id' => $user->id,
-                    'phone'   => $user->phone,
-                ]);
-            }
+            dispatch(new SendWhatsAppOtpJob($user, $otpCode));
 
             $response = [
                 'user' => [
