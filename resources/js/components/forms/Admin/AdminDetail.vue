@@ -82,9 +82,23 @@ const toggleStatus = async () => {
 // ── Reset Password ────────────────────────────────────────
 const validateNewPassword = () => {
   const v = newPassword.value
-  if (!v)                resetErrors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) resetErrors.value.password = 'Password minimal 8 karakter.'
-  else                   delete resetErrors.value.password
+  if (!v) {
+    resetErrors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    resetErrors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    resetErrors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete resetErrors.value.password
+  }
 }
 
 const confirmToggleStatus = async () => {
@@ -268,10 +282,10 @@ const clearRegion = () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
+      parent="Manajemen Profil"
       pageTitle="Manajemen Profil"
       currentPageTitle="Detail Admin"
       :breadcrumbs="[
-        { label: 'Manajemen Profil', to: '/admins' },
         { label: 'Admin', to: '/admins' },
       ]"
     />
@@ -340,7 +354,7 @@ const clearRegion = () => {
           <!-- ── Subseksi: Informasi Personal ── -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
               <button @click="openEditProfileModal"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -381,7 +395,7 @@ const clearRegion = () => {
           <!-- ── Subseksi: Kata Sandi ── -->
           <div>
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white dark:border-gray-800">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
               <button @click="showResetModal = true"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -390,9 +404,9 @@ const clearRegion = () => {
                 Ubah
               </button>
             </div>
-            <div class="px-5 py-4 bg-white dark:bg-transparent">
+            <!-- <div class="px-5 py-4 bg-white dark:bg-transparent">
               <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun ini.</p>
-            </div>
+            </div> -->
           </div>
 
         </div>
@@ -418,8 +432,8 @@ const clearRegion = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">Nama, username, jabatan, wilayah, dan foto.</p>
+                  <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
+                  <!-- <p class="text-xs text-gray-500 dark:text-gray-400">Nama, username, jabatan, wilayah, dan foto.</p> -->
                 </div>
               </div>
             </div>
@@ -603,7 +617,7 @@ const clearRegion = () => {
                 </div>
                 <div>
                   <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">untuk <span class="font-medium text-gray-700 dark:text-gray-300">{{ user?.name }}</span></p>
+                  <!-- <p class="text-xs text-gray-500 dark:text-gray-400">untuk <span class="font-medium text-gray-700 dark:text-gray-300">{{ user?.name }}</span></p> -->
                 </div>
               </div>
             </div>

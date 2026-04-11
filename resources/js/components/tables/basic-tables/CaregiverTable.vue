@@ -2,6 +2,25 @@
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
     <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Caregiver</h2>
+
+      <!-- Badge Request Delete -->
+      <button v-if="requestDeleteCount > 0"
+        @click="toggleRequestDeleteFilter"
+        :class="[
+          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition',
+          filterRequestDelete
+            ? 'bg-gray-600 text-white'
+            : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+        ]">
+        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+        Request Delete
+        <span :class="[
+          'inline-flex items-center justify-center rounded-full w-4 h-4 text-[10px] font-bold',
+          filterRequestDelete ? 'bg-white text-gray-700' : 'bg-gray-300 text-gray-700 dark:bg-gray-500 dark:text-white'
+        ]">{{ requestDeleteCount }}</span>
+      </button>
+
       <!-- Search -->
       <div class="relative w-full sm:max-w-xs">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -509,7 +528,22 @@ import AppSortIcon from '@/components/ui/AppSortIcon.vue'
 const props = defineProps({ items: { type: Array, default: () => [] } })
 const emit  = defineEmits(['add', 'view', 'delete', 'updated'])
 
-const sourceItems = computed(() => props.items)
+const filterRequestDelete = ref(false)
+
+const requestDeleteCount = computed(() =>
+  props.items.filter(c => c.status === 'request_delete').length
+)
+
+const toggleRequestDeleteFilter = () => {
+  filterRequestDelete.value = !filterRequestDelete.value
+  search.value = ''
+}
+
+const sourceItems = computed(() =>
+  filterRequestDelete.value
+    ? props.items.filter(c => c.status === 'request_delete')
+    : props.items
+)
 
 const {
   search, sortKey, sortDir, currentPage, perPage,
@@ -664,6 +698,7 @@ const alamatForm    = ref({
 })
 
 watch(sameAsHome, (val) => {
+  if (val) filterRequestDelete.value = false
   if (val) {
     alamatForm.value.work_province      = alamatForm.value.home_province
     alamatForm.value.work_city          = alamatForm.value.home_city
@@ -834,4 +869,6 @@ const closeEditModal = () => {
   if (infoLoading.value || tentangLoading.value || alamatLoading.value || berkasLoading.value || passwordLoading.value) return
   showEditModal.value = false
 }
+
+
 </script>

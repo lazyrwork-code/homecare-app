@@ -1,5 +1,4 @@
 <script setup>
-// ... (script setup tidak berubah sama sekali)
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
@@ -8,10 +7,10 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
 import flatPickr from 'vue-flatpickr-component'
 import 'flatpickr/dist/flatpickr.css'
+import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
 const router = useRouter()
-const currentPageTitle    = ref('Tambah Caregiver')
 const loading             = ref(false)
 const generalError        = ref('')
 const errors              = ref({})
@@ -24,20 +23,39 @@ const ktpPreview          = ref('')
 const sameAsHome          = ref(false)
 const showDocumentModal   = ref(false)
 
-const flatpickrConfig = {
-  dateFormat: 'Y-m-d',
-  altInput: true,
-  altFormat: 'D, d F Y',
-  maxDate: 'today',
-}
+const maxBirthDate = computed(() => {
+  const d = new Date()
+  d.setFullYear(d.getFullYear() - 17)
+  return d.toISOString().split('T')[0]
+})
+
+const flatpickrConfig = computed(() => ({
+  locale:      Indonesian,
+  dateFormat:  'Y-m-d',
+  maxDate:     maxBirthDate.value,
+  defaultDate: maxBirthDate.value,
+}))
 
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
-const isSuperAdmin = authUser.role === 'superadmin'
+const isSuperAdmin = authUser.role_id == '1'
+console.log("isSuperAdmin",isSuperAdmin)
+
+if (!isSuperAdmin && authUser.region_id) {
+  selectedRegion.value  = { id: authUser.region_id, name: authUser.region_name }
+  form.value.region_id  = authUser.region_id
+}
 
 const selectedRegion = ref(null)
 const region = ref({
   keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null,
 })
+
+const onRegionFocus = async () => {
+  region.value.showDropdown = true
+  if (region.value.results.length === 0 && region.value.keyword.length === 0) {
+    await searchRegion()   // load awal saat fokus
+  }
+}
 
 const onRegionInput = () => {
   region.value.showDropdown = true
@@ -47,6 +65,7 @@ const onRegionInput = () => {
   if (region.value.keyword.length < 2) { region.value.results = []; return }
   region.value.debounceTimer = setTimeout(searchRegion, 400)
 }
+
 const onRegionBlur = () => {
   setTimeout(() => { region.value.showDropdown = false }, 150)
 }
@@ -169,7 +188,12 @@ watch(sameAsHome, (val) => {
 })
 
 const documentQueue     = ref([])
-const onDocumentQueued  = (doc) => documentQueue.value.push(doc)
+const onDocumentQueued = (doc) => {
+  documentQueue.value.push({
+    ...doc,
+    previewUrl: doc.file ? URL.createObjectURL(doc.file) : null,
+  })
+}
 const onDocumentRemoved = (doc) => {
   documentQueue.value = documentQueue.value.filter((d) => d._tempId !== doc._tempId)
 }
@@ -195,11 +219,19 @@ const toggleFasyankesManual = () => {
   fasyankesManual.value = !fasyankesManual.value
   clearFasyankes()
 }
+
 const onFasyankesInput = () => {
   fasyankes.value.showDropdown = true
   clearTimeout(fasyankes.value.debounceTimer)
   if (fasyankes.value.keyword.length < 3) { fasyankes.value.results = []; return }
   fasyankes.value.debounceTimer = setTimeout(searchFasyankes, 400)
+}
+
+const onFasyankesFocus = async () => {
+  fasyankes.value.showDropdown = true
+  if (fasyankes.value.results.length === 0 && fasyankes.value.keyword.length === 0) {
+    await searchFasyankes()
+  }
 }
 const onFasyankesBlur = () => {
   setTimeout(() => { fasyankes.value.showDropdown = false }, 150)
@@ -208,7 +240,13 @@ const searchFasyankes = async () => {
   fasyankes.value.loading = true
   try {
     const res = await axios.get('/api/satusehat/fasyankes', {
-      params: { keyword: fasyankes.value.keyword, limit: 10 },
+      params: {
+        keyword:  fasyankes.value.keyword,
+        limit:    10,
+        province: form.value.work_province  || undefined,
+        city:     form.value.work_city      || undefined,
+        district: form.value.work_district  || undefined,
+      },
     })
     const items = res.data?.data ?? res.data ?? []
     fasyankes.value.results = items.map((i) => ({
@@ -370,6 +408,7 @@ const onWorkProvinceSelect = async (e) => {
     const res = await axios.get(`/api/satusehat/kabupaten/${selected.code}`)
     workOptions.value.cities = res.data?.data ?? []
   } catch { workOptions.value.cities = [] } finally { workLoadings.value.cities = false }
+  clearFasyankes()
 }
 const onWorkCitySelect = async (e) => {
   const selected = workOptions.value.cities.find((c) => c.code === e.target.value)
@@ -383,6 +422,7 @@ const onWorkCitySelect = async (e) => {
     const res = await axios.get(`/api/satusehat/kecamatan/${selected.code}`)
     workOptions.value.districts = res.data?.data ?? []
   } catch { workOptions.value.districts = [] } finally { workLoadings.value.districts = false }
+  clearFasyankes()
 }
 const onWorkDistrictSelect = async (e) => {
   const selected = workOptions.value.districts.find((d) => d.code === e.target.value)
@@ -395,10 +435,12 @@ const onWorkDistrictSelect = async (e) => {
     const res = await axios.get(`/api/satusehat/kelurahan/${selected.code}`)
     workOptions.value.villages = res.data?.data ?? []
   } catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
+  clearFasyankes()
 }
 const onWorkVillageSelect = (e) => {
   form.value.work_sub_district = e.target.value
   delete errors.value.work_sub_district
+  clearFasyankes()
 }
 const toggleWorkManual = (field) => {
   workManual.value[field] = !workManual.value[field]
@@ -504,14 +546,50 @@ const validatePhone = () => {
 }
 const validatePassword = () => {
   const v = form.value.password
-  if (!v) errors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) errors.value.password = 'Minimal 8 karakter.'
-  else if (!/[a-z]/.test(v)) errors.value.password = 'Harus ada huruf kecil.'
-  else if (!/[A-Z]/.test(v)) errors.value.password = 'Harus ada huruf kapital.'
-  else if (!/[0-9]/.test(v)) errors.value.password = 'Harus ada angka.'
-  else delete errors.value.password
+
+  if (!v) {
+    errors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    errors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    errors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    errors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    errors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    errors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    errors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete errors.value.password
+  }
+
   if (form.value.password_confirmation) validatePasswordConfirm()
 }
+
+const validateHomePostalCode = () => {
+  const v = form.value.home_postal_code
+  if (!v) {
+    errors.value.home_postal_code = 'Kode pos wajib diisi.'
+  } else if (!/^\d{5}$/.test(v)) {
+    errors.value.home_postal_code = 'Kode pos harus 5 digit angka.'
+  } else {
+    delete errors.value.home_postal_code
+  }
+}
+
+const validateWorkPostalCode = () => {
+  const v = form.value.work_postal_code
+  if (!v) {
+    errors.value.work_postal_code = 'Kode pos wajib diisi.'
+  } else if (!/^\d{5}$/.test(v)) {
+    errors.value.work_postal_code = 'Kode pos harus 5 digit angka.'
+  } else {
+    delete errors.value.work_postal_code
+  }
+}
+
 const validatePasswordConfirm = () => {
   if (!form.value.password_confirmation) errors.value.password_confirmation = 'Wajib diisi.'
   else if (form.value.password_confirmation !== form.value.password) errors.value.password_confirmation = 'Password tidak cocok.'
@@ -526,9 +604,17 @@ const validateNik = () => {
 }
 const validateNoStr = () => {
   const v = form.value.no_str
-  if (!v) errors.value.no_str = 'No. STR wajib diisi.'
-  else if (v.length > 255) errors.value.no_str = 'Maks 255 karakter.'
-  else delete errors.value.no_str
+  if (!v) {
+    errors.value.no_str = 'Nomor STR wajib diisi.'
+  } else if (!/^\d+$/.test(v)) {
+    errors.value.no_str = 'Nomor STR hanya boleh berisi angka.'
+  } else if (v.length < 7) {
+    errors.value.no_str = 'Nomor STR minimal 7 digit.'
+  } else if (v.length > 20) {
+    errors.value.no_str = 'Nomor STR maksimal 20 digit.'
+  } else {
+    delete errors.value.no_str
+  }
 }
 const validateName = () => {
   const v = form.value.name
@@ -590,6 +676,15 @@ const selectCls = (field, hasValue = true) =>
       ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
       : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'
   } ${hasValue ? 'text-gray-800 dark:text-white/90' : 'text-gray-400'}`
+
+const previewDoc = ref(null)
+
+const openPreview = (doc) => {
+  previewDoc.value = doc
+}
+const closePreview = () => {
+  previewDoc.value = null
+}
 </script>
 
 <template>
@@ -657,7 +752,7 @@ const selectCls = (field, hasValue = true) =>
                     Tanggal Lahir <span class="text-red-500">*</span>
                   </label>
                   <div class="relative">
-                    <flat-pickr v-model="form.birth_date" :config="flatpickrConfig" placeholder="Pilih tanggal lahir"
+                    <flat-pickr v-if="flatpickrConfig" v-model="form.birth_date" :config="flatpickrConfig" placeholder="Pilih tanggal lahir"
                       @on-change="validateBirthDate" :class="inputCls('birth_date') + ' pr-11'" />
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                       <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" /></svg>
@@ -762,50 +857,77 @@ const selectCls = (field, hasValue = true) =>
                   <p v-if="errors.profession" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.profession) ? errors.profession[0] : errors.profession }}</p>
                 </div>
 
-                <div v-if="isSuperAdmin">
+                <!-- Wilayah -->
+                <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Wilayah <span class="text-red-500">*</span>
+                    Wilayah<span class="text-red-500">*</span>
                   </label>
-                  <div v-if="selectedRegion"
-                    class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
-                      <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
+
+                  <!-- Superadmin: bisa pilih wilayah -->
+                  <template v-if="isSuperAdmin">
+                    <!-- Sudah dipilih -->
+                    <div v-if="selectedRegion"
+                      class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+                      <p class="flex-1 text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
+                      <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                          <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                        </svg>
+                      </button>
                     </div>
-                    <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                      </svg>
-                    </button>
-                  </div>
-                  <div v-else class="relative">
-                    <input v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
-                      @input="onRegionInput" @focus="region.showDropdown = true" @blur="onRegionBlur"
-                      :class="inputCls('region_id') + ' pr-10'" />
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
-                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
-                      </svg>
-                    </span>
-                    <div v-if="region.showDropdown && (region.results.length > 0 || region.keyword.length >= 2)"
-                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
-                      <template v-if="region.results.length > 0">
-                        <button v-for="item in region.results" :key="item.id" type="button"
-                          @mousedown.prevent="selectRegion(item)"
-                          class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
-                          <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
-                        </button>
-                      </template>
-                      <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">
-                        {{ region.keyword.length >= 2 ? 'Wilayah tidak ditemukan' : 'Ketik minimal 2 karakter...' }}
+
+                    <!-- Input search -->
+                    <div v-else class="relative">
+                      <input
+                        v-model="region.keyword" type="text" placeholder="Ketik nama wilayah..."
+                        @input="onRegionInput" @focus="onRegionFocus" @blur="onRegionBlur"
+                        :class="errors.region_id
+                          ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                          : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                        class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 pr-10 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                      />
+                      <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <svg v-if="region.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                        <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
+                          <path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" />
+                        </svg>
+                      </span>
+                      <div
+                        v-if="region.showDropdown && (region.results.length > 0 || !region.loading)"
+                        class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto"
+                      >
+                        <template v-if="region.results.length > 0">
+                          <button
+                            v-for="item in region.results" :key="item.id" type="button"
+                            @mousedown.prevent="selectRegion(item)"
+                            class="w-full px-4 py-2.5 text-left text-sm text-gray-800 hover:bg-gray-50 dark:text-white/90 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
+                          >
+                            {{ item.name }}
+                          </button>
+                        </template>
+                        <div v-else-if="region.keyword.length >= 2 && !region.loading"
+                          class="px-4 py-3 text-sm text-gray-400 text-center">
+                          Wilayah tidak ditemukan
+                        </div>
                       </div>
                     </div>
+                  </template>
+
+                  <!-- Admin biasa: readonly, otomatis dari wilayah admin -->
+                  <div v-else
+                    class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800/50 cursor-not-allowed">
+                    <p class="flex-1 text-sm text-gray-500 dark:text-gray-400 truncate">
+                      {{ selectedRegion?.name || 'Wilayah tidak ditemukan' }}
+                    </p>
+                    <svg class="shrink-0 text-gray-300 dark:text-gray-600" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 15v2m0 0v2m0-2h2m-2 0H10M9 11V7a3 3 0 016 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                      <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+                    </svg>
                   </div>
+
                   <p v-if="errors.region_id" class="mt-1.5 text-xs text-error-500">
                     {{ Array.isArray(errors.region_id) ? errors.region_id[0] : errors.region_id }}
                   </p>
@@ -813,7 +935,7 @@ const selectCls = (field, hasValue = true) =>
               </div>
 
               <!-- No. STR -->
-              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     No. STR <span class="text-red-500">*</span>
@@ -824,38 +946,41 @@ const selectCls = (field, hasValue = true) =>
                 </div>
               </div>
 
-              <!-- Bidang Keahlian -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
-                <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
-                  <span v-for="k in form.bidang_keahlian" :key="k"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
-                    {{ k }}
-                    <button type="button" @click="removeKeahlian(k)" class="hover:text-error-500 transition-colors">
-                      <svg width="10" height="10" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <!-- Bidang Keahlian -->
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
+                  <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
+                    <span v-for="k in form.bidang_keahlian" :key="k"
+                      class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
+                      {{ k }}
+                      <button type="button" @click="removeKeahlian(k)" class="hover:text-error-500 transition-colors">
+                        <svg width="10" height="10" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+                      </button>
+                    </span>
+                    <input v-model="keahlianInput" type="text" placeholder="Ketik keahlian, tekan Enter..."
+                      @input="onKeahlianInput" @keydown.enter.prevent="addKeahlianFromInput"
+                      @focus="onKeahlianInput" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
+                      class="flex-1 min-w-[140px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30" />
+                  </div>
+                  <div v-if="showKeahlianDropdown && filteredKeahlian.length > 0"
+                    class="relative z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-48 overflow-y-auto">
+                    <button v-for="k in filteredKeahlian" :key="k" type="button"
+                      @mousedown.prevent="addKeahlian(k)"
+                      class="w-full px-4 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                      {{ k }}
                     </button>
-                  </span>
-                  <input v-model="keahlianInput" type="text" placeholder="Ketik keahlian, tekan Enter..."
-                    @input="onKeahlianInput" @keydown.enter.prevent="addKeahlianFromInput"
-                    @focus="onKeahlianInput" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
-                    class="flex-1 min-w-[140px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30" />
+                  </div>
+                  <p class="mt-1 text-xs text-gray-400">Pilih dari saran atau ketik lalu tekan Enter untuk menambahkan.</p>
                 </div>
-                <div v-if="showKeahlianDropdown && filteredKeahlian.length > 0"
-                  class="relative z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-48 overflow-y-auto">
-                  <button v-for="k in filteredKeahlian" :key="k" type="button"
-                    @mousedown.prevent="addKeahlian(k)"
-                    class="w-full px-4 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                    {{ k }}
-                  </button>
-                </div>
-                <p class="mt-1 text-xs text-gray-400">Pilih dari saran atau ketik lalu tekan Enter untuk menambahkan.</p>
-              </div>
 
-              <!-- Deskripsi -->
-              <div>
-                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
-                <textarea v-model="form.description" placeholder="Deskripsi singkat (opsional)" rows="3"
-                  class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"></textarea>
+                <!-- Deskripsi -->
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
+                  <textarea v-model="form.description" placeholder="Deskripsi singkat (opsional)" rows="3"
+                    class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"></textarea>
+                </div>
+
               </div>
 
             </div>
@@ -873,7 +998,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Provinsi <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleHomeManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleHomeManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.province ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!homeManual.province" class="relative">
                     <select :value="homeCodes.province" @change="onHomeProvinceSelect" :disabled="homeLoadings.provinces" :class="selectCls('home_province', !!homeCodes.province)">
@@ -893,7 +1018,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kabupaten / Kota <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleHomeManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleHomeManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.city ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!homeManual.city" class="relative">
                     <select :value="homeCodes.city" @change="onHomeCitySelect" :disabled="!homeCodes.province || homeLoadings.cities" :class="selectCls('home_city', !!homeCodes.city)">
@@ -913,7 +1038,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kecamatan <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleHomeManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleHomeManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.district ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!homeManual.district" class="relative">
                     <select :value="homeCodes.district" @change="onHomeDistrictSelect" :disabled="!homeCodes.city || homeLoadings.districts" :class="selectCls('home_district', !!homeCodes.district)">
@@ -933,7 +1058,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kelurahan / Desa <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleHomeManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleHomeManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!homeManual.sub_district" class="relative">
                     <select :value="form.home_sub_district" @change="onHomeVillageSelect" :disabled="!homeCodes.district || homeLoadings.villages" :class="selectCls('home_sub_district', !!form.home_sub_district)">
@@ -952,12 +1077,12 @@ const selectCls = (field, hasValue = true) =>
                 <!-- Kode Pos -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kode Pos <span class="text-red-500">*</span></label>
-                  <input v-model="form.home_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls('home_postal_code')" />
+                  <input @input="validateHomePostalCode" @blur="validateHomePostalCode" v-model="form.home_postal_code" type="text" placeholder="Contoh: 68121" maxlength="5" :class="inputCls('home_postal_code')" />
                   <p v-if="errors.home_postal_code" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_postal_code) ? errors.home_postal_code[0] : errors.home_postal_code }}</p>
                 </div>
 
                 <!-- Alamat Lengkap -->
-                <div class="sm:col-span-2">
+                <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
                   <textarea v-model="form.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
@@ -969,7 +1094,7 @@ const selectCls = (field, hasValue = true) =>
           </div>
 
           <!-- ══ Alamat Kerja ══ -->
-          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
+          <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-visible mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
               <div class="flex items-center justify-between">
                 <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja (Fasyankes)</h4>
@@ -991,7 +1116,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Provinsi <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleWorkManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.province ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleWorkManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.province ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!workManual.province" class="relative">
                     <select :value="workCodes.province" @change="onWorkProvinceSelect" :disabled="workLoadings.provinces" :class="selectCls('work_province', !!workCodes.province)">
@@ -1011,7 +1136,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kabupaten / Kota <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleWorkManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.city ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleWorkManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.city ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!workManual.city" class="relative">
                     <select :value="workCodes.city" @change="onWorkCitySelect" :disabled="!workCodes.province || workLoadings.cities" :class="selectCls('work_city', !!workCodes.city)">
@@ -1031,7 +1156,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kecamatan <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleWorkManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.district ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleWorkManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.district ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!workManual.district" class="relative">
                     <select :value="workCodes.district" @change="onWorkDistrictSelect" :disabled="!workCodes.city || workLoadings.districts" :class="selectCls('work_district', !!workCodes.district)">
@@ -1051,7 +1176,7 @@ const selectCls = (field, hasValue = true) =>
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Kelurahan / Desa <span class="text-red-500">*</span></label>
-                    <button type="button" @click="toggleWorkManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button>
+                    <!-- <button type="button" @click="toggleWorkManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button> -->
                   </div>
                   <div v-if="!workManual.sub_district" class="relative">
                     <select :value="form.work_sub_district" @change="onWorkVillageSelect" :disabled="!workCodes.district || workLoadings.villages" :class="selectCls('work_sub_district', !!form.work_sub_district)">
@@ -1070,14 +1195,14 @@ const selectCls = (field, hasValue = true) =>
                 <!-- Kode Pos Kerja -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Kode Pos <span class="text-red-500">*</span></label>
-                  <input v-model="form.work_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls('work_postal_code')" />
+                  <input @input="validateWorkPostalCode" @blur="validateWorkPostalCode" v-model="form.work_postal_code" type="text" placeholder="Contoh: 68121" maxlength="5" :class="inputCls('work_postal_code')" />
                   <p v-if="errors.work_postal_code" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_postal_code) ? errors.work_postal_code[0] : errors.work_postal_code }}</p>
                 </div>
 
                 <!-- Fasyankes -->
-                <div class="sm:col-span-2">
+                <div>
                   <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
                     <button v-if="!selectedFasyankes" type="button" @click="toggleFasyankesManual" class="text-xs text-brand-500 hover:text-brand-600 transition">
                       {{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}
                     </button>
@@ -1095,12 +1220,12 @@ const selectCls = (field, hasValue = true) =>
                     </button>
                   </div>
 
-                  <input v-else-if="fasyankesManual" v-model="form.work_street_address" type="text"
+                  <textarea v-else-if="fasyankesManual" v-model="form.work_street_address" type="text" rows="2"
                     placeholder="Nama dan alamat fasyankes" :class="inputCls('work_street_address')" />
 
                   <div v-else class="relative">
-                    <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
-                      @input="onFasyankesInput" @focus="onFasyankesInput" @blur="onFasyankesBlur"
+                    <textarea v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..." rows="2"
+                      @input="onFasyankesInput" @focus="onFasyankesFocus" @blur="onFasyankesBlur"
                       :class="inputCls('work_street_address') + ' pr-10'" />
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                       <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
@@ -1131,16 +1256,7 @@ const selectCls = (field, hasValue = true) =>
           <!-- ══ Berkas Dokumen ══ -->
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-              <div class="flex items-center justify-between">
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
-                <button type="button" @click="showDocumentModal = true"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition">
-                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                  </svg>
-                  Tambah Dokumen
-                </button>
-              </div>
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Berkas Dokumen</h4>
             </div>
             <div class="p-5">
 
@@ -1179,19 +1295,23 @@ const selectCls = (field, hasValue = true) =>
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-400 mb-1">Dokumen Lainnya</p>
                 <p class="text-xs text-gray-400 mb-3">Opsional. Bisa ditambah/diubah setelah caregiver disimpan.</p>
 
+                <button type="button" @click="showDocumentModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 px-4 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-700 dark:text-brand-400 dark:hover:bg-brand-500/10 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Dokumen
+                </button>
+
                 <div v-if="documentQueue.length === 0"
                   class="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-700 py-8 text-center">
                   <svg class="h-8 w-8 text-gray-300 dark:text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   <p class="text-sm text-gray-400">Belum ada dokumen ditambahkan</p>
-                  <button type="button" @click="showDocumentModal = true"
-                    class="mt-2 text-xs text-brand-500 hover:text-brand-600 transition font-medium">
-                    + Tambah sekarang
-                  </button>
                 </div>
 
-                <ul v-else class="space-y-2">
+                <ul v-else class="space-y-2 mb-4">
                   <li v-for="doc in documentQueue" :key="doc._tempId"
                     class="flex items-center gap-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 px-4 py-3">
                     <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-500/10">
@@ -1203,13 +1323,29 @@ const selectCls = (field, hasValue = true) =>
                       <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ doc.name || doc.file?.name || 'Dokumen' }}</p>
                       <p class="text-xs text-gray-400 mt-0.5">{{ doc.type || '-' }} · {{ doc.file ? (doc.file.size / 1024 / 1024).toFixed(2) + ' MB' : '' }}</p>
                     </div>
-                    <button type="button" @click="onDocumentRemoved(doc)" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                      </svg>
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <!-- Tombol lihat -->
+                      <button type="button" @click="openPreview(doc)"
+                        class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition"
+                        title="Lihat dokumen">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      </button>
+                      <!-- Tombol hapus -->
+                      <button type="button" @click="onDocumentRemoved(doc)"
+                        class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
+                        title="Hapus">
+                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                          <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                        </svg>
+                      </button>
+                    </div>      
                   </li>
                 </ul>
+
+                
               </div>
 
             </div>
@@ -1324,6 +1460,111 @@ const selectCls = (field, hasValue = true) =>
               Selesai
             </button>
           </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- View Document Modal -->
+    <Teleport to="body">
+      <div v-if="previewDoc" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/70" @click="closePreview" />
+        <div class="relative z-10 mx-4 w-full max-w-3xl rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[90vh]">
+
+          <!-- Header -->
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
+            <div>
+              <p class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ previewDoc.name || previewDoc.file?.name || 'Dokumen' }}</p>
+              <p class="text-xs text-gray-400 mt-0.5">{{ previewDoc.type || '-' }}</p>
+            </div>
+            <button @click="closePreview"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
+              <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Content -->
+          <div class="flex-1 overflow-auto p-4">
+
+            <!-- Gambar -->
+            <template v-if="previewDoc.file?.type?.startsWith('image/')">
+              <div class="flex items-center justify-center p-4">
+                <img :src="previewDoc.previewUrl" :alt="previewDoc.name"
+                  style="max-height: 70vh; max-width: 100%; width: auto; height: auto;"
+                  class="rounded-lg" />
+              </div>
+            </template>
+
+            <!-- PDF -->
+            <template v-else-if="previewDoc.file?.type === 'application/pdf'">
+              <iframe :src="previewDoc.previewUrl + '#toolbar=0'"
+                style="width: 100%; height: 70vh; border: none;"
+                class="rounded-lg" />
+            </template>
+
+            <!-- Word (.doc, .docx) -->
+            <template v-else-if="previewDoc.file?.type === 'application/msword' || previewDoc.file?.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'">
+              <div class="flex flex-col items-center justify-center py-12 gap-3">
+                <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-500/10">
+                  <svg class="h-8 w-8 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ previewDoc.file?.name }}</p>
+                <p class="text-xs text-gray-400">Preview Word tidak tersedia di browser.</p>
+                <a :href="previewDoc.previewUrl" :download="previewDoc.file?.name"
+                  class="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Download
+                </a>
+              </div>
+            </template>
+
+            <!-- Excel (.xls, .xlsx) -->
+            <template v-else-if="previewDoc.file?.type === 'application/vnd.ms-excel' || previewDoc.file?.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'">
+              <div class="flex flex-col items-center justify-center py-12 gap-3">
+                <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-50 dark:bg-green-500/10">
+                  <svg class="h-8 w-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ previewDoc.file?.name }}</p>
+                <p class="text-xs text-gray-400">Preview Excel tidak tersedia di browser.</p>
+                <a :href="previewDoc.previewUrl" :download="previewDoc.file?.name"
+                  class="inline-flex items-center gap-2 rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Download
+                </a>
+              </div>
+            </template>
+
+            <!-- Lainnya -->
+            <template v-else>
+              <div class="flex flex-col items-center justify-center py-12 gap-3">
+                <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-gray-800">
+                  <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ previewDoc.file?.name }}</p>
+                <p class="text-xs text-gray-400">Preview tidak tersedia untuk tipe file ini.</p>
+                <a :href="previewDoc.previewUrl" target="_blank"
+                  class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  Buka di tab baru
+                </a>
+              </div>
+            </template>
+
+          </div>
+
         </div>
       </div>
     </Teleport>

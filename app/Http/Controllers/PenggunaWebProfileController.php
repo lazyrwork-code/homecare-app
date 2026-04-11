@@ -9,6 +9,7 @@ use App\Interfaces\PenggunaRepositoryInterface;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class PenggunaWebProfileController extends Controller
 {
@@ -100,5 +101,23 @@ class PenggunaWebProfileController extends Controller
         $this->repository->destroy($user);
 
         return $this->success('Pengguna berhasil dihapus.');
+    }
+
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $pengguna = $this->repository->find($id);
+
+        if (!$pengguna) {
+            return $this->error('Pengguna tidak ditemukan.', status: 404);
+        }
+
+        $request->validate([
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $pengguna->password = Hash::make($request->password);
+        $pengguna->save();
+
+        return $this->success('Password pengguna berhasil direset.');
     }
 }

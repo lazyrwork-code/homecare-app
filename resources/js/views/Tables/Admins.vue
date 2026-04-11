@@ -69,9 +69,13 @@ const onAdminUpdated = (updatedUser) => {
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb :pageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      parent="Manajemen Profil"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Admin"
+    />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard title="Admin Management">
+      <ComponentCard>
         <AdminTable
           :items="admins"
           @updated="onAdminUpdated"
@@ -99,7 +103,7 @@ const onAdminUpdated = (updatedUser) => {
           </div>
 
           <div class="text-center">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Admin</h3>
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Akun</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
               Apakah Anda yakin ingin menghapus akun <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.admin?.name }}</span>? Tindakan ini tidak dapat dibatalkan dan data yang terkait akan terhapus secara permanen.
             </p>
@@ -131,7 +135,7 @@ const onAdminUpdated = (updatedUser) => {
                 </svg>
                 Menghapus...
               </span>
-              <span v-else>Ya, Hapus</span>
+              <span v-else>Hapus Akun</span>
             </button>
           </div>
         </div>

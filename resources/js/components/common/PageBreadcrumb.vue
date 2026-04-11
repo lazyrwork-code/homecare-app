@@ -11,7 +11,7 @@
             class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
             to="/"
           >
-            Home
+            {{ parent }}
             <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none">
               <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -48,6 +48,7 @@ interface Crumb {
 }
 
 interface BreadcrumbProps {
+  parent: string
   pageTitle: string
   currentPageTitle: string
   breadcrumbs?: Crumb[]

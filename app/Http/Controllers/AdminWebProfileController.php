@@ -127,4 +127,22 @@ class AdminWebProfileController extends Controller
 
         return $this->success('Password berhasil diubah.');
     }
+
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $admin = $this->repository->find($id);
+
+        if (!$admin) {
+            return $this->error('Admin tidak ditemukan.', status: 404);
+        }
+
+        $request->validate([
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $admin->password = Hash::make($request->password);
+        $admin->save();
+
+        return $this->success('Password admin berhasil direset.');
+    }
 }

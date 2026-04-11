@@ -63,9 +63,13 @@ const confirmDelete = async () => {
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb :pageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      parent="Manajemen Profil"
+      pageTitle="Manajemen Profil"
+      currentPageTitle="Pengguna"
+    />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard title="Pengguna">
+      <ComponentCard>
         <UserTable
           :items="users"
           @updated="onUserUpdated"
@@ -90,11 +94,11 @@ const confirmDelete = async () => {
           </div>
 
           <div class="text-center">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Pengguna</h3>
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Akun</h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah kamu yakin ingin menghapus akun
+              Apakah Anda yakin ingin menghapus akun
               <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.pengguna?.name }}</span>?
-              <br />Tindakan ini tidak dapat dibatalkan.
+              Tindakan ini tidak dapat dibatalkan dan data yang terkait akan terhapus secara permanen.
             </p>
           </div>
 
@@ -124,7 +128,7 @@ const confirmDelete = async () => {
                 </svg>
                 Menghapus...
               </span>
-              <span v-else>Ya, Hapus</span>
+              <span v-else>Hapus Akun</span>
             </button>
           </div>
 

@@ -1,6 +1,7 @@
 <template>
   <!-- Card -->
   <div class="p-5 mb-6 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
+    <h3 class="mb-5 font-semibold text-lg text-gray-800 dark:text-gray-400 lg:mb-7">Informasi Personal</h3>
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
 
       <!-- Kiri: foto + info -->
@@ -109,36 +110,9 @@
       <div class="overflow-y-auto px-6 pb-6 lg:px-8 lg:pb-8 flex-1">
         <form @submit.prevent="saveProfile" class="space-y-4">
 
-          <!-- Foto Profil -->
-          <div class="flex flex-col items-center gap-3">
-            <div class="relative w-20 h-20 group">
-              <div class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800">
-                <img :src="previewPhoto || photoUrl || '/images/user/default.png'"
-                  class="w-full h-full object-cover" alt="Preview" />
-              </div>
-              <label
-                class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition cursor-pointer"
-                title="Ganti foto">
-                <svg class="text-white" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <input type="file" accept="image/jpg,image/jpeg,image/png" class="hidden" @change="handlePhotoPreview" />
-              </label>
-              <div v-if="photoLoading" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
-                <svg class="animate-spin text-white" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-gray-400">JPG atau PNG, maks 2MB</p>
-            <p v-if="errors.photo" class="text-xs text-red-500">{{ errors.photo }}</p>
-          </div>
-
           <!-- Nama -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama<span class="text-red-500">*</span></label>
             <input v-model="form.name" type="text" placeholder="Nama lengkap"
               @blur="validate('name')"
               :class="errors.name ? 'border-red-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -148,7 +122,7 @@
 
           <!-- Username -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Username</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Username<span class="text-red-500">*</span></label>
             <input v-model="form.username" type="text" placeholder="Username"
               @blur="validate('username')"
               :class="errors.username ? 'border-red-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
@@ -232,6 +206,57 @@
             <p class="mt-1 text-xs text-gray-400">Wilayah hanya dapat diubah oleh Superadmin.</p>
           </div>
 
+           <!-- Foto Profil -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Foto Profil
+            </label>
+            <div class="flex items-center gap-4">
+              <div class="shrink-0">
+                <div v-if="previewPhoto || photoUrl" class="relative w-11 h-11">
+                  <img
+                    :src="previewPhoto || photoUrl"
+                    alt="Preview"
+                    class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30"
+                  />
+                  <button
+                    type="button"
+                    @click="previewPhoto = ''; photoUrl = null"
+                    class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition"
+                  >
+                    <svg width="8" height="8" viewBox="0 0 20 20" fill="none">
+                      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                  <!-- Loading overlay -->
+                  <div v-if="photoLoading" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
+                    <svg class="animate-spin text-white" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
+                  <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <input
+                  @change="handlePhotoPreview"
+                  type="file"
+                  accept="image/jpg,image/jpeg,image/png"
+                  class="h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pl-3 file:pr-3 file:text-sm file:text-gray-700 hover:file:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400"
+                />
+                <p class="mt-1 text-xs text-gray-400">JPG, PNG. Maks 2MB</p>
+                <p v-if="errors.photo" class="mt-1 text-xs text-error-500">
+                  {{ Array.isArray(errors.photo) ? errors.photo[0] : errors.photo }}
+                </p>
+              </div>
+            </div>
+          </div>
+          
           <!-- Actions -->
           <div class="flex justify-end gap-3 pt-2">
             <button type="button" @click="showModal = false"

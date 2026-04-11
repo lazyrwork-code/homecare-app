@@ -114,9 +114,23 @@ const confirmToggleStatus = async () => {
 // ── Reset Password ────────────────────────────────────────
 const validateNewPassword = () => {
   const v = newPassword.value
-  if (!v)                resetErrors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) resetErrors.value.password = 'Password minimal 8 karakter.'
-  else                   delete resetErrors.value.password
+  if (!v) {
+    resetErrors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    resetErrors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    resetErrors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete resetErrors.value.password
+  }
   if (newPasswordConfirm.value) validatePasswordConfirm()
 }
 
@@ -279,10 +293,10 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      pageTitle="Manajemen Pengguna"
+      parent="Manajemen Profil"
+      pageTitle="Manajemen Profil"
       currentPageTitle="Detail Pengguna"
       :breadcrumbs="[
-        { label: 'Manajemen Pengguna', to: '/pengguna' },
         { label: 'Pengguna', to: '/pengguna' },
       ]"
     />
@@ -324,14 +338,14 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 <span
                   :class="[
                     'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-                    user.status === 'active'    ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'  : '',
+                    user.status === 'active'    ? 'bg-blue-50 text-blue-700 dark:bg-success-500/15 dark:text-success-500'  : '',
                     user.status === 'inactive'  ? 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400'          : '',
                     user.status === 'suspended' ? 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'  : '',
                   ]">
                   <span
                     :class="[
                       'h-1.5 w-1.5 rounded-full',
-                      user.status === 'active'    ? 'bg-success-500'  : '',
+                      user.status === 'active'    ? 'bg-blue-500'  : '',
                       user.status === 'inactive'  ? 'bg-error-500'    : '',
                       user.status === 'suspended' ? 'bg-warning-500'  : '',
                     ]" />
@@ -342,10 +356,10 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 <button
                   @click="openToggleModal"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <!-- <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-                  </svg>
-                  Ubah Status
+                  </svg> -->
+                  Ubah Status Akun
                 </button>
               </div>
             </div>
@@ -354,7 +368,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <!-- Subseksi: Informasi Personal -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
               <button @click="openEditProfileModal"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -404,7 +418,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <!-- Subseksi: Kata Sandi -->
           <div>
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white dark:border-gray-800 dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
               <button @click="showResetModal = true"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -413,9 +427,9 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 Ubah
               </button>
             </div>
-            <div class="px-5 py-4 bg-white dark:bg-transparent">
+            <!-- <div class="px-5 py-4 bg-white dark:bg-transparent">
               <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun ini.</p>
-            </div>
+            </div> -->
           </div>
 
         </div>
@@ -436,7 +450,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Informasi Personal</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p>
+                <!-- <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p> -->
               </div>
               <button @click="closeEditProfileModal"
                 class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
@@ -652,7 +666,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Kata Sandi</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p>
+                <!-- <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p> -->
               </div>
               <button @click="closeResetModal"
                 class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
@@ -771,7 +785,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Status Akun</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p>
+                <!-- <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.name }}</p> -->
               </div>
               <button @click="closeToggleModal"
                 class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
@@ -810,7 +824,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 </span>
               </div>
               <!-- Preview badge status yang dipilih -->
-              <div class="mt-2 flex items-center gap-2">
+              <!-- <div class="mt-2 flex items-center gap-2">
                 <span class="text-xs text-gray-400 dark:text-gray-500">Preview:</span>
                 <span
                   :class="[
@@ -828,7 +842,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                     ]" />
                   {{ selectedStatus === 'active' ? 'Aktif' : selectedStatus === 'inactive' ? 'Nonaktif' : 'Suspended' }}
                 </span>
-              </div>
+              </div> -->
             </div>
 
             <!-- Error -->
