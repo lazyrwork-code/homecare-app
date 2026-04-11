@@ -31,7 +31,7 @@ class PenggunaRequest extends FormRequest
             'name'          => [$isStore ? 'required' : 'sometimes', 'string', 'min:3', 'max:60'],
             'email'         => [$isStore ? 'required' : 'sometimes', 'email', Rule::unique('users', 'email')->ignore($id)],
             'phone'         => [$isStore ? 'required' : 'sometimes', 'string', 'min:9', 'max:20', Rule::unique('users', 'phone')->ignore($id)],
-            'gender'        => ['nullable', 'in:male,female'],
+            'gender'        => ['nullable', 'in:Laki-laki,Perempuan'],
             'birth_place'   => ['nullable', 'string', 'max:100'],
             'birth_date'    => ['nullable', 'date', 'before_or_equal:' . now()->subYears(17)->toDateString()],
             'status'        => ['nullable'],

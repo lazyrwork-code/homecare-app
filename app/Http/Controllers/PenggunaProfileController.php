@@ -11,6 +11,7 @@ use App\Models\UserSession;
 use App\Http\Requests\Pengguna\PenggunaUpdateProfileRequest;
 use App\Http\Requests\Pengguna\PenggunaUpdatePhotoRequest;
 use App\Http\Requests\Pengguna\PenggunaDeleteAccountRequest;
+use App\Http\Requests\Pengguna\PenggunaChangePasswordRequest;
 use Illuminate\Support\Facades\Hash;
 
 class PenggunaProfileController extends Controller
@@ -73,7 +74,7 @@ class PenggunaProfileController extends Controller
         $user    = $request->user();
         $updated = $this->repository->update($user, $request->validated());
 
-        return $this->success('Profil berhasil diperbarui', [
+        return $this->success('Informasi Pribadi Berhasil Diubah', [
             'id'                => $updated->id,
             'name'              => $updated->name,
             'username'          => $updated->username,
@@ -158,6 +159,43 @@ class PenggunaProfileController extends Controller
         return $this->success('Foto profil berhasil dihapus', [
             'profile_photo_url' => null,
         ]);
+    }
+
+    /**
+ * @OA\Post(
+ *     path="/api/pengguna/profile/change-password",
+ *     tags={"User - Profile"},
+ *     summary="Ubah kata sandi pengguna",
+ *     description="Ubah kata sandi. Untuk akun lokal wajib mengisi sandi lama. Untuk akun Google tidak perlu.",
+ *     security={{"bearerAuth":{}}},
+ *     @OA\RequestBody(
+ *         required=true,
+ *         @OA\JsonContent(
+ *             required={"password","password_confirmation"},
+ *             @OA\Property(property="current_password", type="string", example="OldPassword123!"),
+ *             @OA\Property(property="password", type="string", example="NewPassword123!"),
+ *             @OA\Property(property="password_confirmation", type="string", example="NewPassword123!")
+ *         )
+ *     ),
+ *     @OA\Response(response=200, description="Kata sandi berhasil diubah"),
+ *     @OA\Response(response=401, description="Sandi lama salah"),
+ *     @OA\Response(response=422, description="Validasi gagal")
+ * )
+ */
+    public function changePassword(PenggunaChangePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // Akun lokal wajib verifikasi sandi lama
+        if ($user->auth_provider !== 'google') {
+            if (!Hash::check($request->input('current_password'), $user->password)) {
+                return $this->error('Kata sandi lama tidak valid', null, 401);
+            }
+        }
+
+        $this->repository->changePassword($user, $request->input('password'));
+
+        return $this->success('Kata sandi berhasil diubah.');
     }
 
     /**

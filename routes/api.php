@@ -70,10 +70,11 @@ Route::middleware('api.key')->group(function () {
         Route::middleware('auth.pengguna', 'sanitize')->group(function () {
             Route::post('logout', [PenggunaAuthController::class, 'logout']);
             Route::get('profile', [PenggunaProfileController::class, 'show']);
-            Route::put('profile', [PenggunaProfileController::class, 'update']);
+            Route::match(['PUT', 'POST'], 'profile', [PenggunaProfileController::class, 'update']);
             Route::post('profile/photo', [PenggunaProfileController::class, 'updatePhoto']);
             Route::delete('profile/photo', [PenggunaProfileController::class, 'deletePhoto']);
             Route::delete('account', [PenggunaProfileController::class, 'destroy']);
+            Route::post('profile/change-password', [PenggunaProfileController::class, 'changePassword']);
 
             // Patient Data
             Route::get('patient-data', [PatientDataController::class, 'index']);
