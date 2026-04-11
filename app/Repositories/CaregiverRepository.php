@@ -174,7 +174,7 @@ class CaregiverRepository
             $profile->work_address = $workAddress->id;
         }
 
-        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian'] as $field) {
+        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian', 'no_str'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }

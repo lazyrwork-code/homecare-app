@@ -9,6 +9,7 @@ use App\Repositories\CaregiverRepository;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class CaregiverWebProfileController extends Controller
 {
@@ -110,5 +111,23 @@ class CaregiverWebProfileController extends Controller
         );
 
         return $this->success('Layanan caregiver berhasil diperbarui.');
+    }
+
+        public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $caregiver = $this->repository->find($id);
+
+        if (!$caregiver) {
+            return $this->error('Caregiver tidak ditemukan.', status: 404);
+        }
+
+        $request->validate([
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $caregiver->user->password = Hash::make($request->password);
+        $caregiver->user->save();
+
+        return $this->success('Password caregiver berhasil direset.');
     }
 }

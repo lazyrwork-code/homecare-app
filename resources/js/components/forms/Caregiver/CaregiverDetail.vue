@@ -15,7 +15,8 @@ const router = useRouter()
 const caregiver   = ref(null)
 const pageLoading = ref(true)
 const pageError   = ref('')
-
+// ── Preview Dokumen ────────────────────────────────────────
+const previewDoc = ref(null)
 // ── Helpers ───────────────────────────────────────────────
 const formatDate  = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'
 const genderLabel = (v) => v === 'male' ? 'Laki-laki' : v === 'female' ? 'Perempuan' : '—'
@@ -207,7 +208,7 @@ const showEditTentangModal = ref(false)
 const editTentangLoading   = ref(false)
 const editTentangError     = ref('')
 const editTentangErrors    = ref({})
-const editTentangForm      = ref({ profession: '', region_id: '', no_str: '', bidang_keahlian: [], description: '' })
+const editTentangForm      = ref({ profession: '', region_id: '', no_str: '', bidang_keahlian: [], description: '', no_str: '' })
 
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
 const isSuperAdmin = authUser.role === 'superadmin'
@@ -281,6 +282,7 @@ const confirmEditTentang = async () => {
     const res = await axios.patch(`/admin/caregivers/${route.params.id}`, {
       profession:      editTentangForm.value.profession,
       region_id:       editTentangForm.value.region_id || undefined,
+      no_str:          editTentangForm.value.no_str,
       bidang_keahlian: editTentangForm.value.bidang_keahlian,
       description:     editTentangForm.value.description,
     })
@@ -588,9 +590,25 @@ const resetErrors          = ref({})
 
 const validateNewPassword = () => {
   const v = newPassword.value
-  if (!v) resetErrors.value.password = 'Password wajib diisi.'
-  else if (v.length < 8) resetErrors.value.password = 'Minimal 8 karakter.'
-  else delete resetErrors.value.password
+
+  if (!v) {
+    resetErrors.value.password = 'Password wajib diisi.'
+  } else if (v.length < 8) {
+    resetErrors.value.password = 'Password minimal 8 karakter.'
+  } else if (v.length > 20) {
+    resetErrors.value.password = 'Password maksimal 20 karakter.'
+  } else if (!/[a-z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kecil.'
+  } else if (!/[A-Z]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung huruf kapital.'
+  } else if (!/[0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung angka.'
+  } else if (!/[^a-zA-Z0-9]/.test(v)) {
+    resetErrors.value.password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+  } else {
+    delete resetErrors.value.password
+  }
+
   if (newPasswordConfirm.value) validatePasswordConfirm()
 }
 const validatePasswordConfirm = () => {
@@ -635,10 +653,10 @@ const confirmDelete   = async () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      pageTitle="Manajemen Caregiver"
+      parent="Manajemen Profil"
+      pageTitle="Manajemen Profil"
       currentPageTitle="Detail Caregiver"
       :breadcrumbs="[
-        { label: 'Manajemen Caregiver', to: '/caregiver' },
         { label: 'Caregiver', to: '/caregiver' },
       ]"
     />
@@ -674,7 +692,7 @@ const confirmDelete   = async () => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
-                <h3 class="text-base font-semibold text-gray-700 dark:text-gray-200">Detail Caregiver</h3>
+                <h3 class="text-base font-semibold text-gray-700 dark:text-gray-200">Profil Caregiver</h3>
                 <span :class="['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', statusClass(caregiver.status)]">
                   <span :class="['h-1.5 w-1.5 rounded-full', statusDot(caregiver.status)]" />
                   {{ statusLabel(caregiver.status) }}
@@ -683,10 +701,10 @@ const confirmDelete   = async () => {
               <div class="flex items-center gap-2">
                 <button @click="openStatusModal"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <!-- <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-                  </svg>
-                  Ubah Status
+                  </svg> -->
+                  Ubah Status Akun
                 </button>
                 <!-- <button @click="showDeleteModal = true"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-error-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-error-600 transition">
@@ -702,7 +720,7 @@ const confirmDelete   = async () => {
           <!-- ── SECTION 1 · Informasi Personal ── -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
               <button @click="openEditInfo"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -750,7 +768,7 @@ const confirmDelete   = async () => {
           <!-- ── SECTION 2 · Tentang Caregiver ── -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tentang Caregiver</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tentang Caregiver</h5>
               <button @click="openEditTentang"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -792,7 +810,7 @@ const confirmDelete   = async () => {
           <!-- ── SECTION 3 · Alamat ── -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Alamat</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Alamat</h5>
               <button @click="openEditAlamat"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -806,31 +824,17 @@ const confirmDelete   = async () => {
                   <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Rumah</p>
                   <dl class="space-y-3">
                     <template v-if="caregiver.home_address">
-                      <div><dt class="text-xs text-gray-400 mb-0.5">Jalan</dt><dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.home_address.street_address || '—' }}</dd></div>
-                      <div class="grid grid-cols-2 gap-3">
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kelurahan</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.sub_district || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kecamatan</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.district || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kab / Kota</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.city || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Provinsi</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.province || '—' }}</dd></div>
-                      </div>
-                      <div><dt class="text-xs text-gray-400 mb-0.5">Kode Pos</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.home_address.postal_code || '—' }}</dd></div>
+                      <div><dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.home_address.street_address || '—' }}, {{ caregiver.home_address.sub_district || '—' }}, {{ caregiver.home_address.district || '—' }}, {{ caregiver.home_address.city || '—' }}, {{ caregiver.home_address.province || '—' }}, {{ caregiver.home_address.postal_code || '—' }}</dd></div>
                     </template>
                     <dd v-else class="text-sm text-gray-400">—</dd>
                   </dl>
                 </div>
                 <!-- Alamat Kerja -->
                 <div>
-                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Kerja (Fasyankes)</p>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Kerja</p>
                   <dl class="space-y-3">
                     <template v-if="caregiver.work_address">
-                      <div><dt class="text-xs text-gray-400 mb-0.5">Fasyankes</dt><dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.work_address.street_address || '—' }}</dd></div>
-                      <div class="grid grid-cols-2 gap-3">
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kelurahan</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.sub_district || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kecamatan</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.district || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Kab / Kota</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.city || '—' }}</dd></div>
-                        <div><dt class="text-xs text-gray-400 mb-0.5">Provinsi</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.province || '—' }}</dd></div>
-                      </div>
-                      <div><dt class="text-xs text-gray-400 mb-0.5">Kode Pos</dt><dd class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.work_address.postal_code || '—' }}</dd></div>
+                      <div><dd class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.work_address.street_address || '—' }}, {{ caregiver.work_address.sub_district || '—' }}, {{ caregiver.work_address.district || '—' }}, {{ caregiver.work_address.city || '—' }}, {{ caregiver.work_address.province || '—' }}, {{ caregiver.work_address.postal_code || '—' }}</dd></div>
                     </template>
                     <dd v-else class="text-sm text-gray-400">—</dd>
                   </dl>
@@ -842,7 +846,7 @@ const confirmDelete   = async () => {
           <!-- ── SECTION 4 · Berkas Dokumen ── -->
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Berkas Dokumen</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Berkas Dokumen</h5>
               <button @click="openEditBerkas"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -866,10 +870,31 @@ const confirmDelete   = async () => {
               <!-- Dokumen Lainnya -->
               <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Dokumen Lainnya</p>
-                <DocumentUploader
-                  :caregiver-id="caregiver.user_id"
-                  :initial-documents="caregiver.documents || []"
-                />
+
+                <div v-if="!caregiver.documents?.length" class="text-sm text-gray-400">—</div>
+
+                <ul v-else class="space-y-2">
+                  <li v-for="doc in caregiver.documents" :key="doc.id"
+                    class="flex items-center gap-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 px-4 py-3">
+                    <div class="shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-500/10">
+                      <svg class="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ doc.name || 'Dokumen' }}</p>
+                      <p class="text-xs text-gray-400 mt-0.5">{{ doc.type || '-' }}</p>
+                    </div>
+                    <button type="button" @click="previewDoc = doc"
+                      class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition"
+                      title="Lihat dokumen">
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    </button>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -877,16 +902,16 @@ const confirmDelete   = async () => {
           <!-- ── SECTION 5 · Kata Sandi ── -->
           <div>
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
-              <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
+              <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
               <button @click="showResetModal = true"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
                 Ubah
               </button>
             </div>
-            <div class="px-5 py-4 bg-white dark:bg-transparent">
+            <!-- <div class="px-5 py-4 bg-white dark:bg-transparent">
               <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun caregiver ini.</p>
-            </div>
+            </div> -->
           </div>
 
         </div><!-- end card utama -->
@@ -945,7 +970,7 @@ const confirmDelete   = async () => {
             </div>
           </div>
           <div class="px-6 py-5 space-y-4">
-            <p class="text-sm text-gray-500 dark:text-gray-400">Pilih status akun yang ingin diterapkan untuk caregiver ini.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Silakan pilih status akun yang ingin diterapkan. Perubahan status akan memengaruhi akses pengguna ke sistem.</p>
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status Akun <span class="text-red-500">*</span></label>
               <div class="relative">
@@ -1159,7 +1184,7 @@ const confirmDelete   = async () => {
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR</label>
               <!-- <div class="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 flex items-center"> -->
-                <input v-model="editTentangForm.no_str" type="text" placeholder="Nomor STR" maxlength="16" :class="inputCls( caregiver?.no_str || '—' )" />
+                <input v-model="editTentangForm.no_str" type="text" placeholder="Nomor STR" maxlength="16" :class="inputCls(editTentangErrors.no_str)" />
               <!-- </div> -->
               <!-- <p class="mt-1 text-xs text-gray-400">No. STR tidak dapat diubah.</p> -->
             </div>
@@ -1215,7 +1240,7 @@ const confirmDelete   = async () => {
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Ubah Alamat</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Alamat rumah dan alamat kerja (fasyankes).</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Alamat rumah dan alamat kerja</p>
               </div>
               <button @click="closeEditAlamat" class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
                 <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/></svg>
@@ -1301,7 +1326,7 @@ const confirmDelete   = async () => {
             <!-- ── Alamat Kerja ── -->
             <div>
               <div class="flex items-center justify-between mb-4">
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja (Fasyankes)</h4>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja</h4>
                 <label class="flex items-center gap-2 cursor-pointer select-none">
                   <div class="relative">
                     <input type="checkbox" v-model="sameAsHome" class="sr-only peer" />
@@ -1555,6 +1580,61 @@ const confirmDelete   = async () => {
               <span v-if="resetLoading" class="flex items-center justify-center gap-2"><svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Menyimpan...</span>
               <span v-else>Simpan</span>
             </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- View Document Modal -->
+    <Teleport to="body">
+      <div v-if="previewDoc" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/70" @click="previewDoc = null" />
+        <div class="relative z-10 mx-4 w-full max-w-3xl rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[90vh]">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
+            <div>
+              <p class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ previewDoc.name || 'Dokumen' }}</p>
+              <p class="text-xs text-gray-400 mt-0.5">{{ previewDoc.type || '-' }}</p>
+            </div>
+            <button @click="previewDoc = null"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
+              <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="flex-1 overflow-auto p-4">
+            <!-- Gambar -->
+            <template v-if="previewDoc.url?.match(/\.(jpg|jpeg|png|gif|webp)$/i)">
+              <div class="flex items-center justify-center p-4">
+                <img :src="previewDoc.url" :alt="previewDoc.name"
+                  style="max-height: 70vh; max-width: 100%; width: auto; height: auto;"
+                  class="rounded-lg" />
+              </div>
+            </template>
+            <!-- PDF -->
+            <template v-else-if="previewDoc.url?.match(/\.pdf$/i)">
+              <iframe :src="previewDoc.url + '#toolbar=0'"
+                style="width: 100%; height: 70vh; border: none;"
+                class="rounded-lg" />
+            </template>
+            <!-- Lainnya -->
+            <template v-else>
+              <div class="flex flex-col items-center justify-center py-12 gap-3">
+                <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-gray-800">
+                  <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ previewDoc.name || 'Dokumen' }}</p>
+                <a :href="previewDoc.url" target="_blank"
+                  class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  Buka di tab baru
+                </a>
+              </div>
+            </template>
           </div>
         </div>
       </div>
