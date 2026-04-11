@@ -96,13 +96,19 @@ class PenggunaRepository implements PenggunaRepositoryInterface
         return $user->fresh();
     }
 
-    public function deletePhoto(Pengguna $user): Pengguna
+    public function changePassword(User $user, string $newPassword): void
+    {
+        $user->password = Hash::make($newPassword);
+        $user->save();
+    }
+
+    public function deletePhoto(User $user): User
     {
         if ($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path)) {
             Storage::disk('public')->delete($user->profile_photo_path);
         }
 
-        $user->update(['profile_photo_path' => null]);
+        $user->update(['profile_photo_path' => 'images/user/default.png']);
 
         return $user->fresh();
     }
