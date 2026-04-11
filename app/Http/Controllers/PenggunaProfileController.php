@@ -127,6 +127,41 @@ class PenggunaProfileController extends Controller
 
     /**
      * @OA\Delete(
+     *     path="/api/pengguna/profile/photo",
+     *     tags={"User - Profile"},
+     *     summary="Hapus foto profil pengguna",
+     *     description="Menghapus foto profil pengguna yang sedang login dan mereset ke foto default.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Foto profil berhasil dihapus",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Foto profil berhasil dihapus")
+     *         )
+     *     ),
+     *     @OA\Response(response=401, description="Token tidak valid"),
+     *     @OA\Response(response=404, description="Foto profil tidak ditemukan")
+     * )
+     */
+
+    public function deletePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!$user->profile_photo_path) {
+            return $this->error('Foto profil tidak ditemukan.', null, 404);
+        }
+
+        $updated = $this->repository->deletePhoto($user);
+
+        return $this->success('Foto profil berhasil dihapus', [
+            'profile_photo_url' => null,
+        ]);
+    }
+
+    /**
+     * @OA\Delete(
      *     path="/api/pengguna/account",
      *     tags={"User - Profile"},
      *     summary="Hapus akun user yang login",
