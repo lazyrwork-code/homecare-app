@@ -10,7 +10,10 @@ class PenggunaVerifyForgotPasswordOtpAction
 {
     public function execute(array $data): array
     {
-        $user = User::where('email', $data['email'])->first();
+        $identifier = $data['phone'] ?? $data['email'];
+        $type       = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+
+        $user = User::where($type, $identifier)->first();
 
         if (!$user) {
             return ['error' => 'Akun tidak ditemukan', 'status' => 404];
@@ -19,7 +22,7 @@ class PenggunaVerifyForgotPasswordOtpAction
         $record = PasswordResetOtp::where('user_id', $user->id)
             ->where('otp_code', $data['otp'])
             ->whereNull('used_at')
-            ->whereNull('reset_token') // belum pernah di-redeem
+            ->whereNull('reset_token')
             ->orderByDesc('id')
             ->first();
 
@@ -31,7 +34,6 @@ class PenggunaVerifyForgotPasswordOtpAction
             return ['error' => 'OTP sudah kedaluwarsa', 'status' => 422];
         }
 
-        // Buat reset_token, simpan ke record — OTP belum di-used_at dulu
         $resetToken = Str::random(64);
         $record->update(['reset_token' => $resetToken]);
 

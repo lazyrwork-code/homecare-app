@@ -10,7 +10,10 @@ class PenggunaResetPasswordAction
 {
     public function execute(array $data): array
     {
-        $user = User::where('email', $data['email'])->first();
+        $identifier = $data['phone'] ?? $data['email'];
+        $type       = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+
+        $user = User::where($type, $identifier)->first();
 
         if (!$user) {
             return ['error' => 'Akun tidak ditemukan', 'status' => 404];
@@ -33,6 +36,6 @@ class PenggunaResetPasswordAction
         $user->update(['password' => Hash::make($data['password'])]);
         $record->update(['used_at' => now()]);
 
-        return ['message' => 'Kata Sandi Berhasil Diubah'];
+        return ['message' => 'Kata sandi berhasil diubah'];
     }
 }

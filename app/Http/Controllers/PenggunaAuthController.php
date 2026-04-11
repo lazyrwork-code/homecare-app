@@ -16,6 +16,8 @@ use App\Http\Requests\Pengguna\PenggunaReactivateRequest;
 use App\Http\Requests\Pengguna\PenggunaRegisterRequest;
 use App\Http\Requests\Pengguna\PenggunaRequestOtpRequest;
 use App\Http\Requests\Pengguna\PenggunaVerifyOtpRequest;
+use App\Http\Requests\Pengguna\PenggunaVerifyForgotPasswordOtpRequest;
+use App\Http\Requests\Pengguna\PenggunaResetPasswordRequest;
 use App\Interfaces\PenggunaAuthRepositoryInterface;
 use App\Services\GoogleTokenService;
 use App\Traits\ApiResponse;
@@ -276,13 +278,9 @@ class PenggunaAuthController extends Controller
      */
     public function logout(Request $request, PenggunaLogoutAction $action): JsonResponse
     {
-        $authorization = $request->header('Authorization');
-
-        if (!$authorization || !str_starts_with($authorization, 'Bearer ')) {
-            return $this->error('Token tidak ditemukan', null, 401);
-        }
-
-        $result = $action->execute(substr($authorization, 7));
+        $token = substr($request->header('Authorization'), 7);
+        
+        $result = $action->execute($token);
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
@@ -378,14 +376,9 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="OTP tidak valid atau kedaluwarsa")
      * )
      */
-    public function verifyForgotPasswordOtp(Request $request, PenggunaVerifyForgotPasswordOtpAction $action): JsonResponse
+    public function verifyForgotPasswordOtp(PenggunaVerifyForgotPasswordOtpRequest $request, PenggunaVerifyForgotPasswordOtpAction $action): JsonResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
-            'otp'   => ['required', 'string', 'size:6'],
-        ]);
-
-        $result = $action->execute($request->only('email', 'otp'));
+        $result = $action->execute($request->validated());
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
@@ -414,16 +407,9 @@ class PenggunaAuthController extends Controller
      *     @OA\Response(response=422, description="Token tidak valid atau kedaluwarsa")
      * )
      */
-    public function resetPassword(Request $request, PenggunaResetPasswordAction $action): JsonResponse
+    public function resetPassword(PenggunaResetPasswordRequest $request, PenggunaResetPasswordAction $action): JsonResponse
     {
-        $request->validate([
-            'email'                 => ['required', 'email'],
-            'token'                 => ['required', 'string'],
-            'password'              => ['required', 'string', 'min:8', 'confirmed'],
-            'password_confirmation' => ['required', 'string'],
-        ]);
-
-        $result = $action->execute($request->only('email', 'token', 'password', 'password_confirmation'));
+        $result = $action->execute($request->validated());
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);

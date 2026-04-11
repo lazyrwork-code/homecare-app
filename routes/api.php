@@ -72,6 +72,7 @@ Route::middleware('api.key')->group(function () {
             Route::get('profile', [PenggunaProfileController::class, 'show']);
             Route::put('profile', [PenggunaProfileController::class, 'update']);
             Route::post('profile/photo', [PenggunaProfileController::class, 'updatePhoto']);
+            Route::delete('profile/photo', [PenggunaProfileController::class, 'deletePhoto']);
             Route::delete('account', [PenggunaProfileController::class, 'destroy']);
 
             // Patient Data

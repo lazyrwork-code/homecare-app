@@ -96,6 +96,17 @@ class PenggunaRepository implements PenggunaRepositoryInterface
         return $user->fresh();
     }
 
+    public function deletePhoto(Pengguna $user): Pengguna
+    {
+        if ($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path)) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->update(['profile_photo_path' => null]);
+
+        return $user->fresh();
+    }
+
     public function destroy(User $user): void
     {
         $user->status = 'inactive';
