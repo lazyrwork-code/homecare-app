@@ -46,9 +46,6 @@ if [ "${MIGRATE_SEED:-false}" = "true" ]; then
     php artisan db:seed --force || true
 fi
 
-echo "Running Job..."
-php artisan queue:listen || true
-
 # if [ "${NPM_BUILD:-false}" = "true" ]; then
 #     echo "Build NPM Assets..."
 #     npm run build || true

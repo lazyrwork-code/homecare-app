@@ -56,6 +56,24 @@ services:
       timeout: 5s
       retries: 5
 
+  worker:
+    build:
+      context: .
+      target: php
+    container_name: homecare-go-admin-worker
+    environment:
+      - MIGRATE=false
+    # This overrides the "exec php-fpm" at the end of your entrypoint
+    command: php artisan queue:work --verbose --tries=3 --timeout=90
+    env_file:
+      - .env
+    volumes:
+      - homecare-storage:/var/www/html/storage
+    depends_on:
+      - db
+      - php
+    restart: unless-stopped
+
 networks:
   homecare-go-admin-network:
     driver: bridge
