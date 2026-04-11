@@ -2,32 +2,34 @@
 
 namespace App\Http\Requests\Pengguna;
 
-use App\Traits\ApiResponse;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class PenggunaAuthRequest extends FormRequest
 {
-    use ApiResponse;
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
-     public function rules(): array
+    public function prepareForValidation(): void
+    {
+        $identifier = $this->phone ?? $this->email;
+
+        if (!$identifier) return;
+
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $this->merge(['email' => $identifier, 'phone' => null]);
+        } else {
+            $normalized = '0' . ltrim($identifier, '0');
+            $this->merge(['phone' => $normalized, 'email' => null]);
+        }
+    }
+
+    public function rules(): array
     {
         return [
-            'email'    => ['required', 'string'],
+            'email'    => ['required_without:phone', 'nullable', 'email'],
+            'phone'    => ['required_without:email', 'nullable', 'string', 'min:9', 'max:20'],
             'password' => ['required', 'string'],
         ];
     }
@@ -36,13 +38,11 @@ class PenggunaAuthRequest extends FormRequest
     {
         return [
             'email.required_without' => 'Email atau nomor HP wajib diisi.',
+            'phone.required_without' => 'Email atau nomor HP wajib diisi.',
+            'email.email'            => 'Format email tidak valid.',
+            'phone.min'              => 'Nomor HP minimal 9 digit.',
+            'phone.max'              => 'Nomor HP maksimal 20 digit.',
             'password.required'      => 'Password wajib diisi.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator)
-    {
-        $response = $this->validationError('Pastikan email atau nomor HP dan password sudah diisi dengan benar.', $validator->errors());
-        throw new HttpResponseException($response);
     }
 }

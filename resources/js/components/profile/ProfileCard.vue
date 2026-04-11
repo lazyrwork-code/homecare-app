@@ -132,12 +132,12 @@
 
           <!-- Jabatan -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jabatan / Role</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jabatan</label>
             <input v-model="form.role" type="text" placeholder="Jabatan"
               :disabled="user?.role_id !== 1"
               :class="user?.role_id !== 1
                 ? 'cursor-not-allowed bg-gray-100 text-gray-400 border-gray-200 dark:bg-white/[0.03] dark:text-white/30 dark:border-gray-700'
-                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
+                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:bg-white/[0.03] dark:border-gray-700 dark:text-white/30'"
               class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900" />
             <p v-if="user?.role_id !== 1" class="mt-1 text-xs text-gray-400">
               Jabatan hanya dapat diubah oleh Superadmin.

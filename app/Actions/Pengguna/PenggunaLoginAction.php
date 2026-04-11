@@ -62,7 +62,7 @@ class PenggunaLoginAction
 
         return [
             'token'      => $token,
-            'user'       => $user,
+            'user'       => new \App\Http\Resources\PenggunaResource($user),
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
         ];
     }
