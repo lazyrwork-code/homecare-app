@@ -7,16 +7,22 @@ use App\Models\CaregiverSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use App\Http\Resources\CaregiverResource;
 
 class CaregiverLoginAction
 {
     public function execute(array $validated): array
     {
-        $user = User::where('email', $validated['email'])->first();
+        $identifier = $validated['email'] ?? $validated['phone'] ?? null;
+
+        $user = User::where(function ($query) use ($identifier) {
+            $query->where('email', $identifier)
+                ->orWhere('phone', $identifier);
+        })->first();
 
         if (!$user) {
             return [
-                'error'  => 'Email yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebagai perawat.',
+                'error'  => 'Email atau nomor HP yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebagai perawat.',
                 'status' => 401,
             ];
         }
@@ -72,11 +78,7 @@ class CaregiverLoginAction
         return [
             'token'      => $token,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
-            'user'       => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
-            ],
+            'caregiver'  => new CaregiverResource($profile),
         ];
     }
 }

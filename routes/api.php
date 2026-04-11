@@ -73,7 +73,7 @@ Route::middleware('api.key')->group(function () {
             Route::match(['PUT', 'POST'], 'profile', [PenggunaProfileController::class, 'update']);
             Route::post('profile/photo', [PenggunaProfileController::class, 'updatePhoto']);
             Route::delete('profile/photo', [PenggunaProfileController::class, 'deletePhoto']);
-            Route::delete('account', [PenggunaProfileController::class, 'destroy']);
+            Route::post('account', [PenggunaProfileController::class, 'destroy']);
             Route::post('profile/change-password', [PenggunaProfileController::class, 'changePassword']);
 
             // Patient Data
@@ -108,14 +108,16 @@ Route::middleware('api.key')->group(function () {
         Route::post('login', [CaregiverAuthController::class, 'login']);
         Route::post('forgot-password', [CaregiverAuthController::class, 'forgotPassword']);
         Route::post('reset-password', [CaregiverAuthController::class, 'resetPassword']);
+        Route::post('verify-forgot-password-otp', [CaregiverAuthController::class, 'verifyForgotPasswordOtp']);
 
         // Protected endpoints (caregiver must be logged in)
         Route::middleware('auth.caregiver', 'sanitize')->group(function () {
             Route::post('logout', [CaregiverAuthController::class, 'logout']);
             Route::get('profile', [CaregiverProfileController::class, 'show']);
-            Route::put('profile', [CaregiverProfileController::class, 'update']);
+            Route::match(['PUT', 'POST'], 'profile', [CaregiverProfileController::class, 'update']);
             Route::post('profile/photo', [CaregiverProfileController::class, 'updatePhoto']);
-            Route::delete('account', [CaregiverProfileController::class, 'destroy']);
+            Route::post('profile/change-password', [CaregiverProfileController::class, 'changePassword']);
+            Route::post('account', [CaregiverProfileController::class, 'destroy']);
 
             // CK003 - Visit Notes untuk Caregiver
             Route::get('visit-notes', [VisitNoteController::class, 'caregiverIndex']);
