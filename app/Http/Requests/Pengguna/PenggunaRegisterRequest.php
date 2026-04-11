@@ -27,7 +27,18 @@ class PenggunaRegisterRequest extends FormRequest
             'name'     => ['nullable', 'string', 'max:255'],
             'email'    => ['sometimes', 'required_without:phone', 'email:rfc,dns', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone'    => ['sometimes', 'required_without:email', 'string', 'max:20', Rule::unique('users', 'phone')->whereNull('deleted_at')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'max:20',
+                'confirmed',
+                'regex:/^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%&*_]).+$/'
+            ],
+            'password_confirmation' => [
+                'required',
+                'string'
+            ],
         ];
     }
 

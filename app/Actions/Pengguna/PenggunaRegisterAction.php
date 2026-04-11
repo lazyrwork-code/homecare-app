@@ -2,15 +2,13 @@
 
 namespace App\Actions\Pengguna;
 
+use App\Jobs\SendEmailOtpJob;
+use App\Jobs\SendWhatsAppOtpJob;
 use App\Models\EmailVerification;
 use App\Models\PhoneVerification;
 use App\Models\User;
-use App\Mail\OtpVerificationMail;
 use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 class PenggunaRegisterAction
 {
@@ -67,14 +65,7 @@ class PenggunaRegisterAction
         });
 
         if ($byPhone) {
-            $sent = $this->whatsapp->sendOtp($user->phone, $otpCode, $user->name);
-
-            if (!$sent) {
-                Log::warning('OTP Whatsapp gagal terkirim, silakan verifikasi ulang di bagian profil', [
-                    'user_id' => $user->id,
-                    'phone'   => $user->phone,
-                ]);
-            }
+            dispatch(new SendWhatsAppOtpJob($user, $otpCode));
 
             $response = [
                 'user' => [
@@ -93,15 +84,7 @@ class PenggunaRegisterAction
         }
 
         // Kirim via email
-        try {
-            Mail::to($user->email)->send(new OtpVerificationMail($otpCode, $user->name));
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP Pengguna', [
-                'user_id' => $user->id,
-                'email'   => $user->email,
-                'error'   => $e->getMessage(),
-            ]);
-        }
+        dispatch(new SendEmailOtpJob($user, $otpCode));
 
         return [
             'user' => [
