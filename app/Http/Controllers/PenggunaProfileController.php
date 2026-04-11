@@ -229,6 +229,6 @@ class PenggunaProfileController extends Controller
             $this->repository->destroy($user);
         });
 
-        return $this->success('Akun Anda telah dihapus. Terima kasih telah menggunakan layanan ini.');
+        return $this->success('Akun Berhasil Dihapus');
     }
 }

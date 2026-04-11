@@ -6,13 +6,42 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CaregiverProfileUpdateRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
-            'description'  => ['sometimes', 'nullable', 'string'],
-            'profession'   => ['sometimes', 'string', 'max:100'],
-            'home_address' => ['sometimes', 'string'],
-            'work_address' => ['sometimes', 'nullable', 'string'],
+            // Tentang Caregiver
+            'description'     => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'bidang_keahlian' => ['sometimes', 'nullable', 'array'],
+            'bidang_keahlian.*' => ['string', 'max:100'],
+
+            // Alamat Rumah
+            'home_province'       => ['sometimes', 'nullable', 'string', 'max:100'],
+            'home_city'           => ['sometimes', 'nullable', 'string', 'max:100'],
+            'home_district'       => ['sometimes', 'nullable', 'string', 'max:100'],
+            'home_sub_district'   => ['sometimes', 'nullable', 'string', 'max:100'],
+            'home_postal_code'    => ['sometimes', 'nullable', 'string', 'max:10'],
+            'home_street_address' => ['sometimes', 'nullable', 'string', 'max:500'],
+
+            // Alamat Kerja
+            'work_province'       => ['sometimes', 'nullable', 'string', 'max:100'],
+            'work_city'           => ['sometimes', 'nullable', 'string', 'max:100'],
+            'work_district'       => ['sometimes', 'nullable', 'string', 'max:100'],
+            'work_sub_district'   => ['sometimes', 'nullable', 'string', 'max:100'],
+            'work_postal_code'    => ['sometimes', 'nullable', 'string', 'max:10'],
+            'work_street_address' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'bidang_keahlian.array'    => 'Bidang keahlian harus berupa array.',
+            'bidang_keahlian.*.string' => 'Setiap bidang keahlian harus berupa teks.',
         ];
     }
 }
