@@ -63,6 +63,7 @@ services:
     container_name: homecare-go-admin-worker
     environment:
       - MIGRATE=false
+      - DB_HOST=db
     # This overrides the "exec php-fpm" at the end of your entrypoint
     command: php artisan queue:work --verbose --tries=3 --timeout=90
     env_file:
@@ -70,8 +71,10 @@ services:
     volumes:
       - homecare-storage:/var/www/html/storage
     depends_on:
-      - db
-      - php
+      db:
+        condition: service_healthy # Wait for the DB healthcheck to pass
+      php:
+        condition: service_started
     restart: unless-stopped
 
 networks:

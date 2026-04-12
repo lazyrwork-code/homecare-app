@@ -55,4 +55,10 @@ fi
 chown -R www-data:www-data storage bootstrap/cache public/storage || true
 
 # Launch php-fpm (PID 1)
-exec php-fpm
+# This allows the container to run WHATEVER command is passed to it 
+# (like the queue worker), falling back to php-fpm if nothing is provided.
+if [ $# -gt 0 ]; then
+  exec "$@"
+else
+  exec php-fpm
+fi
