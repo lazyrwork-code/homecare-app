@@ -11,6 +11,8 @@ use App\Http\Requests\Caregiver\CaregiverForgotPasswordRequest;
 use App\Http\Requests\Caregiver\CaregiverLoginRequest;
 use App\Http\Requests\Caregiver\CaregiverRegisterRequest;
 use App\Http\Requests\Caregiver\CaregiverResetPasswordRequest;
+use App\Actions\Caregiver\CaregiverVerifyForgotPasswordOtpAction;
+use App\Http\Requests\Caregiver\CaregiverVerifyForgotPasswordOtpRequest;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,15 +106,26 @@ class CaregiverAuthController extends Controller
      */
     public function forgotPassword(CaregiverForgotPasswordRequest $request, CaregiverForgotPasswordAction $action): JsonResponse
     {
-        $result = $action->execute($request->validated()['email']);
+        $result = $action->execute($request->validated());
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
         }
 
-        return $this->success('Link reset password telah dikirim ke email.');
+        return $this->success($result['message']);
     }
 
+    public function verifyForgotPasswordOtp(CaregiverVerifyForgotPasswordOtpRequest $request, CaregiverVerifyForgotPasswordOtpAction $action): JsonResponse
+    {
+        $result = $action->execute($request->validated());
+
+        if (isset($result['error'])) {
+            return $this->error($result['error'], null, $result['status']);
+        }
+
+        return $this->success($result['message'], ['reset_token' => $result['reset_token']]);
+    }
+    
     /**
      * @OA\Post(
      *     path="/api/caregiver/reset-password",
@@ -131,12 +144,10 @@ class CaregiverAuthController extends Controller
      *     @OA\Response(response=200, description="OK"),
      *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
      * )
-     */
+    */
     public function resetPassword(CaregiverResetPasswordRequest $request, CaregiverResetPasswordAction $action): JsonResponse
     {
-        $result = $action->execute(
-            $request->only('email', 'password', 'password_confirmation', 'token')
-        );
+        $result = $action->execute($request->validated());
 
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
