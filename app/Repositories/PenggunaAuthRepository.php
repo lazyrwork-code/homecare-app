@@ -223,7 +223,6 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
         $session = $this->createSession($user);
 
         return [
-            'message' => 'Login Google berhasil',
             'user'    => $this->formatUser($user),
             ...$session,
         ];
