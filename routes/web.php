@@ -233,7 +233,7 @@ Route::prefix('admin')->group(function () {
         Route::delete('/{id}', [RatingWebController::class, 'destroy']);
     });
 
-    Route::prefix('api-keys')->middleware('auth')->group(function () {
+    Route::prefix('api-keys')->group(function () {
         Route::get('/',                     [ApiKeyController::class, 'index']);
         Route::get('/{apiKey}',             [ApiKeyController::class, 'show']);
         Route::post('/',                    [ApiKeyController::class, 'store']);
