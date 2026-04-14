@@ -28,12 +28,13 @@ class CaregiverProfileUpdateRequest extends FormRequest
             'home_street_address' => ['sometimes', 'nullable', 'string', 'max:500'],
 
             // Alamat Kerja
-            'work_province'       => ['sometimes', 'nullable', 'string', 'max:100'],
-            'work_city'           => ['sometimes', 'nullable', 'string', 'max:100'],
-            'work_district'       => ['sometimes', 'nullable', 'string', 'max:100'],
-            'work_sub_district'   => ['sometimes', 'nullable', 'string', 'max:100'],
-            'work_postal_code'    => ['sometimes', 'nullable', 'string', 'max:10'],
-            'work_street_address' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'is_same_with_home'   => ['sometimes', 'boolean'],
+            'work_province'       => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:100'],
+            'work_city'           => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:100'],
+            'work_district'       => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:100'],
+            'work_sub_district'   => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:100'],
+            'work_postal_code'    => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:10'],
+            'work_street_address' => ['required_if:is_same_with_home,false', 'nullable', 'string', 'max:500'],
         ];
     }
 

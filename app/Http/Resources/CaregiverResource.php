@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Address;
 use App\Models\Region;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,7 +25,7 @@ class CaregiverResource extends JsonResource
             'phone'       => $user?->phone,
             'gender'      => $user?->gender,
             'birth_place' => $user?->birth_place,
-            'birth_date'  => $user?->birth_date,
+            'birth_date'  => Carbon::parse($user?->birth_date)->locale('id')->isoFormat('D MMMM YYYY'),
             'nik'         => $this->nik,
             'no_str'      => $this->no_str,
             'profession'  => $this->profession,
