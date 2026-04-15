@@ -35,10 +35,13 @@ class PenggunaVerifyForgotPasswordOtpAction
         }
 
         $resetToken = Str::random(64);
-        $record->update(['reset_token' => $resetToken]);
+        $record->update([
+            'reset_token' => $resetToken,
+            'expires_at'  => now()->addMinutes(10),
+        ]);
 
         return [
-            'message'     => 'OTP valid, silakan reset password',
+            'message'     => 'OTP valid, silakan reset password. Token ini berlaku 10 menit.',
             'reset_token' => $resetToken,
         ];
     }

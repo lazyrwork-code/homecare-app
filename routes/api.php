@@ -6,6 +6,7 @@ use App\Http\Controllers\CaregiverAuthController;
 use App\Http\Controllers\CaregiverProfileController;
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\PatientDataController;
+use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\VisitNoteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
@@ -21,6 +22,13 @@ use App\Http\Controllers\ChatController;
 // =============================================
 Route::get('pengguna/auth/google/redirect', [PenggunaAuthController::class, 'redirectToGoogle']);
 Route::get('pengguna/auth/google/callback', [PenggunaAuthController::class, 'handleGoogleCallback']);
+Route::prefix('satusehat')->group(function () {
+    Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
+    Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
+    Route::get('/kecamatan/{kodeKabupaten}', [SatuSehatController::class, 'kecamatan']);
+    Route::get('/kelurahan/{kodeKecamatan}', [SatuSehatController::class, 'kelurahan']);
+    Route::get('/fasyankes', [SatuSehatController::class, 'fasyankes']);
+});
 
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
@@ -115,6 +123,7 @@ Route::middleware('api.key')->group(function () {
             Route::post('logout', [CaregiverAuthController::class, 'logout']);
             Route::get('profile', [CaregiverProfileController::class, 'show']);
             Route::match(['PUT', 'POST'], 'profile', [CaregiverProfileController::class, 'update']);
+            Route::put('profile/address', [CaregiverProfileController::class, 'updateAddress']);
             Route::post('profile/photo', [CaregiverProfileController::class, 'updatePhoto']);
             Route::post('profile/change-password', [CaregiverProfileController::class, 'changePassword']);
             Route::post('account', [CaregiverProfileController::class, 'destroy']);

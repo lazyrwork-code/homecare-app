@@ -101,18 +101,16 @@ class CaregiverProfileController extends Controller
         // Update home address
         $homeAddressFields = ['home_province', 'home_city', 'home_district', 'home_sub_district', 'home_postal_code', 'home_street_address'];
         if (collect($homeAddressFields)->some(fn($f) => array_key_exists($f, $validated))) {
-            if ($profile->home_address) {
-                $homeAddress = Address::find($profile->home_address);
-                if ($homeAddress) {
-                    $homeAddress->update([
-                        'province'       => $validated['home_province']       ?? $homeAddress->province,
-                        'city'           => $validated['home_city']           ?? $homeAddress->city,
-                        'district'       => $validated['home_district']       ?? $homeAddress->district,
-                        'sub_district'   => $validated['home_sub_district']   ?? $homeAddress->sub_district,
-                        'postal_code'    => $validated['home_postal_code']    ?? $homeAddress->postal_code,
-                        'street_address' => $validated['home_street_address'] ?? $homeAddress->street_address,
-                    ]);
-                }
+            $homeAddress = Address::find($profile->home_address);
+            if ($homeAddress) {
+                $homeAddress->update([
+                    'province'       => $validated['home_province']       ?? $homeAddress->province,
+                    'city'           => $validated['home_city']           ?? $homeAddress->city,
+                    'district'       => $validated['home_district']       ?? $homeAddress->district,
+                    'sub_district'   => $validated['home_sub_district']   ?? $homeAddress->sub_district,
+                    'postal_code'    => $validated['home_postal_code']    ?? $homeAddress->postal_code,
+                    'street_address' => $validated['home_street_address'] ?? $homeAddress->street_address,
+                ]);
             } else {
                 $homeAddress = Address::create([
                     'addressable_type' => User::class,
@@ -132,8 +130,29 @@ class CaregiverProfileController extends Controller
 
         // Update work address
         $workAddressFields = ['work_province', 'work_city', 'work_district', 'work_sub_district', 'work_postal_code', 'work_street_address'];
-        if (collect($workAddressFields)->some(fn($f) => array_key_exists($f, $validated))) {
-            if ($profile->work_address) {
+        if ($request->boolean('is_same_with_home')) {
+            $homeAddress = Address::find($profile->home_address);
+            $workAddress = Address::find($profile->work_address);
+            $workAddressData = [
+                'province'       => $homeAddress->province,
+                'city'           => $homeAddress->city,
+                'district'       => $homeAddress->district,
+                'sub_district'   => $homeAddress->sub_district,
+                'postal_code'    => $homeAddress->postal_code,
+                'street_address' => $homeAddress->street_address,
+                'country'        => $homeAddress->country,
+            ];
+            if ($workAddress) {
+                $workAddress->update($workAddressData);
+            } else {
+                $workAddressData['addressable_type'] = User::class;
+                $workAddressData['addressable_id'] = $user->id;
+                $workAddress = Address::create($workAddressData);
+                $profile->work_address = $workAddress->id;
+                $profile->save();
+            }
+        } else {
+            if (collect($workAddressFields)->some(fn($f) => array_key_exists($f, $validated))) {
                 $workAddress = Address::find($profile->work_address);
                 if ($workAddress) {
                     $workAddress->update([
@@ -144,21 +163,21 @@ class CaregiverProfileController extends Controller
                         'postal_code'    => $validated['work_postal_code']    ?? $workAddress->postal_code,
                         'street_address' => $validated['work_street_address'] ?? $workAddress->street_address,
                     ]);
+                } else {
+                    $workAddress = Address::create([
+                        'addressable_type' => User::class,
+                        'addressable_id'   => $user->id,
+                        'province'         => $validated['work_province']       ?? null,
+                        'city'             => $validated['work_city']           ?? null,
+                        'district'         => $validated['work_district']       ?? null,
+                        'sub_district'     => $validated['work_sub_district']   ?? null,
+                        'postal_code'      => $validated['work_postal_code']    ?? null,
+                        'street_address'   => $validated['work_street_address'] ?? null,
+                        'country'          => 'Indonesia',
+                    ]);
+                    $profile->work_address = $workAddress->id;
+                    $profile->save();
                 }
-            } else {
-                $workAddress = Address::create([
-                    'addressable_type' => User::class,
-                    'addressable_id'   => $user->id,
-                    'province'         => $validated['work_province']       ?? null,
-                    'city'             => $validated['work_city']           ?? null,
-                    'district'         => $validated['work_district']       ?? null,
-                    'sub_district'     => $validated['work_sub_district']   ?? null,
-                    'postal_code'      => $validated['work_postal_code']    ?? null,
-                    'street_address'   => $validated['work_street_address'] ?? null,
-                    'country'          => 'Indonesia',
-                ]);
-                $profile->work_address = $workAddress->id;
-                $profile->save();
             }
         }
 
