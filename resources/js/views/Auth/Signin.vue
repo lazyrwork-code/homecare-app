@@ -144,6 +144,11 @@ const showOverlay = ref(false)
 // Force light mode di halaman login
 onMounted(() => {
   document.documentElement.classList.remove('dark')
+  const reason = sessionStorage.getItem('logout_reason')
+  if (reason) {
+    authError.value = reason
+    sessionStorage.removeItem('logout_reason')
+  }
 })
 
 onUnmounted(() => {

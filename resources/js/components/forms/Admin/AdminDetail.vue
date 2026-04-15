@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -11,6 +11,8 @@ const router = useRouter()
 const user        = ref(null)
 const pageLoading = ref(true)
 const pageError   = ref('')
+
+const isDeleted = computed(() => user.value?.status === 'deleted')
 
 // ── Reset password modal ──────────────────────────────────
 const showResetModal  = ref(false)
@@ -327,25 +329,31 @@ const clearRegion = () => {
                 </button>
                 <h3 class="text-base font-semibold text-gray-700 dark:text-gray-200">Profil Admin</h3>
                 <span
-                  :class="user.status === 'active'
-                    ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                    : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
+                  :class="{
+                  'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500': user.status === 'active',
+                  'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400': user.status === 'inactive',
+                  'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400': user.status === 'deleted',
+                }"
                   class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
                   <span
                     :class="user.status === 'active' ? 'bg-success-500' : 'bg-warning-500'"
                     class="h-1.5 w-1.5 rounded-full" />
-                  {{ user.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+                  {{ user.status === 'active' ? 'Aktif' : user.status === 'deleted' ? 'Dihapus' : 'Nonaktif' }}
                 </span>
               </div>
               <!-- Kanan: badge status + tombol toggle -->
               <div class="flex items-center gap-2">
                 <button
-                  @click="showToggleModal = true"
-                  :class="user.status === 'active'
-                    ? 'bg-error-500 hover:bg-error-600'
-                    : 'bg-success-500 hover:bg-success-600'"
+                  @click="!isDeleted && (showToggleModal = true)"
+                  :class="[
+                    isDeleted
+                      ? 'opacity-40 cursor-not-allowed'
+                      : user?.status === 'active'
+                        ? 'bg-error-500 hover:bg-error-600'
+                        : 'bg-success-500 hover:bg-success-600'
+                  ]"
                   class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white transition">
-                  {{ user.status === 'active' ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}
+                  {{ user?.status === 'active' ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}
                 </button>
               </div>
             </div>
@@ -356,6 +364,8 @@ const clearRegion = () => {
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
               <button @click="openEditProfileModal"
+                :disabled="isDeleted"
+                :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -397,6 +407,8 @@ const clearRegion = () => {
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white dark:border-gray-800">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
               <button @click="showResetModal = true"
+                :disabled="isDeleted"
+                :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />

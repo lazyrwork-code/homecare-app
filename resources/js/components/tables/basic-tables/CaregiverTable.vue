@@ -1,28 +1,27 @@
 <template>
-  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
-    <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Caregiver</h2>
+  <!-- Toolbar -->
+  <div class="flex items-center justify-between px-5 py-1 sm:px-6 gap-3">
+    
+    <!-- Kiri: Per Page -->
+    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 shrink-0">
+      <span>Tampilkan</span>
+      <select
+        :value="perPage"
+        @change="perPage = Number($event.target.value); currentPage = 1"
+        class="h-7 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+      >
+        <option :value="5">5</option>
+        <option :value="10">10</option>
+        <option :value="25">25</option>
+        <option :value="50">50</option>
+      </select>
+      <span>data</span>
+    </div>
 
-      <!-- Badge Request Delete -->
-      <button v-if="requestDeleteCount > 0"
-        @click="toggleRequestDeleteFilter"
-        :class="[
-          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition',
-          filterRequestDelete
-            ? 'bg-gray-600 text-white'
-            : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-        ]">
-        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-        Request Delete
-        <span :class="[
-          'inline-flex items-center justify-center rounded-full w-4 h-4 text-[10px] font-bold',
-          filterRequestDelete ? 'bg-white text-gray-700' : 'bg-gray-300 text-gray-700 dark:bg-gray-500 dark:text-white'
-        ]">{{ requestDeleteCount }}</span>
-      </button>
-
-      <!-- Search -->
-      <div class="relative w-full sm:max-w-xs">
+    <!-- Kanan: Search + Tambah -->
+    <div class="flex items-center gap-3">
+      <div class="relative w-full sm:w-72">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -32,20 +31,25 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Cari nama, email, profesi..."
-          class="h-9 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+          placeholder="Cari . . . "
+          class="h-7 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         />
       </div>
 
-      <!-- Tombol Tambah -->
-      <button @click="$emit('add')"
-        class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition shrink-0">
+      <button
+        @click="$emit('add')"
+        class="inline-flex shrink-0 items-center gap-2 px-2 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Tambah Caregiver
       </button>
     </div>
+
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
     <div class="max-w-full overflow-x-auto custom-scrollbar">
       <table class="min-w-full">
@@ -100,32 +104,35 @@
                 : c.status === 'suspended'    ? 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
                 : c.status === 'pending'      ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
                 : c.status === 'request_delete' ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+                : c.status === 'deleted'      ? 'bg-red-50 text-red-600 dark:bg-gray-700 dark:text-gray-300'
                 : 'bg-gray-100 text-gray-600'
               ]">
-                {{ c.status === 'active' ? 'Aktif' : c.status === 'inactive' ? 'Nonaktif' : c.status === 'suspended' ? 'Suspended' : c.status === 'pending' ? 'Pending' : c.status === 'request_delete' ? 'Request Delete' : c.status }}
+                {{ c.status === 'active' ? 'Aktif' : c.status === 'inactive' ? 'Nonaktif' : c.status === 'suspended' ? 'Suspended' : c.status === 'pending' ? 'Pending' : c.status === 'request_delete' ? 'Request Delete' : c.status === 'deleted' ? 'Dihapus' : c.status }}
               </span>
             </td>
             <td class="px-5 py-4 sm:px-6">
               <div class="flex items-center gap-2">
                 <button @click="$emit('view', c)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition" title="Lihat">
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Lihat">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                 </button>
-                <button @click="openEditModal(c)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition" title="Edit">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button @click="$emit('delete', c)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition" title="Hapus">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+                <template v-if="c.status !== 'deleted'">
+                  <button @click="openEditModal(c)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Edit">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button @click="$emit('delete', c)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Hapus">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </template>
               </div>
             </td>
           </tr>
@@ -214,7 +221,7 @@
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
               <input v-model="infoForm.name" type="text" placeholder="Nama lengkap" :class="inputCls(infoErrors.name)" />
-              <p v-if="infoErrors.name" class="mt-1.5 text-xs text-error-500">{{ infoErrors.name }}</p>
+              <p v-if="infoErrors.name" class="mt-1.5 text-xs text-error-500">{{ infoErrors.name[0] }}</p>
             </div>
             <!-- Jenis Kelamin -->
             <div class="mb-4">
@@ -222,30 +229,41 @@
               <div class="relative">
                 <select v-model="infoForm.gender" :class="selectCls(infoErrors.gender, !!infoForm.gender)">
                   <option value="" disabled>Pilih jenis kelamin</option>
-                  <option value="male">Laki-laki</option>
-                  <option value="female">Perempuan</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
                 </select>
                 <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg class="stroke-current" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
               </div>
-              <p v-if="infoErrors.gender" class="mt-1.5 text-xs text-error-500">{{ infoErrors.gender }}</p>
+              <p v-if="infoErrors.gender" class="mt-1.5 text-xs text-error-500">{{ infoErrors.gender[0] }}</p>
             </div>
             <!-- Tempat Lahir -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
               <input v-model="infoForm.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls(infoErrors.birth_place)" />
-              <p v-if="infoErrors.birth_place" class="mt-1.5 text-xs text-error-500">{{ infoErrors.birth_place }}</p>
+              <p v-if="infoErrors.birth_place" class="mt-1.5 text-xs text-error-500">{{ infoErrors.birth_place[0] }}</p>
             </div>
             <!-- Tanggal Lahir -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tanggal Lahir <span class="text-red-500">*</span></label>
-              <input v-model="infoForm.birth_date" type="date" :max="maxBirthDate" :class="inputCls(infoErrors.birth_date)" />
-              <p v-if="infoErrors.birth_date" class="mt-1.5 text-xs text-error-500">{{ infoErrors.birth_date }}</p>
+              <div class="relative">
+                <flat-pickr
+                  v-model="infoForm.birth_date"
+                  :config="flatpickrConfig"
+                  placeholder="Pilih tanggal lahir"
+                  :class="inputCls(infoErrors.birth_date) + ' pr-11'"
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" />
+                  </svg>
+                </span>
+              </div>
             </div>
             <!-- Email -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-red-500">*</span></label>
               <input v-model="infoForm.email" type="email" placeholder="email@example.com" :class="inputCls(infoErrors.email)" />
-              <p v-if="infoErrors.email" class="mt-1.5 text-xs text-error-500">{{ infoErrors.email }}</p>
+              <p v-if="infoErrors.email" class="mt-1.5 text-xs text-error-500">{{ infoErrors.email[0] }}</p>
             </div>
             <!-- No HP -->
             <div class="mb-4">
@@ -256,13 +274,13 @@
                   :class="[infoErrors.phone ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
                     'h-11 flex-1 rounded-r-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90']" />
               </div>
-              <p v-if="infoErrors.phone" class="mt-1.5 text-xs text-error-500">{{ infoErrors.phone }}</p>
+              <p v-if="infoErrors.phone" class="mt-1.5 text-xs text-error-500">{{ infoErrors.phone[0] }}</p>
             </div>
             <!-- NIK -->
             <div class="mb-2">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">NIK <span class="text-red-500">*</span></label>
               <input v-model="infoForm.nik" type="text" placeholder="16 digit NIK" maxlength="16" :class="inputCls(infoErrors.nik)" />
-              <p v-if="infoErrors.nik" class="mt-1.5 text-xs text-error-500">{{ infoErrors.nik }}</p>
+              <p v-if="infoErrors.nik" class="mt-1.5 text-xs text-error-500">{{ infoErrors.nik[0] }}</p>
             </div>
             <div v-if="infoError" class="mt-3 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ infoError }}</div>
             <div class="mt-5 flex gap-3">
@@ -524,10 +542,16 @@ import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import AppSortIcon from '@/components/ui/AppSortIcon.vue'
-
+import flatPickr from 'vue-flatpickr-component'
+import 'flatpickr/dist/flatpickr.css'
+import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 const props = defineProps({ items: { type: Array, default: () => [] } })
 const emit  = defineEmits(['add', 'view', 'delete', 'updated'])
-
+const flatpickrConfig = computed(() => ({
+  locale:     Indonesian,
+  dateFormat: 'Y-m-d',
+  maxDate:    'today', 
+}))
 const filterRequestDelete = ref(false)
 
 const requestDeleteCount = computed(() =>
@@ -596,7 +620,7 @@ const validateInfo = () => {
     let age = today.getFullYear() - birth.getFullYear()
     const m = today.getMonth() - birth.getMonth()
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
+    // if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
   }
   if (!infoForm.value.email.trim()) e.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(infoForm.value.email)) e.email = 'Format email tidak valid.'

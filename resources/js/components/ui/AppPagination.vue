@@ -10,7 +10,7 @@
     <div class="flex items-center gap-3">
       
       <!-- Per page -->
-      <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+      <!-- <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
         <span>Tampilkan</span>
         <select
           :value="perPage"
@@ -23,7 +23,7 @@
           <option :value="50">50</option>
         </select>
         <span>baris</span>
-      </div>
+      </div> -->
 
       <!-- Tombol halaman -->
       <div class="flex items-center gap-1">

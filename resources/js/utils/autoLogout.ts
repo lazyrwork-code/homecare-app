@@ -1,8 +1,8 @@
 import axios from 'axios'
 import router from '@/router'
 
-// const TIMEOUT = 10 * 1000 // 10 detik (sementara test)
 const TIMEOUT = 30 * 60 * 1000 // 30 menit
+// const TIMEOUT = 10 * 1000 // 10 detik coba
 let timer: ReturnType<typeof setTimeout>
 
 const resetTimer = () => {
@@ -13,8 +13,13 @@ const resetTimer = () => {
     } catch (e) {
       console.error('Logout error', e)
     } finally {
+      const { useToastStore } = await import('@/stores/toastStore')
+      const toastStore = useToastStore()
+      toastStore.showToast('warning', 'Sesi Berakhir', 'Kamu otomatis keluar karena tidak aktif.')
+      sessionStorage.setItem('logout_reason', 'Kamu otomatis keluar karena tidak aktif.')
+      
       localStorage.removeItem('admin_user')
-      router.push('/signin')
+      setTimeout(() => router.push('/signin'), 2000) // delay biar toast sempat tampil
     }
   }, TIMEOUT)
 }

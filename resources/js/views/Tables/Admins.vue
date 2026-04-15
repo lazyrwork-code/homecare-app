@@ -75,7 +75,7 @@ const onAdminUpdated = (updatedUser) => {
       currentPageTitle="Admin"
     />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard>
+      <ComponentCard title = "Admin">
         <AdminTable
           :items="admins"
           @updated="onAdminUpdated"

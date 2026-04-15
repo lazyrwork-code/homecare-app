@@ -132,7 +132,7 @@ const validateName = () => {
   const v = form.value.name.trim()
   if (!v)                               errors.value.name = 'Nama wajib diisi.'
   else if (v.length < 3 || v.length > 60) errors.value.name = 'Panjang nama harus antara 3–60 karakter.'
-  else if (!/^[a-zA-Z0-9\s]+$/.test(v)) errors.value.name = 'Nama hanya boleh berisi huruf, angka, dan spasi.'
+  // else if (!/^[a-zA-Z0-9\s]+$/.test(v)) errors.value.name = 'Nama hanya boleh berisi huruf, angka, dan spasi.'
   else delete errors.value.name
 }
 const validateUsername = () => {
@@ -142,7 +142,7 @@ const validateUsername = () => {
   else if (v.length > 50)              errors.value.username = 'Maks 50 karakter.'
   else if (!/^[a-zA-Z0-9_]+$/.test(v)) errors.value.username = 'Hanya huruf, angka, dan underscore.'
   else delete errors.value.username
-  form.value.email = v ? `${v}@mail.com` : ''
+  form.value.email = v ? `${v}_${Date.now()}@mail.com` : ''
 }
 const validateRole = () => {
   const v = form.value.role.trim()

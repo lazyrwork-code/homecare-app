@@ -13,17 +13,17 @@ class AdminRepository implements AdminRepositoryInterface
 {
     public function all(): Collection
     {
-        return User::admins()->with('regions')->get();
+        return User::admins()->withTrashed()->with('regions')->get();
     }
 
     public function find(int $id): ?User
     {
-        return User::whereIn('role_id', [1, 2])->find($id);
+        return User::whereIn('role_id', [1, 2])->withTrashed()->find($id);
     }
 
     public function findWithRegions(int $id): ?User
     {
-        return User::whereIn('role_id', [1, 2])->with('regions')->find($id);
+        return User::whereIn('role_id', [1, 2])->withTrashed()->with('regions')->find($id);
     }
 
     public function store(array $validated, array $files = []): User
@@ -114,7 +114,7 @@ class AdminRepository implements AdminRepositoryInterface
 
     public function destroy(User $admin): void
     {
-        $admin->status = 'inactive';
+        $admin->status = 'deleted';
         $admin->save();
 
         $admin->delete();

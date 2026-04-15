@@ -19,6 +19,7 @@ class PenggunaRepository implements PenggunaRepositoryInterface
     public function all(): Collection
     {
         return User::pengguna()
+            ->withTrashed()
             ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
             ->get();
     }
@@ -26,6 +27,7 @@ class PenggunaRepository implements PenggunaRepositoryInterface
     public function find(int $id): ?User
     {
         return User::pengguna()
+            ->withTrashed()
             ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
             ->find($id);
     }
@@ -115,7 +117,7 @@ class PenggunaRepository implements PenggunaRepositoryInterface
 
     public function destroy(User $user): void
     {
-        $user->status = 'inactive';
+        $user->status = 'deleted';
         $user->save();
 
         $user->delete();

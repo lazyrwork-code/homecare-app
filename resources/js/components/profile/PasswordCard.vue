@@ -86,6 +86,7 @@
                 :type="show.new ? 'text' : 'password'"
                 placeholder="Password baru (min. 8 karakter)"
                 @blur="validate('new_password')"
+                @input="validate('new_password')"
                 :class="errors.new_password ? 'border-red-300' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                 class="h-11 w-full rounded-lg border bg-transparent px-4 pr-10 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90" />
               <button type="button" @click="show.new = !show.new"
@@ -184,13 +185,27 @@ const openModal = () => {
 const validate = (field) => {
   if (field === 'current_password') {
     if (!form.value.current_password) errors.value.current_password = 'Password lama wajib diisi.'
-    else delete errors.value.current_password
+    else delete errors.value.current_password  
   }
   if (field === 'new_password') {
     const v = form.value.new_password
-    if (!v)                errors.value.new_password = 'Password baru wajib diisi.'
-    else if (v.length < 8) errors.value.new_password = 'Minimal 8 karakter.'
-    else delete errors.value.new_password
+    if (!v) {
+      errors.value.new_password = 'Password baru wajib diisi.'
+    } else if (v.length < 8) {
+      errors.value.new_password = 'Password minimal 8 karakter.'
+    } else if (v.length > 20) {
+      errors.value.new_password = 'Password maksimal 20 karakter.'
+    } else if (!/[a-z]/.test(v)) {
+      errors.value.new_password = 'Password harus mengandung huruf kecil.'
+    } else if (!/[A-Z]/.test(v)) {
+      errors.value.new_password = 'Password harus mengandung huruf kapital.'
+    } else if (!/[0-9]/.test(v)) {
+      errors.value.new_password = 'Password harus mengandung angka.'
+    } else if (!/[^a-zA-Z0-9]/.test(v)) {
+      errors.value.new_password = 'Password harus mengandung karakter khusus (contoh: !@#$%).'
+    } else {
+      delete errors.value.new_password
+    }
   }
   if (field === 'new_password_confirmation') {
     if (form.value.new_password_confirmation !== form.value.new_password)
@@ -229,15 +244,18 @@ const savePassword = async () => {
     setTimeout(() => { showModal.value = false }, 1200)
 
   } catch (err) {
-    if (err.response?.status === 422) {
-      errors.value = err.response.data.errors || {}
+  if (err.response?.status === 422) {
+    const data = err.response.data
+    if (data.errors) {
+      errors.value = data.errors
     } else {
-      const msg = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
-      generalError.value = msg
-      emit('notify', { type: 'error', message: msg })
+      generalError.value = data.message || 'Validasi gagal.'
     }
-  } finally {
-    loading.value = false
+  } else {
+    const msg = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
+    generalError.value = msg
+    emit('notify', { type: 'error', message: msg })
   }
+}
 }
 </script>

@@ -10,6 +10,37 @@ import 'flatpickr/dist/flatpickr.css'
 import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
+const form = ref({
+  email:                 '',
+  phone:                 '',
+  password:              '',
+  password_confirmation: '',
+  name:                  '',
+  nik:                   '',
+  no_str:                '',
+  birth_place:           '',
+  birth_date:            '',
+  gender:                '',
+  profession:            '',
+  bidang_keahlian:       [],
+  description:           '',
+  photo_profile:         null,
+  ktp:                   null,
+  region_id:             '',
+  home_street_address:   '',
+  home_district:         '',
+  home_sub_district:     '',
+  home_city:             '',
+  home_province:         '',
+  home_postal_code:      '',
+  work_street_address:   '',
+  work_district:         '',
+  work_sub_district:     '',
+  work_city:             '',
+  work_province:         '',
+  work_postal_code:      '',
+})
+
 const router = useRouter()
 const loading             = ref(false)
 const generalError        = ref('')
@@ -32,23 +63,23 @@ const maxBirthDate = computed(() => {
 const flatpickrConfig = computed(() => ({
   locale:      Indonesian,
   dateFormat:  'Y-m-d',
-  maxDate:     maxBirthDate.value,
-  defaultDate: maxBirthDate.value,
+  maxDate:     'today',
+  // defaultDate: maxBirthDate.value,
 }))
 
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
 const isSuperAdmin = authUser.role_id == '1'
 console.log("isSuperAdmin",isSuperAdmin)
 
-if (!isSuperAdmin && authUser.region_id) {
-  selectedRegion.value  = { id: authUser.region_id, name: authUser.region_name }
-  form.value.region_id  = authUser.region_id
-}
 
 const selectedRegion = ref(null)
 const region = ref({
   keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null,
 })
+if (!isSuperAdmin && authUser.region_id) {
+  selectedRegion.value  = { id: authUser.region_id, name: authUser.region_name }
+  form.value.region_id  = authUser.region_id
+}
 
 const onRegionFocus = async () => {
   region.value.showDropdown = true
@@ -129,37 +160,6 @@ const addKeahlianFromInput = () => {
 const removeKeahlian = (k) => {
   form.value.bidang_keahlian = form.value.bidang_keahlian.filter((x) => x !== k)
 }
-
-const form = ref({
-  email:                 '',
-  phone:                 '',
-  password:              '',
-  password_confirmation: '',
-  name:                  '',
-  nik:                   '',
-  no_str:                '',
-  birth_place:           '',
-  birth_date:            '',
-  gender:                '',
-  profession:            '',
-  bidang_keahlian:       [],
-  description:           '',
-  photo_profile:         null,
-  ktp:                   null,
-  region_id:             '',
-  home_street_address:   '',
-  home_district:         '',
-  home_sub_district:     '',
-  home_city:             '',
-  home_province:         '',
-  home_postal_code:      '',
-  work_street_address:   '',
-  work_district:         '',
-  work_sub_district:     '',
-  work_city:             '',
-  work_province:         '',
-  work_postal_code:      '',
-})
 
 watch(sameAsHome, (val) => {
   if (val) {
@@ -635,7 +635,6 @@ const validateBirthDate = () => {
   const sel = new Date(v), minAge = new Date()
   minAge.setFullYear(minAge.getFullYear() - 17)
   if (sel > new Date()) errors.value.birth_date = 'Tidak boleh lebih dari hari ini.'
-  else if (sel > minAge) errors.value.birth_date = 'Minimal berusia 17 tahun.'
   else delete errors.value.birth_date
 }
 const validateGender = () => {
@@ -1097,7 +1096,7 @@ const closePreview = () => {
           <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-visible mb-5">
             <div class="bg-gray-50 dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
               <div class="flex items-center justify-between">
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja (Fasyankes)</h4>
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja</h4>
                 <label class="flex items-center gap-2 cursor-pointer select-none">
                   <div class="relative">
                     <input type="checkbox" v-model="sameAsHome" class="sr-only peer" />
@@ -1199,54 +1198,12 @@ const closePreview = () => {
                   <p v-if="errors.work_postal_code" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_postal_code) ? errors.work_postal_code[0] : errors.work_postal_code }}</p>
                 </div>
 
-                <!-- Fasyankes -->
+                <!-- Alamat Kerja  -->
                 <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                    <button v-if="!selectedFasyankes" type="button" @click="toggleFasyankesManual" class="text-xs text-brand-500 hover:text-brand-600 transition">
-                      {{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}
-                    </button>
-                  </div>
-
-                  <div v-if="selectedFasyankes && !fasyankesManual"
-                    class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
-                      <p class="text-xs text-gray-500 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
-                      <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
-                    </div>
-                    <button type="button" @click="clearFasyankes" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors mt-0.5">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-                    </button>
-                  </div>
-
-                  <textarea v-else-if="fasyankesManual" v-model="form.work_street_address" type="text" rows="2"
-                    placeholder="Nama dan alamat fasyankes" :class="inputCls('work_street_address')" />
-
-                  <div v-else class="relative">
-                    <textarea v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..." rows="2"
-                      @input="onFasyankesInput" @focus="onFasyankesFocus" @blur="onFasyankesBlur"
-                      :class="inputCls('work_street_address') + ' pr-10'" />
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
-                    </span>
-                    <div v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
-                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto">
-                      <template v-if="fasyankes.results.length > 0">
-                        <button v-for="item in fasyankes.results" :key="item.kode_satusehat" type="button"
-                          @mousedown.prevent="selectFasyankes(item)"
-                          class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
-                          <p class="text-xs text-gray-500 mt-0.5">{{ item.jenis_sarana }}</p>
-                          <p class="text-xs text-gray-400 mt-0.5 truncate">{{ item.alamat }}</p>
-                        </button>
-                      </template>
-                      <div v-else-if="fasyankes.keyword.length >= 3 && !fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">Fasyankes tidak ditemukan</div>
-                      <div v-else class="px-4 py-3 text-sm text-gray-400 text-center">Ketik minimal 3 karakter...</div>
-                    </div>
-                  </div>
-                  <p v-if="errors.work_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_street_address) ? errors.work_street_address[0] : errors.work_street_address }}</p>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
+                  <textarea v-model="form.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
+                  <p v-if="errors.home_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_street_address) ? errors.home_street_address[0] : errors.home_street_address }}</p>
                 </div>
 
               </div>
@@ -1442,8 +1399,11 @@ const closePreview = () => {
     <Teleport to="body">
       <div v-if="showDocumentModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="showDocumentModal = false" />
-        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-          <div class="flex items-center justify-between mb-5">
+
+        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[90vh]">
+
+          <!-- Header — tidak ikut scroll -->
+          <div class="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
             <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Tambah Dokumen</h4>
             <button type="button" @click="showDocumentModal = false"
               class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition">
@@ -1452,14 +1412,26 @@ const closePreview = () => {
               </svg>
             </button>
           </div>
-          <DocumentUploader :caregiver-id="0" :offline-mode="true" :initial-documents="[]"
-            @queued="onDocumentQueued" @deleted="onDocumentRemoved" />
-          <div class="mt-5 flex justify-end">
+
+          <!-- Body — bisa scroll -->
+          <div class="flex-1 overflow-y-auto px-6 py-5">
+            <DocumentUploader
+              :caregiver-id="0"
+              :offline-mode="true"
+              :initial-documents="[]"
+              @queued="onDocumentQueued"
+              @deleted="onDocumentRemoved"
+            />
+          </div>
+
+          <!-- Footer — tidak ikut scroll -->
+          <div class="shrink-0 px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex justify-end">
             <button type="button" @click="showDocumentModal = false"
               class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition">
               Selesai
             </button>
           </div>
+
         </div>
       </div>
     </Teleport>

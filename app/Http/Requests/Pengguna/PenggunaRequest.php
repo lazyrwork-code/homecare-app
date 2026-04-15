@@ -54,7 +54,7 @@ class PenggunaRequest extends FormRequest
             'phone.min'              => 'No. Telp minimal 9 digit.',
             'phone.max'              => 'No. Telp maksimal 20 digit.',
             'gender.in'              => 'Jenis kelamin tidak valid.',
-            'birth_date.before_or_equal' => 'Pengguna harus berusia minimal 17 tahun.',
+            // 'birth_date.before_or_equal' => 'Pengguna harus berusia minimal 17 tahun.',
             'password.required'      => 'Password wajib diisi.',
             'password.min'           => 'Password minimal 8 karakter.',
             'password.confirmed'     => 'Konfirmasi password tidak cocok.',
