@@ -55,7 +55,7 @@ Route::get('/test-token', function () {
     }
 });
 
-Route::prefix('admin')->group(function () {
+Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])->group(function () {
     Route::get('me', [PenggunaWebProfileController::class, 'showMe'])->middleware('auth');
 
     //Wilayah Sync

@@ -69,7 +69,7 @@ const confirmDelete = async () => {
       currentPageTitle="Pengguna"
     />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard>
+      <ComponentCard title="Pengguna">
         <UserTable
           :items="users"
           @updated="onUserUpdated"

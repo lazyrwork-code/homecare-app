@@ -1,10 +1,26 @@
 <template>
-  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-    <div class="flex items-center justify-between px-5 py-4 sm:px-6">
-      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Admin</h2>
+  <!-- Toolbar -->
+  <div class="flex items-center justify-between px-5 py-1 sm:px-6 gap-3">
+    
+    <!-- Kiri: Per Page -->
+    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 shrink-0">
+      <span>Tampilkan</span>
+      <select
+        :value="perPage"
+        @change="perPage = Number($event.target.value); currentPage = 1"
+        class="h-7 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+      >
+        <option :value="5">5</option>
+        <option :value="10">10</option>
+        <option :value="25">25</option>
+        <option :value="50">50</option>
+      </select>
+      <span>data</span>
+    </div>
 
-      <!-- Search -->
-      <div class="relative w-full sm:max-w-xs">
+    <!-- Kanan: Search + Tambah -->
+    <div class="flex items-center gap-3">
+      <div class="relative w-full sm:w-72">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -14,14 +30,14 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Cari nama, username, jabatan, wilayah..."
-          class="h-9 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+          placeholder="Cari . . . "
+          class="h-7 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         />
       </div>
 
       <button
         @click="$emit('add')"
-        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+        class="inline-flex shrink-0 items-center gap-2 px-2 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -30,14 +46,18 @@
       </button>
     </div>
 
+  </div>
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+  
+
     <div class="max-w-full overflow-x-auto custom-scrollbar">
       <table class="min-w-full">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-700">
-            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('email')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Nama <AppSortIcon field="name" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('email')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Admin <AppSortIcon field="name" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6" @click="setSort('username')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Username <AppSortIcon field="username" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6" @click="setSort('role')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Jabatan <AppSortIcon field="role" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
-            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('region')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Wilayah <AppSortIcon field="region" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <th class="px-5 py-3 text-left sm:px-6" @click="setSort('region_name')"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Wilayah <AppSortIcon field="region" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
@@ -77,12 +97,14 @@
             <!-- Status -->
             <td class="px-5 py-4 sm:px-6">
               <span
-                :class="u.status === 'active'
-                  ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'"
+                :class="{
+                  'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500': u.status === 'active',
+                  'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400': u.status === 'inactive',
+                  'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400': u.status === 'deleted',
+                }"
                 class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
               >
-                {{ u.status === 'active' ? 'Aktif' : 'Nonaktif' }}
+                {{ u.status === 'active' ? 'Aktif' : u.status === 'deleted' ? 'Dihapus' : 'Nonaktif' }}
               </span>
             </td>
 
@@ -91,7 +113,7 @@
               <div class="flex items-center gap-2">
                 <button
                   @click="$emit('view', u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
                   title="Lihat"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -99,25 +121,27 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                 </button>
-                <!-- Tombol edit → buka modal -->
-                <button
-                  @click="openEditModal(u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition"
-                  title="Edit"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button
-                  @click="$emit('delete', u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
-                  title="Hapus"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+                <template v-if="u.status !== 'deleted'">
+                  <!-- Tombol edit → buka modal -->
+                  <button
+                    @click="openEditModal(u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                    title="Edit"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button
+                    @click="$emit('delete', u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                    title="Hapus"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </template>
               </div>
             </td>
 
@@ -450,7 +474,7 @@ const sourceItems = computed(() => props.items)
 const {
   search, sortKey, sortDir, currentPage, perPage,
   setSort, paginatedItems, totalPages, rangeStart, rangeEnd, visiblePages,
-} = useDataTable(sourceItems, ['name', 'username', 'role', 'region'])
+} = useDataTable(sourceItems, ['name', 'username', 'role', 'region_name'])
 
 // ── State ─────────────────────────────────────────────────
 const showEditModal = ref(false)

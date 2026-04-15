@@ -40,7 +40,7 @@ class CaregiverRequest extends FormRequest
             'birth_place'   => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
             'birth_date'    => [$isStore ? 'required' : 'sometimes', 'date'],
             'no_str'        => [$isStore ? 'required' : 'string', 'max:255'],
-            'gender'        => [$isStore ? 'required' : 'sometimes', 'in:male,female'],
+            'gender'        => [$isStore ? 'required' : 'sometimes', 'in:Laki-laki,Perempuan'],
             'profession'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
             'status'        => ['sometimes'],
             'description'   => ['nullable', 'string'],

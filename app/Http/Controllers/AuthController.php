@@ -28,8 +28,17 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if ($user->status !== 'active') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda telah dinonaktifkan.',
+                'reason'  => 'account_inactive',
+            ], 403);
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('last_activity', time());
 
         return response()->json([
             'success' => true,

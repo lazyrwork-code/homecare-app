@@ -1,11 +1,27 @@
 <template>
-  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
-    <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <h2 class="text-lg font-semibold text-gray-700 dark:text-white/80">Pengguna</h2>
+  <!-- Toolbar -->
+  <div class="flex items-center justify-between px-5 py-1 sm:px-6 gap-3">
+    
+    <!-- Kiri: Per Page -->
+    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 shrink-0">
+      <span>Tampilkan</span>
+      <select
+        :value="perPage"
+        @change="perPage = Number($event.target.value); currentPage = 1"
+        class="h-7 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+      >
+        <option :value="5">5</option>
+        <option :value="10">10</option>
+        <option :value="25">25</option>
+        <option :value="50">50</option>
+      </select>
+      <span>data</span>
+    </div>
 
-      <!-- Search -->
-      <div class="relative w-full sm:max-w-xs">
+    <!-- Kanan: Search + Tambah -->
+    <div class="flex items-center gap-3">
+      <div class="relative w-full sm:w-72">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -15,14 +31,14 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Cari nama, email, no hp..."
-          class="h-9 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+          placeholder="Cari . . . "
+          class="h-7 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         />
       </div>
 
       <button
         @click="$emit('add')"
-        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shrink-0"
+        class="inline-flex shrink-0 items-center gap-2 px-2 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -30,6 +46,10 @@
         Tambah Pengguna
       </button>
     </div>
+
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
     <div class="max-w-full overflow-x-auto custom-scrollbar">
       <table class="min-w-full">
@@ -71,22 +91,25 @@
 
             <!-- Status -->
             <td class="px-5 py-4 sm:px-6">
-              <span :class="[
-                'rounded-full px-2 py-0.5 text-theme-xs font-medium',
-                u.status === 'active'
-                  ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
-                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
-              ]">
-                {{ u.status === 'active' ? 'Aktif' : 'Nonaktif' }}
-              </span>
-            </td>
-
+              <span
+              :class="{
+                'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500': u.status === 'active',
+                'bg-gray-50 text-gray-700 dark:bg-gray-800 dark:text-white': u.status === 'inactive',
+                'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400': u.status === 'suspended',
+                'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400': u.status === 'deleted',
+              }"
+              class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+              >
+              {{ u.status === 'active' ? 'Aktif' : u.status === 'inactive' ? 'Nonaktif' : u.status === 'suspended' ? 'Suspended' : 'Dihapus' }}
+            </span>
+          </td>
+            
             <!-- Action -->
             <td class="px-5 py-4 sm:px-6">
               <div class="flex items-center gap-2">
                 <button
                   @click="$emit('view', u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 transition"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
                   title="Lihat"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -94,24 +117,27 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                 </button>
-                <button
-                  @click="openEditModal(u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 dark:bg-yellow-500/10 dark:text-yellow-400 transition"
-                  title="Edit"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button
-                  @click="$emit('delete', u)"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 transition"
-                  title="Hapus"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+
+                <template v-if="u.status !== 'deleted'">
+                  <button
+                    @click="openEditModal(u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                    title="Edit"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button
+                    @click="$emit('delete', u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                    title="Hapus"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </template>
               </div>
             </td>
 
@@ -194,7 +220,7 @@
             <!-- Nama -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Nama <span class="text-red-500">*</span>
+                Nama
               </label>
               <input v-model="editForm.name" type="text" placeholder="Masukkan nama"
                 @input="validateForm" @blur="validateForm"
@@ -279,7 +305,7 @@
             <!-- Jenis Kelamin -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Jenis Kelamin <span class="text-red-500">*</span>
+                Jenis Kelamin
               </label>
               <div class="relative">
                 <select v-model="editForm.gender" @change="validateForm"
@@ -287,13 +313,15 @@
                     editErrors.gender
                       ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
                       : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700',
-                    editForm.gender ? 'text-gray-800 dark:text-white/90' : 'text-gray-400',
+                    editForm.gender
+                      ? 'text-gray-800 dark:text-white/90'
+                      : 'text-gray-800 dark:text-white/90',
                   ]"
                   class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
                 >
                   <option value="" disabled>Pilih jenis kelamin</option>
-                  <option value="male"   class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
-                  <option value="female" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
+                  <option value="Laki-laki"   class="text-gray-700 dark:bg-gray-200 dark:text-gray-400">Laki-laki</option>
+                  <option value="Perempuan" class="text-gray-700 dark:bg-gray-200 dark:text-gray-400">Perempuan</option>
                 </select>
                 <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                   <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -309,7 +337,7 @@
             <!-- Tempat Lahir -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Tempat Lahir <span class="text-red-500">*</span>
+                Tempat Lahir
               </label>
               <input v-model="editForm.birth_place" type="text" placeholder="Kota kelahiran"
                 @input="validateForm" @blur="validateForm"
@@ -326,7 +354,7 @@
             <!-- Tanggal Lahir -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Tanggal Lahir <span class="text-red-500">*</span>
+                Tanggal Lahir
               </label>
               <div class="relative">
                 <flat-pickr
@@ -492,7 +520,7 @@ const maxBirthDate = (() => {
 const flatpickrConfig = {
   locale:     Indonesian,
   dateFormat: 'Y-m-d',
-  maxDate:    maxBirthDate,
+  maxDate:    'today',
 }
 
 // ── State ─────────────────────────────────────────────────
@@ -591,23 +619,22 @@ const validateForm = () => {
   else if (p.length < 9 || p.length > 13)
     editErrors.value.phone = 'Nomor harus 9–13 digit (tanpa +62).'
 
-  if (!editForm.value.gender)
-    editErrors.value.gender = 'Jenis kelamin wajib dipilih.'
+  // if (!editForm.value.gender)
+    // editErrors.value.gender = 'Jenis kelamin wajib dipilih.'
 
-  if (!editForm.value.birth_place.trim())
-    editErrors.value.birth_place = 'Tempat lahir wajib diisi.'
+  // if (!editForm.value.birth_place.trim()) editErrors.value.birth_place = 'Tempat lahir wajib diisi.'
 
-  if (!editForm.value.birth_date) {
-    editErrors.value.birth_date = 'Tanggal lahir wajib diisi.'
-  } else {
-    const today = new Date()
-    const birth = new Date(editForm.value.birth_date)
-    let age = today.getFullYear() - birth.getFullYear()
-    const m = today.getMonth() - birth.getMonth()
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    if (age < 17)
-      editErrors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
-  }
+  // if (!editForm.value.birth_date) {
+  //   editErrors.value.birth_date = 'Tanggal lahir wajib diisi.'
+  // } else {
+  //   const today = new Date()
+  //   const birth = new Date(editForm.value.birth_date)
+  //   let age = today.getFullYear() - birth.getFullYear()
+  //   const m = today.getMonth() - birth.getMonth()
+  //   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+  //   if (age < 17)
+  //     editErrors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
+  // }
 }
 
 // ── Submit ────────────────────────────────────────────────

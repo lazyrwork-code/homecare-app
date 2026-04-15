@@ -70,7 +70,7 @@ onMounted(async () => {
       currentPageTitle="Caregiver"
     />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard>
+      <ComponentCard title="Caregiver">
         <CaregiverTable
           :items="caregivers"
           @add="handleAdd"

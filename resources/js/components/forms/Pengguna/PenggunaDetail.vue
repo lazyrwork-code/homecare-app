@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import flatPickr from 'vue-flatpickr-component'
@@ -16,9 +16,12 @@ const formatDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+
 const user        = ref(null)
 const pageLoading = ref(true)
 const pageError   = ref('')
+
+const isDeleted = computed(() => user.value?.status === 'deleted')
 
 // ── Toggle status ─────────────────────────────────────────
 const toggleLoading   = ref(false)
@@ -81,7 +84,7 @@ const maxBirthDate = (() => {
 const flatpickrConfig = {
   locale:     Indonesian,
   dateFormat: 'Y-m-d',
-  maxDate:    maxBirthDate,
+  maxDate:    'today',
 }
 
 onMounted(async () => {
@@ -242,8 +245,7 @@ const validateEditProfile = () => {
     let age = today.getFullYear() - birth.getFullYear()
     const m = today.getMonth() - birth.getMonth()
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    if (age < 17)
-      editProfileErrors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
+    // if (age < 17) editProfileErrors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
   }
 }
 
@@ -326,7 +328,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <div class="bg-white dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <button @click="router.push('/pengguna')"
+                <button @click="router.push('/pengguna')" 
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
                   title="Kembali">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -341,6 +343,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                     user.status === 'active'    ? 'bg-blue-50 text-blue-700 dark:bg-success-500/15 dark:text-success-500'  : '',
                     user.status === 'inactive'  ? 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400'          : '',
                     user.status === 'suspended' ? 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'  : '',
+                    user.status === 'deleted'   ? 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400'  : '',
                   ]">
                   <span
                     :class="[
@@ -348,13 +351,16 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                       user.status === 'active'    ? 'bg-blue-500'  : '',
                       user.status === 'inactive'  ? 'bg-error-500'    : '',
                       user.status === 'suspended' ? 'bg-warning-500'  : '',
+                      user.status === 'deleted'   ? 'bg-red-500'  : '',
                     ]" />
-                  {{ user.status === 'active' ? 'Aktif' : user.status === 'inactive' ? 'Nonaktif' : 'Suspended' }}
+                  {{ user.status === 'active' ? 'Aktif' : user.status === 'inactive' ? 'Nonaktif' : user.status === 'suspended' ? 'Suspended' : 'Dihapus' }}
                 </span>
               </div>
               <div class="flex items-center gap-2">
                 <button
                   @click="openToggleModal"
+                  :disabled="isDeleted"
+                  :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 transition">
                   <!-- <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
@@ -370,6 +376,8 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
               <button @click="openEditProfileModal"
+               :disabled="isDeleted"
+               :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -381,7 +389,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
               <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 mb-5">
                 <div class="shrink-0">
                   <img
-                    :src="user.profile_photo_url || '/images/user/default.jpg'"
+                    :src="user.profile_photo_url || '/images/user/default.png'"
                     :alt="user.name"
                     class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
                   />
@@ -401,7 +409,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 </div>
                 <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jenis Kelamin</p>
-                  <p class="text-sm text-gray-800 dark:text-white/90">{{ genderLabel(user.gender) }}</p>
+                  <p class="text-sm text-gray-800 dark:text-white/90">{{ user.gender }}</p>
                 </div>
                 <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
@@ -419,7 +427,10 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <div>
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white dark:border-gray-800 dark:bg-transparent">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
-              <button @click="showResetModal = true"
+              <button 
+                @click="showResetModal = true" 
+                :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
+                :disabled="isDeleted"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -565,8 +576,8 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                   class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
                 >
                   <option value="" disabled>Pilih jenis kelamin</option>
-                  <option value="male"   class="text-gray-700 bg-white dark:text-gray-400">Laki-laki</option>
-                  <option value="female" class="text-gray-700 bg-white dark:text-gray-400">Perempuan</option>
+                  <option value="Laki-laki"   class="text-gray-700 bg-white dark:text-gray-400">Laki-laki</option>
+                  <option value="Perempuan" class="text-gray-700 bg-white dark:text-gray-400">Perempuan</option>
                 </select>
                 <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                   <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">

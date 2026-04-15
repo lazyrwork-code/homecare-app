@@ -52,10 +52,10 @@
             <span v-if="user?.region_names?.length" class="text-sm font-medium text-gray-800 dark:text-white/90">
               {{ user.region_names.join(', ') }}
             </span>
-            <span v-else class="text-sm font-medium text-gray-800 dark:text-white/90">Semua Wilayah</span>
+            <span v-else class="text-sm font-medium text-gray-800 dark:text-white/90">-</span>
           </div>
           <p v-else class="text-sm font-medium text-gray-800 dark:text-white/90">
-            {{ user?.region_name || 'Semua Wilayah' }}
+            {{ user?.region_name || '-' }}
           </p>
         </div>
       </div>
@@ -132,21 +132,23 @@
 
           <!-- Jabatan -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jabatan</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jabatan<span class="text-red-500">*</span></label>
             <input v-model="form.role" type="text" placeholder="Jabatan"
               :disabled="user?.role_id !== 1"
+              @blur="user?.role_id === 1 && validate('role')"
               :class="user?.role_id !== 1
                 ? 'cursor-not-allowed bg-gray-100 text-gray-400 border-gray-200 dark:bg-white/[0.03] dark:text-white/30 dark:border-gray-700'
-                : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:bg-white/[0.03] dark:border-gray-700 dark:text-white/30'"
-              class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900" />
+                : 'bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:bg-transparent dark:border-gray-700 dark:text-white/90'"
+              class="h-11 w-full rounded-lg border px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900" />
             <p v-if="user?.role_id !== 1" class="mt-1 text-xs text-gray-400">
               Jabatan hanya dapat diubah oleh Superadmin.
             </p>
+            <p v-if="errors.role" class="mt-1 text-xs text-red-500">{{ errors.role }}</p> 
           </div>
 
           <!-- Wilayah Superadmin -->
           <div v-if="user?.role_id === 1">
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah Kerja</label>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah Kerja<span class="text-red-500">*</span></label>
             <div
               class="min-h-[44px] w-full rounded-lg border px-3 py-2 flex flex-wrap gap-1.5 transition cursor-text"
               :class="showRegionDropdown ? 'border-brand-300 ring-3 ring-brand-500/10' : 'border-gray-300 dark:border-gray-700'"
@@ -192,6 +194,7 @@
                 {{ regionKeyword.length > 0 ? 'Wilayah tidak ditemukan' : 'Ketik untuk mencari wilayah' }}
               </div>
             </div>
+            <p v-if="errors.region" class="mt-1 text-xs text-red-500">{{ errors.region }}</p>
           </div>
 
           <!-- Wilayah Admin: readonly -->
@@ -430,7 +433,7 @@ const validate = (field) => {
   if (field === 'name') {
     const v = form.value.name
     if (!v)                             errors.value.name = 'Nama wajib diisi.'
-    else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.name = 'Hanya huruf.'
+    // else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.name = 'Hanya huruf.'
     else if (v.length > 255)           errors.value.name = 'Maks 255 karakter.'
     else delete errors.value.name
   }
@@ -441,11 +444,28 @@ const validate = (field) => {
     else if (v.length > 50)              errors.value.username = 'Maks 50 karakter.'
     else delete errors.value.username
   }
+
+  if (field === 'role') {
+    if (!form.value.role) errors.value.role = 'Jabatan wajib diisi.'
+    else delete errors.value.role
+  }
+
+  if (field === 'region') {
+    if (user.value?.role_id === 1) {
+      if (form.value.region_ids.length === 0) errors.value.region = 'Wilayah wajib dipilih.'
+      else delete errors.value.region
+    } else {
+      // Admin: region_id dari user, tidak bisa diubah, skip validasi
+      delete errors.value.region
+    }
+  }
 }
 
 const saveProfile = async () => {
   validate('name')
   validate('username')
+  validate('role') 
+  validate('region')
   if (Object.keys(errors.value).filter(k => errors.value[k]).length > 0) return
 
   loading.value = true

@@ -21,9 +21,9 @@ class CaregiverRepository
 
     public function all(): Collection
     {
-        return CaregiverProfile::with('user')
+        return CaregiverProfile::with(['user' => fn($q) => $q->withTrashed()])
             ->whereHas('user', function ($q) {
-                $q->whereNull('deleted_at');
+                $q->withTrashed();
                 if ($this->regionId()) {
                     $q->where('region_id', $this->regionId());
                 }
@@ -33,8 +33,12 @@ class CaregiverRepository
 
     public function find(int $id): ?CaregiverProfile
     {
-        return CaregiverProfile::with(['user', 'documents'])
+        return CaregiverProfile::with([
+                'user'      => fn($q) => $q->withTrashed(),
+                'documents',
+            ])
             ->whereHas('user', function ($q) {
+                $q->withTrashed();
                 if ($this->regionId()) {
                     $q->where('region_id', $this->regionId());
                 }
@@ -201,10 +205,10 @@ class CaregiverRepository
     public function destroy(CaregiverProfile $profile): void
     {
         DB::transaction(function () use ($profile) {
-            $profile->status = 'inactive';
+            $profile->status = 'deleted';
             $profile->save();
 
-            $profile->user->status = 'inactive';
+            $profile->user->status = 'deleted';
             $profile->user->save();
 
             CaregiverSession::where('user_id', $profile->user_id)->delete();

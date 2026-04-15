@@ -12,6 +12,8 @@ import DocumentUploader from '@/components/common/DocumentUploader.vue'
 const route  = useRoute()
 const router = useRouter()
 
+const previewPhoto = ref(null)
+const previewPhotoType = ref('profile')
 const caregiver   = ref(null)
 const pageLoading = ref(true)
 const pageError   = ref('')
@@ -37,7 +39,7 @@ const statusDot = (v) => ({
 })[v] ?? 'bg-gray-400'
 
 const maxBirthDate    = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 17); return d.toISOString().split('T')[0] })()
-const flatpickrConfig = { locale: Indonesian, dateFormat: 'Y-m-d', maxDate: maxBirthDate }
+const flatpickrConfig = { locale: Indonesian, dateFormat: 'Y-m-d', maxDate: 'today' }
 
 const keahlianOptions = [
   'Perawatan Lansia','Perawatan Pasca Operasi','Fisioterapi','Perawatan Luka',
@@ -149,7 +151,7 @@ const validateEditInfo = () => {
     let age = today.getFullYear() - birth.getFullYear()
     const m = today.getMonth() - birth.getMonth()
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
+    // if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
   }
   if (!editInfoForm.value.email.trim()) e.email = 'Email wajib diisi.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editInfoForm.value.email)) e.email = 'Format email tidak valid.'
@@ -227,6 +229,22 @@ const onRegionInput = () => {
     finally { regionSearch.value.loading = false }
   }, 400)
 }
+
+const onRegionFocus = async () => {
+  regionSearch.value.showDropdown = true
+  if (regionSearch.value.results.length === 0 && regionSearch.value.keyword.length === 0) {
+    regionSearch.value.loading = true
+    try {
+      const res = await axios.get('/admin/regions', { params: { limit: 10 } })
+      regionSearch.value.results = res.data.data || []
+    } catch {
+      regionSearch.value.results = []
+    } finally {
+      regionSearch.value.loading = false
+    }
+  }
+}
+
 const selectRegion = (item) => {
   selectedRegion.value = item; editTentangForm.value.region_id = item.id
   regionSearch.value.showDropdown = false; regionSearch.value.keyword = ''
@@ -269,12 +287,30 @@ const openEditTentang = () => {
   editTentangErrors.value = {}
   showEditTentangModal.value = true
 }
+
 const validateEditTentang = () => {
   const e = {}
   if (!editTentangForm.value.profession) e.profession = 'Wajib dipilih.'
+  if (!editTentangForm.value.region_id) e.region_id = 'Wilayah wajib dipilih.'
+  if (!editTentangForm.value.no_str) {
+    e.no_str = 'Nomor STR wajib diisi.'
+  } else if (!/^\d+$/.test(editTentangForm.value.no_str)) {
+    e.no_str = 'Nomor STR hanya boleh berisi angka.'
+  } else if (editTentangForm.value.no_str.length < 7) {
+    e.no_str = 'Nomor STR minimal 7 digit.'
+  } else if (editTentangForm.value.no_str.length > 20) {
+    e.no_str = 'Nomor STR maksimal 20 digit.'
+  }
+  if (!editTentangForm.value.bidang_keahlian.length) {
+    e.bidang_keahlian = 'Bidang keahlian wajib diisi minimal 1.'
+  }
+  if (!editTentangForm.value.description.trim()) {
+    e.description = 'Deskripsi wajib diisi.'
+  }
   editTentangErrors.value = e
   return Object.keys(e).length === 0
 }
+
 const confirmEditTentang = async () => {
   if (!validateEditTentang()) return
   editTentangLoading.value = true; editTentangError.value = ''
@@ -350,23 +386,6 @@ const onHomeDistrictSelect = async (e) => {
   catch { homeOptions.value.villages = [] } finally { homeLoadings.value.villages = false }
 }
 const onHomeVillageSelect = (e) => { editAlamatForm.value.home_sub_district = e.target.value; delete editAlamatErrors.value.home_sub_district }
-const toggleHomeManual = (field) => {
-  homeManual.value[field] = !homeManual.value[field]
-  if (field === 'province') {
-    editAlamatForm.value.home_province = ''; editAlamatForm.value.home_city = ''; editAlamatForm.value.home_district = ''; editAlamatForm.value.home_sub_district = ''
-    homeCodes.value = { province: '', city: '', district: '' }
-    homeOptions.value = { provinces: homeOptions.value.provinces, cities: [], districts: [], villages: [] }
-    homeManual.value.city = false; homeManual.value.district = false; homeManual.value.sub_district = false
-  } else if (field === 'city') {
-    editAlamatForm.value.home_city = ''; editAlamatForm.value.home_district = ''; editAlamatForm.value.home_sub_district = ''
-    homeCodes.value.city = ''; homeCodes.value.district = ''; homeOptions.value.cities = []; homeOptions.value.districts = []; homeOptions.value.villages = []
-    homeManual.value.district = false; homeManual.value.sub_district = false
-  } else if (field === 'district') {
-    editAlamatForm.value.home_district = ''; editAlamatForm.value.home_sub_district = ''
-    homeCodes.value.district = ''; homeOptions.value.districts = []; homeOptions.value.villages = []
-    homeManual.value.sub_district = false
-  } else if (field === 'sub_district') { editAlamatForm.value.home_sub_district = ''; homeOptions.value.villages = [] }
-}
 
 // Work address cascade
 const workCodes    = ref({ province: '', city: '', district: '' })
@@ -409,23 +428,6 @@ const onWorkDistrictSelect = async (e) => {
   catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
 }
 const onWorkVillageSelect = (e) => { editAlamatForm.value.work_sub_district = e.target.value; delete editAlamatErrors.value.work_sub_district }
-const toggleWorkManual = (field) => {
-  workManual.value[field] = !workManual.value[field]
-  if (field === 'province') {
-    editAlamatForm.value.work_province = ''; editAlamatForm.value.work_city = ''; editAlamatForm.value.work_district = ''; editAlamatForm.value.work_sub_district = ''
-    workCodes.value = { province: '', city: '', district: '' }
-    workOptions.value = { provinces: workOptions.value.provinces, cities: [], districts: [], villages: [] }
-    workManual.value.city = false; workManual.value.district = false; workManual.value.sub_district = false
-  } else if (field === 'city') {
-    editAlamatForm.value.work_city = ''; editAlamatForm.value.work_district = ''; editAlamatForm.value.work_sub_district = ''
-    workCodes.value.city = ''; workCodes.value.district = ''; workOptions.value.cities = []; workOptions.value.districts = []; workOptions.value.villages = []
-    workManual.value.district = false; workManual.value.sub_district = false
-  } else if (field === 'district') {
-    editAlamatForm.value.work_district = ''; editAlamatForm.value.work_sub_district = ''
-    workCodes.value.district = ''; workOptions.value.districts = []; workOptions.value.villages = []
-    workManual.value.sub_district = false
-  } else if (field === 'sub_district') { editAlamatForm.value.work_sub_district = ''; workOptions.value.villages = [] }
-}
 
 // Fasyankes
 const selectedFasyankes = ref(null)
@@ -499,8 +501,6 @@ const openEditAlamat = async () => {
   }
   homeCodes.value  = { province: '', city: '', district: '' }
   workCodes.value  = { province: '', city: '', district: '' }
-  homeManual.value = { province: true, city: true, district: true, sub_district: true }
-  workManual.value = { province: true, city: true, district: true, sub_district: true }
   sameAsHome.value = false
   selectedFasyankes.value = null; fasyankesManual.value = true
   editAlamatError.value = ''; editAlamatErrors.value = {}
@@ -730,8 +730,25 @@ const confirmDelete   = async () => {
             <div class="p-5 bg-white dark:bg-transparent">
               <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 mb-5">
                 <div class="shrink-0">
-                  <img :src="caregiver.photo_profile || '/images/user/default.jpg'" :alt="caregiver.name"
-                    class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20" />
+                  <div
+                    class="relative group cursor-pointer w-20 h-20"
+                    @click="previewPhoto = caregiver.photo_profile || '/images/user/default.jpg'; previewPhotoType = 'profile'"
+                  >
+                    <img
+                      :src="caregiver.photo_profile || '/images/user/default.jpg'"
+                      :alt="caregiver.name"
+                      class="w-20 h-20 rounded-full object-cover ring-4 ring-brand-100 dark:ring-brand-500/20"
+                    />
+                    <div class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943
+                            9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                      </svg>
+                    </div>
+                  </div>
                 </div>
                 <div class="flex-1 text-center sm:text-left">
                   <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ caregiver.name }}</h2>
@@ -740,8 +757,12 @@ const confirmDelete   = async () => {
               </div>
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
+                  <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Nama</p>
+                  <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.name }}</p>
+                </div>
+                <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Jenis Kelamin</p>
-                  <p class="text-sm text-gray-800 dark:text-white/90">{{ genderLabel(caregiver.gender) }}</p>
+                  <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.gender }}</p>
                 </div>
                 <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
@@ -829,6 +850,7 @@ const confirmDelete   = async () => {
                     <dd v-else class="text-sm text-gray-400">—</dd>
                   </dl>
                 </div>
+
                 <!-- Alamat Kerja -->
                 <div>
                   <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Alamat Kerja</p>
@@ -857,12 +879,21 @@ const confirmDelete   = async () => {
               <!-- Foto KTP -->
               <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Foto KTP</p>
-                <div v-if="caregiver.ktp" class="relative group w-fit">
-                  <img :src="caregiver.ktp" alt="Foto KTP" class="h-32 w-52 object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
-                  <a :href="caregiver.ktp" target="_blank"
-                    class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span class="text-white text-xs font-medium">Lihat Penuh</span>
-                  </a>
+                <div v-if="caregiver.ktp" class="relative group w-fit cursor-pointer"
+                  @click="previewPhoto = caregiver.ktp; previewPhotoType = 'ktp'">
+                  <img
+                    :src="caregiver.ktp"
+                    alt="Foto KTP"
+                    class="h-32 w-52 object-cover rounded-lg border border-gray-200 dark:border-gray-700"
+                  />
+                  <div class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                  </div>
                 </div>
                 <p v-else class="text-sm text-gray-400">—</p>
               </div>
@@ -1059,8 +1090,8 @@ const confirmDelete   = async () => {
               <div class="relative">
                 <select v-model="editInfoForm.gender" :class="selectCls(editInfoErrors.gender, !!editInfoForm.gender)">
                   <option value="" disabled>Pilih jenis kelamin</option>
-                  <option value="male">Laki-laki</option>
-                  <option value="female">Perempuan</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
                 </select>
                 <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg class="stroke-current" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
               </div>
@@ -1148,49 +1179,103 @@ const confirmDelete   = async () => {
               </div>
               <p v-if="editTentangErrors.profession" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.profession }}</p>
             </div>
-            <!-- Wilayah (superadmin only) -->
-            <div v-if="isSuperAdmin">
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Wilayah</label>
-              <div v-if="selectedRegion" class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
-                  <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">{{ selectedRegion.kabupaten.name }}</p>
-                </div>
-                <button type="button" @click="clearRegion" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
-                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-                </button>
-              </div>
-              <div v-else class="relative">
-                <input v-model="regionSearch.keyword" type="text" placeholder="Ketik nama wilayah..."
-                  @input="onRegionInput" @focus="regionSearch.showDropdown = true"
-                  @blur="() => setTimeout(() => regionSearch.showDropdown = false, 150)"
-                  :class="inputCls(editTentangErrors.region_id) + ' pr-10'" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <svg v-if="regionSearch.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                  <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z" /></svg>
-                </span>
-                <div v-if="regionSearch.showDropdown && regionSearch.results.length > 0"
-                  class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto">
-                  <button v-for="item in regionSearch.results" :key="item.id" type="button"
-                    @mousedown.prevent="selectRegion(item)"
-                    class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                    <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
-                    <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
+
+            <!-- Wilayah -->
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Wilayah<span class="text-red-500">*</span>
+              </label>
+
+              <!-- Superadmin: bisa ubah wilayah -->
+              <template v-if="isSuperAdmin">
+                <div v-if="selectedRegion"
+                  class="flex items-center gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2.5 dark:border-brand-700 dark:bg-brand-500/10">
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedRegion.name }}</p>
+                    <p v-if="selectedRegion.kabupaten" class="text-xs text-gray-400 truncate">
+                      {{ selectedRegion.kabupaten.name }}
+                    </p>
+                  </div>
+                  <button type="button" @click="clearRegion"
+                    class="shrink-0 text-gray-400 hover:text-error-500 transition-colors">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
                   </button>
                 </div>
+
+                <div v-else class="relative">
+                  <input
+                    v-model="regionSearch.keyword"
+                    type="text"
+                    placeholder="Ketik nama wilayah..."
+                    @input="onRegionInput"
+                    @focus="onRegionFocus"
+                    @blur="() => setTimeout(() => regionSearch.showDropdown = false, 150)"
+                    :class="inputCls(editTentangErrors.region_id) + ' pr-10'"
+                  />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <svg v-if="regionSearch.loading" class="animate-spin text-gray-400" width="18" height="18"
+                      viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" clip-rule="evenodd"
+                        d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/>
+                    </svg>
+                  </span>
+
+                  <div
+                    v-if="regionSearch.showDropdown && regionSearch.results.length > 0"
+                    class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-52 overflow-y-auto"
+                  >
+                    <button
+                      v-for="item in regionSearch.results"
+                      :key="item.id"
+                      type="button"
+                      @mousedown.prevent="selectRegion(item)"
+                      class="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0"
+                    >
+                      <p class="text-sm text-gray-800 dark:text-white/90">{{ item.name }}</p>
+                      <p v-if="item.kabupaten" class="text-xs text-gray-400 mt-0.5">{{ item.kabupaten.name }}</p>
+                    </button>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Admin biasa: readonly -->
+              <div v-else
+                class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800/50 cursor-not-allowed">
+                <p class="flex-1 text-sm text-gray-500 dark:text-gray-400 truncate">
+                  {{ selectedRegion?.name || caregiver?.region?.name || 'Wilayah tidak ditemukan' }}
+                </p>
+                <svg class="shrink-0 text-gray-300 dark:text-gray-600" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none">
+                  <path d="M12 15v2m0 0v2m0-2h2m-2 0H10M9 11V7a3 3 0 016 0v4"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <rect x="5" y="11" width="14" height="10" rx="2"
+                    stroke="currentColor" stroke-width="2"/>
+                </svg>
               </div>
+
+              <p v-if="editTentangErrors.region_id" class="mt-1.5 text-xs text-error-500">
+                {{ editTentangErrors.region_id }}
+              </p>
             </div>
+
             <!-- No. STR  -->
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR</label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR<span class="text-red-500">*</span></label>
               <!-- <div class="h-11 w-full rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 flex items-center"> -->
                 <input v-model="editTentangForm.no_str" type="text" placeholder="Nomor STR" maxlength="16" :class="inputCls(editTentangErrors.no_str)" />
               <!-- </div> -->
               <!-- <p class="mt-1 text-xs text-gray-400">No. STR tidak dapat diubah.</p> -->
+               <p v-if="editTentangErrors.no_str" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.no_str }}</p>
             </div>
             <!-- Bidang Keahlian -->
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian<span class="text-red-500">*</span></label>
               <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
                 <span v-for="k in editTentangForm.bidang_keahlian" :key="k"
                   class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
@@ -1209,13 +1294,16 @@ const confirmDelete   = async () => {
                 <button v-for="k in filteredKeahlian" :key="k" type="button" @mousedown.prevent="addKeahlian(k)"
                   class="w-full px-4 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">{{ k }}</button>
               </div>
+              <p v-if="editTentangErrors.bidang_keahlian" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.bidang_keahlian }}</p>
             </div>
             <!-- Deskripsi -->
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi<span class="text-red-500">*</span></label>
               <textarea v-model="editTentangForm.description" placeholder="Deskripsi singkat (opsional)" rows="3"
                 class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"></textarea>
+                <p v-if="editTentangErrors.description" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.description }}</p>
             </div>
+
             <div v-if="editTentangError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editTentangError }}</div>
           </div>
           <div class="shrink-0 px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex gap-3">
@@ -1250,196 +1338,287 @@ const confirmDelete   = async () => {
           <div class="overflow-y-auto flex-1 px-6 py-5 space-y-6">
 
             <!-- ── Alamat Rumah ── -->
-            <div>
-              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">Alamat Rumah</h4>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <!-- Provinsi -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label><button type="button" @click="toggleHomeManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.province ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!homeManual.province" class="relative">
-                    <select :value="homeCodes.province" @change="onHomeProvinceSelect" :disabled="homeLoadings.provinces" :class="selectCls(editAlamatErrors.home_province, !!homeCodes.province)">
-                      <option value="">{{ homeLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
-                      <option v-for="p in homeOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="homeLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.home_province" type="text" placeholder="Ketik nama provinsi" :class="inputCls(editAlamatErrors.home_province)" />
-                  <p v-if="editAlamatErrors.home_province" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_province }}</p>
+          <div>
+            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">Alamat Rumah</h4>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+              <!-- Provinsi -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Provinsi <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="homeCodes.province" @change="onHomeProvinceSelect"
+                    :disabled="homeLoadings.provinces"
+                    :class="selectCls(editAlamatErrors.home_province, !!homeCodes.province)">
+                    <option value="">{{ homeLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
+                    <option v-for="p in homeOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="homeLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kab/Kota -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kab / Kota <span class="text-red-500">*</span></label><button type="button" @click="toggleHomeManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.city ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!homeManual.city" class="relative">
-                    <select :value="homeCodes.city" @change="onHomeCitySelect" :disabled="!homeCodes.province || homeLoadings.cities" :class="selectCls(editAlamatErrors.home_city, !!homeCodes.city)">
-                      <option value="">{{ homeLoadings.cities ? 'Memuat...' : !homeCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
-                      <option v-for="c in homeOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="homeLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.home_city" type="text" placeholder="Ketik nama kota/kabupaten" :class="inputCls(editAlamatErrors.home_city)" />
-                  <p v-if="editAlamatErrors.home_city" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_city }}</p>
+                <p v-if="editAlamatErrors.home_province" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_province }}</p>
+              </div>
+
+              <!-- Kab / Kota -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kab / Kota <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="homeCodes.city" @change="onHomeCitySelect"
+                    :disabled="!homeCodes.province || homeLoadings.cities"
+                    :class="selectCls(editAlamatErrors.home_city, !!homeCodes.city)">
+                    <option value="">{{ homeLoadings.cities ? 'Memuat...' : !homeCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
+                    <option v-for="c in homeOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="homeLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kecamatan -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label><button type="button" @click="toggleHomeManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.district ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!homeManual.district" class="relative">
-                    <select :value="homeCodes.district" @change="onHomeDistrictSelect" :disabled="!homeCodes.city || homeLoadings.districts" :class="selectCls(editAlamatErrors.home_district, !!homeCodes.district)">
-                      <option value="">{{ homeLoadings.districts ? 'Memuat...' : !homeCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
-                      <option v-for="d in homeOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="homeLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.home_district" type="text" placeholder="Ketik nama kecamatan" :class="inputCls(editAlamatErrors.home_district)" />
-                  <p v-if="editAlamatErrors.home_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_district }}</p>
+                <p v-if="editAlamatErrors.home_city" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_city }}</p>
+              </div>
+
+              <!-- Kecamatan -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kecamatan <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="homeCodes.district" @change="onHomeDistrictSelect"
+                    :disabled="!homeCodes.city || homeLoadings.districts"
+                    :class="selectCls(editAlamatErrors.home_district, !!homeCodes.district)">
+                    <option value="">{{ homeLoadings.districts ? 'Memuat...' : !homeCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
+                    <option v-for="d in homeOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="homeLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kelurahan -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label><button type="button" @click="toggleHomeManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ homeManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!homeManual.sub_district" class="relative">
-                    <select :value="editAlamatForm.home_sub_district" @change="onHomeVillageSelect" :disabled="!homeCodes.district || homeLoadings.villages" :class="selectCls(editAlamatErrors.home_sub_district, !!editAlamatForm.home_sub_district)">
-                      <option value="">{{ homeLoadings.villages ? 'Memuat...' : !homeCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
-                      <option v-for="v in homeOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="homeLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.home_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" :class="inputCls(editAlamatErrors.home_sub_district)" />
-                  <p v-if="editAlamatErrors.home_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_sub_district }}</p>
+                <p v-if="editAlamatErrors.home_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_district }}</p>
+              </div>
+
+              <!-- Kelurahan / Desa -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kelurahan / Desa <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="editAlamatForm.home_sub_district" @change="onHomeVillageSelect"
+                    :disabled="!homeCodes.district || homeLoadings.villages"
+                    :class="selectCls(editAlamatErrors.home_sub_district, !!editAlamatForm.home_sub_district)">
+                    <option value="">{{ homeLoadings.villages ? 'Memuat...' : !homeCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
+                    <option v-for="v in homeOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="homeLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kode Pos -->
+                <p v-if="editAlamatErrors.home_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_sub_district }}</p>
+              </div>
+
+              <!-- Kode Pos -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kode Pos <span class="text-red-500">*</span>
+                </label>
+                <input v-model="editAlamatForm.home_postal_code" type="text" placeholder="Contoh: 68121"
+                  maxlength="10" :class="inputCls(editAlamatErrors.home_postal_code)" />
+                <p v-if="editAlamatErrors.home_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_postal_code }}</p>
+              </div>
+
+                <!-- Jalan / Alamat Lengkap -->
                 <div>
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
-                  <input v-model="editAlamatForm.home_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls(editAlamatErrors.home_postal_code)" />
-                  <p v-if="editAlamatErrors.home_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_postal_code }}</p>
-                </div>
-                <!-- Jalan -->
-                <div class="sm:col-span-2">
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                  <textarea v-model="editAlamatForm.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
-                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', editAlamatErrors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
+                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                    Jalan / Alamat Lengkap <span class="text-red-500">*</span>
+                  </label>
+                  <textarea v-model="editAlamatForm.home_street_address"
+                    placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                      editAlamatErrors.home_street_address
+                        ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                        : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']">
+                  </textarea>
                   <p v-if="editAlamatErrors.home_street_address" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.home_street_address }}</p>
                 </div>
-              </div>
+
             </div>
+          </div>
 
             <hr class="border-gray-100 dark:border-gray-800" />
 
             <!-- ── Alamat Kerja ── -->
-            <div>
-              <div class="flex items-center justify-between mb-4">
-                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja</h4>
-                <label class="flex items-center gap-2 cursor-pointer select-none">
-                  <div class="relative">
-                    <input type="checkbox" v-model="sameAsHome" class="sr-only peer" />
-                    <div class="h-4 w-4 rounded border-2 border-gray-300 dark:border-gray-600 peer-checked:border-brand-500 peer-checked:bg-brand-500 transition-colors flex items-center justify-center">
-                      <svg v-if="sameAsHome" class="text-white" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </div>
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Alamat Kerja</h4>
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <div class="relative">
+                  <input type="checkbox" v-model="sameAsHome" class="sr-only peer" />
+                  <div class="h-4 w-4 rounded border-2 border-gray-300 dark:border-gray-600 peer-checked:border-brand-500 peer-checked:bg-brand-500 transition-colors flex items-center justify-center">
+                    <svg v-if="sameAsHome" class="text-white" width="10" height="10" viewBox="0 0 12 12" fill="none">
+                      <path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                   </div>
-                  <span class="text-xs text-gray-600 dark:text-gray-400">Sama dengan alamat rumah</span>
+                </div>
+                <span class="text-xs text-gray-600 dark:text-gray-400">Sama dengan alamat rumah</span>
+              </label>
+            </div>
+
+            <div :class="sameAsHome ? 'opacity-50 pointer-events-none' : ''"
+              class="grid grid-cols-1 gap-4 sm:grid-cols-2 transition-opacity">
+
+              <!-- Provinsi -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Provinsi <span class="text-red-500">*</span>
                 </label>
+                <div class="relative">
+                  <select :value="workCodes.province" @change="onWorkProvinceSelect"
+                    :disabled="workLoadings.provinces"
+                    :class="selectCls(editAlamatErrors.work_province, !!workCodes.province)">
+                    <option value="">{{ workLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
+                    <option v-for="p in workOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="workLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </div>
+                <p v-if="editAlamatErrors.work_province" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_province }}</p>
               </div>
-              <div :class="sameAsHome ? 'opacity-50 pointer-events-none' : ''" class="grid grid-cols-1 gap-4 sm:grid-cols-2 transition-opacity">
-                <!-- Provinsi Kerja -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Provinsi <span class="text-red-500">*</span></label><button type="button" @click="toggleWorkManual('province')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.province ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!workManual.province" class="relative">
-                    <select :value="workCodes.province" @change="onWorkProvinceSelect" :disabled="workLoadings.provinces" :class="selectCls(editAlamatErrors.work_province, !!workCodes.province)">
-                      <option value="">{{ workLoadings.provinces ? 'Memuat...' : '-- Pilih Provinsi --' }}</option>
-                      <option v-for="p in workOptions.provinces" :key="p.code" :value="p.code">{{ p.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="workLoadings.provinces" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.work_province" type="text" placeholder="Ketik nama provinsi" :class="inputCls(editAlamatErrors.work_province)" />
-                  <p v-if="editAlamatErrors.work_province" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_province }}</p>
+
+              <!-- Kab / Kota -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kab / Kota <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="workCodes.city" @change="onWorkCitySelect"
+                    :disabled="!workCodes.province || workLoadings.cities"
+                    :class="selectCls(editAlamatErrors.work_city, !!workCodes.city)">
+                    <option value="">{{ workLoadings.cities ? 'Memuat...' : !workCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
+                    <option v-for="c in workOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="workLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kab/Kota Kerja -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kab / Kota <span class="text-red-500">*</span></label><button type="button" @click="toggleWorkManual('city')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.city ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!workManual.city" class="relative">
-                    <select :value="workCodes.city" @change="onWorkCitySelect" :disabled="!workCodes.province || workLoadings.cities" :class="selectCls(editAlamatErrors.work_city, !!workCodes.city)">
-                      <option value="">{{ workLoadings.cities ? 'Memuat...' : !workCodes.province ? '-- Pilih provinsi dulu --' : '-- Pilih Kab/Kota --' }}</option>
-                      <option v-for="c in workOptions.cities" :key="c.code" :value="c.code">{{ c.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="workLoadings.cities" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.work_city" type="text" placeholder="Ketik nama kota/kabupaten" :class="inputCls(editAlamatErrors.work_city)" />
-                  <p v-if="editAlamatErrors.work_city" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_city }}</p>
+                <p v-if="editAlamatErrors.work_city" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_city }}</p>
+              </div>
+
+              <!-- Kecamatan -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kecamatan <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="workCodes.district" @change="onWorkDistrictSelect"
+                    :disabled="!workCodes.city || workLoadings.districts"
+                    :class="selectCls(editAlamatErrors.work_district, !!workCodes.district)">
+                    <option value="">{{ workLoadings.districts ? 'Memuat...' : !workCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
+                    <option v-for="d in workOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="workLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kecamatan Kerja -->
-                <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kecamatan <span class="text-red-500">*</span></label><button type="button" @click="toggleWorkManual('district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.district ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!workManual.district" class="relative">
-                    <select :value="workCodes.district" @change="onWorkDistrictSelect" :disabled="!workCodes.city || workLoadings.districts" :class="selectCls(editAlamatErrors.work_district, !!workCodes.district)">
-                      <option value="">{{ workLoadings.districts ? 'Memuat...' : !workCodes.city ? '-- Pilih kota dulu --' : '-- Pilih Kecamatan --' }}</option>
-                      <option v-for="d in workOptions.districts" :key="d.code" :value="d.code">{{ d.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="workLoadings.districts" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.work_district" type="text" placeholder="Ketik nama kecamatan" :class="inputCls(editAlamatErrors.work_district)" />
-                  <p v-if="editAlamatErrors.work_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_district }}</p>
+                <p v-if="editAlamatErrors.work_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_district }}</p>
+              </div>
+
+              <!-- Kelurahan / Desa -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kelurahan / Desa <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select :value="editAlamatForm.work_sub_district" @change="onWorkVillageSelect"
+                    :disabled="!workCodes.district || workLoadings.villages"
+                    :class="selectCls(editAlamatErrors.work_sub_district, !!editAlamatForm.work_sub_district)">
+                    <option value="">{{ workLoadings.villages ? 'Memuat...' : !workCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
+                    <option v-for="v in workOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
+                  </select>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                    <svg v-if="workLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    </svg>
+                    <svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                      <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                 </div>
-                <!-- Kelurahan Kerja -->
+                <p v-if="editAlamatErrors.work_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_sub_district }}</p>
+              </div>
+
+              <!-- Kode Pos -->
+              <div>
+                <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                  Kode Pos <span class="text-red-500">*</span>
+                </label>
+                <input v-model="editAlamatForm.work_postal_code" type="text" placeholder="Contoh: 68121"
+                  maxlength="10" :class="inputCls(editAlamatErrors.work_postal_code)" />
+                <p v-if="editAlamatErrors.work_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_postal_code }}</p>
+              </div>
+
+              <!-- Jalan / Alamat Lengkap -->
                 <div>
-                  <div class="flex items-center justify-between mb-1"><label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Kelurahan / Desa <span class="text-red-500">*</span></label><button type="button" @click="toggleWorkManual('sub_district')" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ workManual.sub_district ? 'Pilih dari data' : 'Isi manual' }}</button></div>
-                  <div v-if="!workManual.sub_district" class="relative">
-                    <select :value="editAlamatForm.work_sub_district" @change="onWorkVillageSelect" :disabled="!workCodes.district || workLoadings.villages" :class="selectCls(editAlamatErrors.work_sub_district, !!editAlamatForm.work_sub_district)">
-                      <option value="">{{ workLoadings.villages ? 'Memuat...' : !workCodes.district ? '-- Pilih kecamatan dulu --' : '-- Pilih Kelurahan/Desa --' }}</option>
-                      <option v-for="v in workOptions.villages" :key="v.code" :value="v.name">{{ v.name }}</option>
-                    </select>
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><svg v-if="workLoadings.villages" class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg><svg v-else class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </div>
-                  <input v-else v-model="editAlamatForm.work_sub_district" type="text" placeholder="Ketik nama kelurahan/desa" :class="inputCls(editAlamatErrors.work_sub_district)" />
-                  <p v-if="editAlamatErrors.work_sub_district" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_sub_district }}</p>
-                </div>
-                <!-- Kode Pos Kerja -->
-                <div>
-                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Kode Pos <span class="text-red-500">*</span></label>
-                  <input v-model="editAlamatForm.work_postal_code" type="text" placeholder="Contoh: 68121" maxlength="10" :class="inputCls(editAlamatErrors.work_postal_code)" />
-                  <p v-if="editAlamatErrors.work_postal_code" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_postal_code }}</p>
-                </div>
-                <!-- Fasyankes -->
-                <div class="sm:col-span-2">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
-                    <button v-if="!selectedFasyankes" type="button" @click="toggleFasyankesManual" class="text-xs text-brand-500 hover:text-brand-600 transition">{{ fasyankesManual ? 'Cari dari data' : 'Isi manual' }}</button>
-                  </div>
-                  <div v-if="selectedFasyankes && !fasyankesManual" class="flex items-start gap-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-3 dark:border-brand-700 dark:bg-brand-500/10">
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ selectedFasyankes.nama }}</p>
-                      <p class="text-xs text-gray-500 mt-0.5">{{ selectedFasyankes.jenis_sarana }}</p>
-                      <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">{{ selectedFasyankes.alamat }}</p>
-                    </div>
-                    <button type="button" @click="clearFasyankes" class="shrink-0 text-gray-400 hover:text-error-500 transition-colors mt-0.5">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-                    </button>
-                  </div>
-                  <input v-else-if="fasyankesManual" v-model="editAlamatForm.work_street_address" type="text" placeholder="Nama dan alamat fasyankes" :class="inputCls(editAlamatErrors.work_street_address)" />
-                  <div v-else class="relative">
-                    <input v-model="fasyankes.keyword" type="text" placeholder="Ketik nama fasyankes..."
-                      @input="onFasyankesInput" @focus="onFasyankesInput"
-                      @blur="() => setTimeout(() => fasyankes.showDropdown = false, 150)"
-                      :class="inputCls(editAlamatErrors.work_street_address) + ' pr-10'" />
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg v-if="fasyankes.loading" class="animate-spin text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
-                      <svg v-else class="fill-gray-400" width="18" height="18" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3a6 6 0 100 12A6 6 0 009 3zM1 9a8 8 0 1114.32 4.906l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387A8 8 0 011 9z"/></svg>
-                    </span>
-                    <div v-if="fasyankes.showDropdown && (fasyankes.results.length > 0 || fasyankes.keyword.length >= 3)"
-                      class="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 max-h-60 overflow-y-auto">
-                      <template v-if="fasyankes.results.length > 0">
-                        <button v-for="item in fasyankes.results" :key="item.kode_satusehat" type="button"
-                          @mousedown.prevent="selectFasyankes(item)"
-                          class="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ item.nama }}</p>
-                          <p class="text-xs text-gray-500 mt-0.5">{{ item.jenis_sarana }}</p>
-                          <p class="text-xs text-gray-400 mt-0.5 truncate">{{ item.alamat }}</p>
-                        </button>
-                      </template>
-                      <div v-else-if="!fasyankes.loading" class="px-4 py-3 text-sm text-gray-400 text-center">Fasyankes tidak ditemukan</div>
-                    </div>
-                  </div>
+                  <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
+                    Jalan / Alamat Lengkap <span class="text-red-500">*</span>
+                  </label>
+                  <textarea v-model="editAlamatForm.work_street_address"
+                    placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                      editAlamatErrors.work_street_address
+                        ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'
+                        : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']">
+                  </textarea>
                   <p v-if="editAlamatErrors.work_street_address" class="mt-1 text-xs text-error-500">{{ editAlamatErrors.work_street_address }}</p>
                 </div>
-              </div>
+
             </div>
+          </div>
 
             <div v-if="editAlamatError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">{{ editAlamatError }}</div>
           </div>
@@ -1636,6 +1815,70 @@ const confirmDelete   = async () => {
               </div>
             </template>
           </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ════ MODAL PREVIEW FOTO PROFIL / KTP ════ -->
+    <Teleport to="body">
+      <div
+        v-if="previewPhoto"
+        class="fixed inset-0 z-[99999] flex items-center justify-center p-4"
+      >
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/80" @click="previewPhoto = null" />
+
+        <!-- Content -->
+        <div class="relative z-10 flex flex-col items-center gap-3 w-full"
+          :class="previewPhotoType === 'ktp' ? 'max-w-lg' : 'max-w-sm'"
+        >
+          <!-- Tombol Close -->
+          <div class="w-full flex justify-end">
+            <button
+              @click="previewPhoto = null"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/25 transition"
+            >
+              <svg class="fill-current" width="14" height="14" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                  d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465
+                    7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347
+                    17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955
+                    16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439
+                    17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987
+                    10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289
+                    6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845
+                    12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Foto Profil (bulat) -->
+          <template v-if="previewPhotoType === 'profile'">
+            <img
+              :src="previewPhoto"
+              :alt="caregiver?.name"
+              class="w-64 h-64 rounded-full object-cover ring-4 ring-white/20 shadow-2xl"
+            />
+            <div class="text-center mt-1">
+              <p class="text-white font-semibold text-base">{{ caregiver?.name }}</p>
+              <span :class="['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium mt-1.5', statusClass(caregiver?.status)]">
+                <span :class="['h-1.5 w-1.5 rounded-full', statusDot(caregiver?.status)]" />
+                {{ statusLabel(caregiver?.status) }}
+              </span>
+            </div>
+          </template>
+
+          <!-- Foto KTP (persegi) -->
+          <template v-else-if="previewPhotoType === 'ktp'">
+            <img
+              :src="previewPhoto"
+              alt="Foto KTP"
+              class="object-contain shadow-2xl"
+              style="max-height: 75vh; max-width: 90vw; width: auto; height: auto;"
+            />
+            <p class="text-white/70 text-xs">Foto KTP — {{ caregiver?.name }}</p>
+          </template>
+
         </div>
       </div>
     </Teleport>

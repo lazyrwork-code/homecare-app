@@ -137,7 +137,7 @@ const validateBirthDate = () => {
   let age = today.getFullYear() - birth.getFullYear()
   const m = today.getMonth() - birth.getMonth()
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-  if (age < 17) errors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
+  // if (age < 17) errors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
   else          delete errors.value.birth_date
 }
 
@@ -190,8 +190,8 @@ const maxBirthDate = (() => {
 const flatpickrConfig = {
   locale:      Indonesian,
   dateFormat:  'Y-m-d',
-  maxDate:     maxBirthDate,
-  defaultDate: maxBirthDate,
+  maxDate:     'today',
+  // defaultDate: maxBirthDate,
 }
 
 </script>
@@ -291,8 +291,8 @@ const flatpickrConfig = {
                       class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900"
                     >
                       <option value="" disabled>Pilih jenis kelamin</option>
-                      <option value="male"   class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
-                      <option value="female" class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
+                      <option value="Laki-laki"   class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
+                      <option value="Perempuan" class="text-gray-700 bg-white dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
                     </select>
                     <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                       <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none">

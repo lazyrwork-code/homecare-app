@@ -42,5 +42,7 @@ class Kernel extends HttpKernel
         'auth.any' => \App\Http\Middleware\AuthenticateAny::class,
         'sanitize' => \App\Http\Middleware\SanitizeInput::class,
         'api.key' => \App\Http\Middleware\ValidateApiKey::class,
+        'session.timeout' => \App\Http\Middleware\CheckSessionTimeout::class,
+        'check.status' => \App\Http\Middleware\CheckUserStatus::class,
     ];
 }
