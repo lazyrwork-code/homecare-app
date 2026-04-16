@@ -41,11 +41,24 @@ const statusDot = (v) => ({
 const maxBirthDate    = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 17); return d.toISOString().split('T')[0] })()
 const flatpickrConfig = { locale: Indonesian, dateFormat: 'Y-m-d', maxDate: 'today' }
 
-const keahlianOptions = [
-  'Perawatan Lansia','Perawatan Pasca Operasi','Fisioterapi','Perawatan Luka',
-  'Perawatan Anak','Rehabilitasi','Perawatan Paliatif','Manajemen Obat',
-  'Perawatan Demensia','Perawatan Stroke','Perawatan Diabetes','Terapi Wicara',
-]
+const keahlianOptions       = ref([])
+const keahlianLoading       = ref(false)
+const keahlianDebounce      = ref(null)
+
+const loadKeahlian = async (keyword = '') => {
+  keahlianLoading.value = true
+  try {
+    const res = await axios.get('/admin/keahlian', {
+      params: { keyword, limit: 20 },
+    })
+    keahlianOptions.value = res.data.data.map((k) => k.name)
+  } catch {
+    keahlianOptions.value = []
+  } finally {
+    keahlianLoading.value = false
+  }
+}
+
 const profesiOptions = ['Caregiver','Perawat','Dokter','Bidan','Fisioterapis']
 const statusOptions  = [
   { value: 'active',         label: 'Aktif' },
@@ -255,21 +268,62 @@ const clearRegion = () => { selectedRegion.value = null; editTentangForm.value.r
 const keahlianInput        = ref('')
 const filteredKeahlian     = ref([])
 const showKeahlianDropdown = ref(false)
+
 const onKeahlianInput = () => {
   const q = keahlianInput.value.trim().toLowerCase()
-  if (!q) { filteredKeahlian.value = []; return }
-  filteredKeahlian.value = keahlianOptions.filter(k => k.toLowerCase().includes(q) && !editTentangForm.value.bidang_keahlian.includes(k))
-  showKeahlianDropdown.value = true
+  clearTimeout(keahlianDebounce.value)
+
+  if (!q) {
+    filteredKeahlian.value     = []
+    showKeahlianDropdown.value = false
+    return
+  }
+
+  keahlianDebounce.value = setTimeout(async () => {
+    await loadKeahlian(q)
+    filteredKeahlian.value = keahlianOptions.value.filter(
+      (k) => !editTentangForm.value.bidang_keahlian.includes(k)
+    )
+    showKeahlianDropdown.value = filteredKeahlian.value.length > 0
+  }, 300)
 }
+
+const onKeahlianFocus = async () => {
+  await loadKeahlian(keahlianInput.value.trim())
+  filteredKeahlian.value = keahlianOptions.value.filter(
+    (k) => !editTentangForm.value.bidang_keahlian.includes(k)
+  )
+  showKeahlianDropdown.value = filteredKeahlian.value.length > 0
+}
+
+const addKeahlianFromInput = async () => {
+  const v = keahlianInput.value.trim()
+  if (!v || editTentangForm.value.bidang_keahlian.includes(v)) {
+    keahlianInput.value        = ''
+    showKeahlianDropdown.value = false
+    return
+  }
+
+  const existsInMaster = keahlianOptions.value.includes(v)
+  if (!existsInMaster) {
+    try {
+      await axios.post('/admin/keahlian', { name: v })
+    } catch (err) {
+      if (err.response?.status !== 422) console.error('Gagal simpan keahlian', err)
+    }
+  }
+
+  editTentangForm.value.bidang_keahlian.push(v)
+  keahlianInput.value        = ''
+  filteredKeahlian.value     = []
+  showKeahlianDropdown.value = false
+}
+
 const addKeahlian = (k) => {
   if (!editTentangForm.value.bidang_keahlian.includes(k)) editTentangForm.value.bidang_keahlian.push(k)
   keahlianInput.value = ''; filteredKeahlian.value = []; showKeahlianDropdown.value = false
 }
-const addKeahlianFromInput = () => {
-  const v = keahlianInput.value.trim()
-  if (v && !editTentangForm.value.bidang_keahlian.includes(v)) editTentangForm.value.bidang_keahlian.push(v)
-  keahlianInput.value = ''; filteredKeahlian.value = []; showKeahlianDropdown.value = false
-}
+
 const removeKeahlian = (k) => { editTentangForm.value.bidang_keahlian = editTentangForm.value.bidang_keahlian.filter(x => x !== k) }
 
 const openEditTentang = () => {
@@ -1286,7 +1340,7 @@ const confirmDelete   = async () => {
                 </span>
                 <input v-model="keahlianInput" type="text" placeholder="Ketik, tekan Enter..."
                   @input="onKeahlianInput" @keydown.enter.prevent="addKeahlianFromInput"
-                  @focus="onKeahlianInput" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
+                  @focus="onKeahlianFocus" @blur="() => setTimeout(() => showKeahlianDropdown = false, 150)"
                   class="flex-1 min-w-[120px] bg-transparent text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white/90 dark:placeholder:text-white/30" />
               </div>
               <div v-if="showKeahlianDropdown && filteredKeahlian.length > 0"

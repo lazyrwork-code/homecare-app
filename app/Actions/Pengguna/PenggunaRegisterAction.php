@@ -30,7 +30,7 @@ class PenggunaRegisterAction
             }
 
             $user = User::create([
-                'name'     => $data['name'] ?? 'Pengguna',
+                'name'     => 'Pengguna',
                 'email'    => $data['email'] ?? $this->placeholderEmailFromPhone($data['phone'] ?? null),
                 'phone'    => $data['phone'] ?? null,
                 'role'     => 'pengguna',
