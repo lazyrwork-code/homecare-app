@@ -22,6 +22,7 @@ class CaregiverProfile extends Model
         'home_address',
         'work_address',
         'profession',
+        'bidang_keahlian',
         'status',
     ];
 

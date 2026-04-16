@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\WilayahController;
 use App\Http\Controllers\Admin\RatingCategoryController;
 use App\Http\Controllers\Admin\RatingWebController;
+use App\Http\Controllers\Admin\KeahlianController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 
 use App\Models\Kabupaten;
@@ -92,7 +93,8 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     // Route::put('/caregivers/{id}/layanan',  [CaregiverWebProfileController::class, 'updateServices']);
     Route::post('/caregivers/{id}/reset-password', [CaregiverWebProfileController::class, 'resetPassword']);
 
-
+    Route::get('keahlian', [KeahlianController::class, 'index']);
+    Route::post('keahlian', [KeahlianController::class, 'store']);
     
     // Documents
     Route::get('/caregivers/{id}/documents',                    [CaregiverDocumentController::class, 'index']);

@@ -16,6 +16,7 @@ use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Admin\KeahlianController;
 
 // =============================================
 // DIKECUALIKAN dari api.key (OAuth callback)
@@ -137,6 +138,10 @@ Route::middleware('api.key')->group(function () {
             // Rating
             Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
         });
+
+        Route::get('keahlian', [KeahlianController::class, 'index']);
+        Route::post('keahlian', [KeahlianController::class, 'store']);
+
     });
 
     // ------------------------------------------
