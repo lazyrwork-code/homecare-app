@@ -21,13 +21,14 @@ class CaregiverRepository
 
     public function all(): Collection
     {
-        return CaregiverProfile::with(['user' => fn($q) => $q->withTrashed()])
+        return CaregiverProfile::with(['user' => fn($q) => 
+            $q->latest('updated_at')])
             ->whereHas('user', function ($q) {
-                $q->withTrashed();
                 if ($this->regionId()) {
                     $q->where('region_id', $this->regionId());
                 }
             })
+            ->latest('updated_at')
             ->get();
     }
 

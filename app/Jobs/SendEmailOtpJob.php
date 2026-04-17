@@ -22,6 +22,7 @@ class SendEmailOtpJob implements ShouldQueue
     public function __construct(
         protected $user,
         protected string $otp,
+        protected $customEmail = null,
     ) { }
 
     /**
@@ -29,19 +30,25 @@ class SendEmailOtpJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $email = $this->user->email;
+        if($this->customEmail !== null){
+            $email = $this->customEmail;
+        }
+
         Log::info('Mencoba mengirim email OTP Pengguna', [
             'user_id' => $this->user->id,
-            'email'   => $this->user->email,
+            'email'   => $email,
         ]);
+
         // Kirim via email
         try {
-            Mail::to($this->user->email)->send(new OtpVerificationMail($this->otp, $this->user->name));
+            Mail::to($email)->send(new OtpVerificationMail($this->otp, $this->user->name));
 
             Log::info('Email OTP berhasil dikirim');
         } catch (Throwable $e) {
             Log::error('Gagal mengirim email OTP Pengguna', [
                 'user_id' => $this->user->id,
-                'email'   => $this->user->email,
+                'email'   => $email,
                 'error'   => $e->getMessage(),
             ]);
         }

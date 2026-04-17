@@ -135,6 +135,19 @@ const router = createRouter({
       component: () => import('../components/forms/Pengguna/PenggunaEdit.vue'),
       meta: { title: 'Pengguna Edit', requiresAuth: true },
     },
+    //Section: Pengguna Terhapus
+    {
+      path: '/pengguna-terhapus',
+      name: 'PenggunaTerhapus',
+      component: () => import('../views/Tables/AkunTerhapus.vue'),
+      meta: { title: 'Pengguna Terhapus', requiresAuth: true },
+    },
+    {
+      path: '/pengguna-terhapus/detail',
+      name: 'PenggunaAdd',
+      component: () => import('../components/forms/Pengguna/AkunTerhapusDetail.vue'),
+      meta: { title: 'Detail Pengguna Terhapus', requiresAuth: true },
+    },
     //Section: Patient Management
     {
       path: '/patient',

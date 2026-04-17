@@ -246,12 +246,11 @@ class PenggunaAuthController extends Controller
         }
 
         $result = $this->authRepo->loginWithGoogle($googleData);
-
         if (isset($result['error'])) {
             return $this->error($result['error'], null, $result['status']);
         }
 
-        return $this->success($result['message'], $result);
+        return $this->success("Login Google Berhasil", $result);
     }
 
     // -------------------------------------------------------

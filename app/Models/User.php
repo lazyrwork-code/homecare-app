@@ -143,4 +143,15 @@ class User extends Authenticatable
         }
         $this->attributes['password'] = Hash::needsRehash($value) ? Hash::make($value) : $value;
     }
+
+    public function getRoleNameAttribute(): string
+    {
+        return match($this->role_id) {
+            1 => 'Super Admin',
+            2 => $this->role === 'cs' ? 'Customer Service' : 'Admin',
+            3 => 'Pengguna',
+            4 => 'Caregiver',
+            default => 'Unknown',
+        };
+    }
 }

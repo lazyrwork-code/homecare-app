@@ -26,6 +26,13 @@ class PenggunaWebProfileController extends Controller
         return $this->success('Daftar pengguna berhasil diambil.', PenggunaResource::collection($pengguna));
     }
 
+    public function penggunaTerhapus(): JsonResponse
+    {
+        $pengguna = $this->repository->allTrashed();
+
+        return $this->success('Daftar pengguna terhapus berhasil diambil.', PenggunaResource::collection($pengguna));
+    }
+
     public function store(PenggunaRequest $request): JsonResponse
     {
         $files = [];

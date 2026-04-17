@@ -19,16 +19,25 @@ class PenggunaRepository implements PenggunaRepositoryInterface
     public function all(): Collection
     {
         return User::pengguna()
-            ->withTrashed()
-            ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
+            // ->withTrashed()
+            ->latest('updated_at')
+            // ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
             ->get();
+    }
+
+    public function allTrashed(): Collection
+    {
+        return User::onlyTrashed()
+            ->latest('deleted_at')
+            ->get()
+            ->each(fn($user) => $user->append('role_name'));
     }
 
     public function find(int $id): ?User
     {
         return User::pengguna()
             ->withTrashed()
-            ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
+            // ->when($this->regionId(), fn($q) => $q->where('region_id', $this->regionId()))
             ->find($id);
     }
 
