@@ -13,7 +13,11 @@ class AdminRepository implements AdminRepositoryInterface
 {
     public function all(): Collection
     {
-        return User::admins()->withTrashed()->with('regions')->get();
+        return User::admins()
+        // ->withTrashed()
+        ->latest('updated_at')
+        ->with('regions')
+        ->get();
     }
 
     public function find(int $id): ?User

@@ -110,23 +110,27 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::post('/pengguna/{id}/photo', [PenggunaWebProfileController::class, 'updatePhotoById']);
     Route::delete('/pengguna/{id}',     [PenggunaWebProfileController::class, 'destroyById']);
     Route::post('/pengguna/{id}/reset-password', [PenggunaWebProfileController::class, 'resetPassword']);
-
+    
+    // Pengguna Terhapus
+    Route::get('/pengguna-terhapus',             [PenggunaWebProfileController::class, 'penggunaTerhapus']);
+    Route::get('/pengguna-terhapus-detail',      [PenggunaWebProfileController::class, 'showById']);
+    
     // Alamat per user
     Route::get('/users/search', [AdminUserController::class, 'search']);
     Route::get('/users/{id}', [AdminUserController::class, 'show']);
     Route::get('/users/{id}/addresses', [AdminAddressController::class, 'index']);
     Route::post('/users/{id}/addresses', [AdminAddressController::class, 'store']);
-
+    
     // CRUD alamat
     Route::get('/addresses/{address}', [AdminAddressController::class, 'show']);
     Route::put('/addresses/{address}', [AdminAddressController::class, 'update']);
     Route::patch('/addresses/{address}', [AdminAddressController::class, 'update']);
     Route::delete('/addresses/{address}', [AdminAddressController::class, 'destroy']);
-
+    
     // Patient data per user
     Route::get('/users/{id}/patient-data', [AdminPatientDataController::class, 'index']);
     Route::post('/users/{id}/patient-data', [AdminPatientDataController::class, 'store']);
-
+    
     // CRUD patient data
     Route::get('/patient-data/{patientData}', [AdminPatientDataController::class, 'show']);
     Route::put('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);

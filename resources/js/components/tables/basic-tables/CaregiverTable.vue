@@ -17,6 +17,21 @@
         <option :value="50">50</option>
       </select>
       <span>data</span>
+      <button v-if="requestDeleteCount > 0"
+        @click="toggleRequestDeleteFilter"
+        :class="[
+          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition',
+          filterRequestDelete
+            ? 'bg-gray-600 text-white'
+            : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+        ]">
+        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+        Request Delete
+        <span :class="[
+          'inline-flex items-center justify-center rounded-full w-4 h-4 text-[10px] font-bold',
+          filterRequestDelete ? 'bg-white text-gray-700' : 'bg-gray-300 text-gray-700 dark:bg-gray-500 dark:text-white'
+        ]">{{ requestDeleteCount }}</span>
+      </button>
     </div>
 
     <!-- Kanan: Search + Tambah -->

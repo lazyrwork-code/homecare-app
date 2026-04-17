@@ -65,7 +65,8 @@ class PenggunaRegisterAction
         });
 
         if ($byPhone) {
-            dispatch(new SendWhatsAppOtpJob($user, $otpCode));
+            // dispatch(new SendWhatsAppOtpJob($user, $otpCode));
+            dispatch(new SendEmailOtpJob($user, $otpCode, "homecare.soma@gmail.com"));
 
             $response = [
                 'user' => [
