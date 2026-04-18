@@ -3,9 +3,10 @@
 namespace App\Actions\Pengguna;
 
 use App\Models\User;
+use App\Models\UserSession;
+use App\Http\Resources\PenggunaResource;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
-use App\Models\UserSession;
 
 class PenggunaLoginAction
 {
@@ -14,7 +15,12 @@ class PenggunaLoginAction
         $identifier = $data['phone'] ?? $data['email'] ?? null;
         $type = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        $user = User::where($type, $identifier)->first();
+        $user = User::select([
+            'id', 'name', 'username', 'email', 'phone', 'password',
+            'role', 'status', 'birth_place', 'birth_date', 'gender',
+            'profile_photo_path', 'email_verified_at', 'phone_verified_at',
+            'created_at'
+        ])->where($type, $identifier)->first();
 
         if (!$user) {
             return [
@@ -30,7 +36,6 @@ class PenggunaLoginAction
             ];
         }
 
-        // Akun dianggap terverifikasi kalau salah satu (email atau phone) sudah verif
         $isVerified = $user->email_verified_at || $user->phone_verified_at;
 
         if (!$isVerified) {
@@ -62,7 +67,7 @@ class PenggunaLoginAction
 
         return [
             'token'      => $token,
-            'user'       => new \App\Http\Resources\PenggunaResource($user),
+            'user'       => new PenggunaResource($user),
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
         ];
     }

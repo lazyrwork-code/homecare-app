@@ -181,6 +181,17 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
 
     public function loginWithGoogle(array $googleData): array
     {
+        $deletedUser = User::onlyTrashed()
+            ->where('email', $googleData['email'])
+            ->first();
+
+        if ($deletedUser) {
+            return [
+                'error'  => 'Akun dengan email ini telah dihapus oleh admin. Silakan hubungi administrator untuk informasi lebih lanjut.',
+                'status' => 403,
+            ];
+        }
+
         $user = User::where('email', $googleData['email'])->first();
 
         if ($user) {
@@ -192,12 +203,19 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
             }
 
             $user->fill([
-                'name'              => $user->name === 'Pengguna' ? ($googleData['name'] ?? $user->name) : $user->name,
-                'profile_photo_path' => ( empty($user->profile_photo_path) || $user->profile_photo_path === 'images/user/default.png') ? ($googleData['picture'] ?? $user->profile_photo_path) : $user->profile_photo_path,
+                'name' => $user->name === 'Pengguna' || empty($user->name)
+                    ? ($googleData['name'] ?? $user->name)
+                    : $user->name,
+
+                'profile_photo_path' => (empty($user->profile_photo_path) || $user->profile_photo_path === 'images/user/default.png')
+                    ? ($googleData['picture'] ?? $user->profile_photo_path)
+                    : $user->profile_photo_path,
+
                 'email_verified_at' => $user->email_verified_at ?? now(),
-                'role'              => $user->role              ?? 'pengguna',
-                'status'            => $user->status            ?? 'active',
-                'auth_provider'     => 'google',
+                'role'              => $user->role ?? 'pengguna',
+
+                'status'        => $user->status, 
+                'auth_provider' => 'google'
             ])->save();
 
         } else {
@@ -212,7 +230,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
                 'email_verified_at'  => now(),
                 'auth_provider'      => 'google',
                 'profile_photo_path' => $googleData['picture'] ?? null,
-                'role_id'            => $roleId
+                'role_id'            => $roleId,
             ]);
         }
 
@@ -223,7 +241,7 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
         $session = $this->createSession($user);
 
         return [
-            'user'    => $this->formatUser($user),
+            'user' => $this->formatUser($user),
             ...$session,
         ];
     }

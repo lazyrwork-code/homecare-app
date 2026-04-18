@@ -64,6 +64,12 @@ class User extends Authenticatable
         ];
     }
 
+    // Di User model — tambahkan relasi region
+    public function region()
+    {
+        return $this->belongsTo(Region::class, 'region_id');
+    }
+
     /**
      * Get all addresses for this user.
      */
@@ -153,5 +159,17 @@ class User extends Authenticatable
             4 => 'Caregiver',
             default => 'Unknown',
         };
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        if (!$this->profile_photo_path) return null;
+
+        // Kalau sudah full URL (misal dari Google OAuth)
+        if (str_starts_with($this->profile_photo_path, 'http')) {
+            return $this->profile_photo_path;
+        }
+
+        return asset('storage/' . $this->profile_photo_path);
     }
 }

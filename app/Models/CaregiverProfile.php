@@ -44,4 +44,15 @@ class CaregiverProfile extends Model
     {
         return $this->morphMany(Address::class, 'addressable');
     }
+
+    public function homeAddress()
+    {
+        return $this->belongsTo(Address::class, 'home_address');
+    }
+
+    public function workAddress()
+    {
+        return $this->belongsTo(Address::class, 'work_address');
+    }
+
 }

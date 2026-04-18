@@ -3,176 +3,106 @@
 namespace App\Http\Controllers;
 
 use App\Services\SatuSehatService;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SatuSehatController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(protected SatuSehatService $service) {}
 
-    /**
-     * @OA\Get(
-     *     path="/api/satusehat/provinsi",
-     *     tags={"SatuSehat"},
-     *     summary="Daftar provinsi (SatuSehat)",
-     *     @OA\Parameter(name="codes", in="query", description="Daftar kode provinsi, dipisah koma", required=false, @OA\Schema(type="string")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function provinsi(Request $request): JsonResponse
     {
         try {
-            $codes = $request->query('codes') ? explode(',', $request->query('codes')) : [];
-            $allData = [];
-            $next = null;
+            $codes    = $request->query('codes') ? explode(',', $request->query('codes')) : [];
+            $cacheKey = 'satusehat_provinsi_' . md5(implode(',', $codes));
 
-            do {
-                $response = $this->service->getProvinsi(
-                    codes: $codes,
-                    currentPage: 1,
-                    next: $next,
-                );
+            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($codes) {
+                $allData = [];
+                $next    = null;
+                do {
+                    $response = $this->service->getProvinsi(codes: $codes, currentPage: 1, next: $next);
+                    $allData  = array_merge($allData, $response['data'] ?? []);
+                    $next     = $response['meta']['cursors']['next'] ?? null;
+                } while (!empty($next));
+                return $allData;
+            });
 
-                $allData = array_merge($allData, $response['data'] ?? []);
-                $next = $response['meta']['cursors']['next'] ?? null; // 👈 fix ini
-
-            } while (!empty($next));
-
-            return response()->json([
-                'status'  => 200,
-                'error'   => false,
-                'message' => 'success',
-                'data'    => $allData,
-            ]);
+            return $this->success('Daftar provinsi berhasil diambil.', $data);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            return $this->error($e->getMessage(), null, 500);
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/satusehat/kabupaten/{kodeProvinsi}",
-     *     tags={"SatuSehat"},
-     *     summary="Daftar kabupaten/kota berdasarkan kode provinsi",
-     *     @OA\Parameter(name="kodeProvinsi", in="path", required=true, @OA\Schema(type="string")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function kabupaten(Request $request, string $kodeProvinsi): JsonResponse
     {
         try {
-            $allData = [];
-            $next = null;
+            $cacheKey = 'satusehat_kabupaten_' . $kodeProvinsi;
 
-            do {
-                $response = $this->service->getKota(
-                    provinceCodes: [$kodeProvinsi], // 👈 dari route param
-                    currentPage: 1,
-                    next: $next,
-                );
-                $allData = array_merge($allData, $response['data'] ?? []);
-                $next = $response['meta']['cursors']['next'] ?? null;
-            } while (!empty($next));
+            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeProvinsi) {
+                $allData = [];
+                $next    = null;
+                do {
+                    $response = $this->service->getKota(provinceCodes: [$kodeProvinsi], currentPage: 1, next: $next);
+                    $allData  = array_merge($allData, $response['data'] ?? []);
+                    $next     = $response['meta']['cursors']['next'] ?? null;
+                } while (!empty($next));
+                return $allData;
+            });
 
-            return response()->json([
-                'status' => 200, 'error' => false,
-                'message' => 'success', 'data' => $allData,
-            ]);
+            return $this->success('Daftar kabupaten berhasil diambil.', $data);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            return $this->error($e->getMessage(), null, 500);
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/satusehat/kecamatan/{kodeKabupaten}",
-     *     tags={"SatuSehat"},
-     *     summary="Daftar kecamatan berdasarkan kode kabupaten/kota",
-     *     @OA\Parameter(name="kodeKabupaten", in="path", required=true, @OA\Schema(type="string")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function kecamatan(Request $request, string $kodeKabupaten): JsonResponse
     {
         try {
-            $allData = [];
-            $next = null;
+            $cacheKey = 'satusehat_kecamatan_' . $kodeKabupaten;
 
-            do {
-                $response = $this->service->getKecamatan(
-                    cityCodes: [$kodeKabupaten], // 👈 dari route param
-                    currentPage: 1,
-                    next: $next,
-                );
-                $allData = array_merge($allData, $response['data'] ?? []);
-                $next = $response['meta']['cursors']['next'] ?? null;
-            } while (!empty($next));
+            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeKabupaten) {
+                $allData = [];
+                $next    = null;
+                do {
+                    $response = $this->service->getKecamatan(cityCodes: [$kodeKabupaten], currentPage: 1, next: $next);
+                    $allData  = array_merge($allData, $response['data'] ?? []);
+                    $next     = $response['meta']['cursors']['next'] ?? null;
+                } while (!empty($next));
+                return $allData;
+            });
 
-            return response()->json([
-                'status' => 200, 'error' => false,
-                'message' => 'success', 'data' => $allData,
-            ]);
+            return $this->success('Daftar kecamatan berhasil diambil.', $data);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            return $this->error($e->getMessage(), null, 500);
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/satusehat/kelurahan/{kodeKecamatan}",
-     *     tags={"SatuSehat"},
-     *     summary="Daftar kelurahan berdasarkan kode kecamatan",
-     *     @OA\Parameter(name="kodeKecamatan", in="path", required=true, @OA\Schema(type="string")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function kelurahan(Request $request, string $kodeKecamatan): JsonResponse
     {
         try {
-            $allData = [];
-            $next = null;
+            $cacheKey = 'satusehat_kelurahan_' . $kodeKecamatan;
 
-            do {
-                $response = $this->service->getKelurahan(
-                    districtCodes: [$kodeKecamatan], // 👈 dari route param
-                    currentPage: 1,
-                    next: $next,
-                );
-                $allData = array_merge($allData, $response['data'] ?? []);
-                $next = $response['meta']['cursors']['next'] ?? null;
-            } while (!empty($next));
+            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeKecamatan) {
+                $allData = [];
+                $next    = null;
+                do {
+                    $response = $this->service->getKelurahan(districtCodes: [$kodeKecamatan], currentPage: 1, next: $next);
+                    $allData  = array_merge($allData, $response['data'] ?? []);
+                    $next     = $response['meta']['cursors']['next'] ?? null;
+                } while (!empty($next));
+                return $allData;
+            });
 
-            return response()->json([
-                'status' => 200, 'error' => false,
-                'message' => 'success', 'data' => $allData,
-            ]);
+            return $this->success('Daftar kelurahan berhasil diambil.', $data);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            return $this->error($e->getMessage(), null, 500);
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/satusehat/fasyankes",
-     *     tags={"SatuSehat"},
-     *     summary="Cari fasilitas layanan kesehatan",
-     *     @OA\Parameter(name="keyword", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="jenis_sarana", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="kode_provinsi", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="kode_kabkota", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="kode_kecamatan", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="kode_satusehat", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="kode_sarana", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="status_aktif", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="status_sarana", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="sumber_identifier", in="query", required=false, @OA\Schema(type="string")),
-     *     @OA\Parameter(name="lower_bound_updated_at", in="query", required=false, @OA\Schema(type="string", format="date-time")),
-     *     @OA\Parameter(name="upper_bound_updated_at", in="query", required=false, @OA\Schema(type="string", format="date-time")),
-     *     @OA\Parameter(name="limit", in="query", required=false, @OA\Schema(type="integer")),
-     *     @OA\Parameter(name="page", in="query", required=false, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function fasyankes(Request $request): JsonResponse
     {
         try {
@@ -197,10 +127,9 @@ class SatuSehatController extends Controller
                 page: (int) $request->query('page', 1),
             );
 
-            return response()->json($data);
+            return $this->success('Daftar fasyankes berhasil diambil.', $data);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+            return $this->error($e->getMessage(), null, 500);
         }
     }
-    
 }

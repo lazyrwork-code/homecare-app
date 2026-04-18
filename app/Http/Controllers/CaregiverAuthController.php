@@ -25,23 +25,6 @@ class CaregiverAuthController extends Controller
     // Login
     // -------------------------------------------------------
 
-    /**
-     * @OA\Post(
-     *     path="/api/caregiver/login",
-     *     tags={"Caregiver - Auth"},
-     *     summary="Login perawat dengan email & password",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"email","password"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="password", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized")
-     * )
-     */
     public function login(CaregiverLoginRequest $request, CaregiverLoginAction $action): JsonResponse
     {
         $result = $action->execute($request->validated());
@@ -57,16 +40,6 @@ class CaregiverAuthController extends Controller
     // Logout
     // -------------------------------------------------------
 
-    /**
-     * @OA\Post(
-     *     path="/api/caregiver/logout",
-     *     tags={"Caregiver - Auth"},
-     *     summary="Logout perawat",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=401, description="Unauthorized")
-     * )
-     */
     public function logout(Request $request, CaregiverLogoutAction $action): JsonResponse
     {
         $authorization = $request->header('Authorization');
@@ -88,22 +61,6 @@ class CaregiverAuthController extends Controller
     // Password
     // -------------------------------------------------------
 
-    /**
-     * @OA\Post(
-     *     path="/api/caregiver/forgot-password",
-     *     tags={"Caregiver - Auth"},
-     *     summary="Kirim link reset password perawat",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"email"},
-     *             @OA\Property(property="email", type="string", format="email")
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=422, description="Gagal")
-     * )
-     */
     public function forgotPassword(CaregiverForgotPasswordRequest $request, CaregiverForgotPasswordAction $action): JsonResponse
     {
         $result = $action->execute($request->validated());
@@ -125,26 +82,7 @@ class CaregiverAuthController extends Controller
 
         return $this->success($result['message'], ['reset_token' => $result['reset_token']]);
     }
-    
-    /**
-     * @OA\Post(
-     *     path="/api/caregiver/reset-password",
-     *     tags={"Caregiver - Auth"},
-     *     summary="Reset password perawat",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"email","token","password","password_confirmation"},
-     *             @OA\Property(property="email", type="string", format="email"),
-     *             @OA\Property(property="token", type="string"),
-     *             @OA\Property(property="password", type="string"),
-     *             @OA\Property(property="password_confirmation", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK"),
-     *     @OA\Response(response=422, description="Token invalid atau kedaluwarsa")
-     * )
-    */
+
     public function resetPassword(CaregiverResetPasswordRequest $request, CaregiverResetPasswordAction $action): JsonResponse
     {
         $result = $action->execute($request->validated());
