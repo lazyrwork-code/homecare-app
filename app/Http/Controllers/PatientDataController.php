@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\PatientData;
 use App\Models\UserSession;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PatientDataController extends Controller
 {
+    use ApiResponse;
+
     /**
-     * Duty: index patient data for user
      * @OA\Get(
      *     path="/api/pengguna/patient-data",
      *     tags={"User - Patient Data"},
@@ -23,26 +26,19 @@ class PatientDataController extends Controller
     public function index(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
+        if ($result instanceof JsonResponse) return $result;
         [$user, $session] = $result;
 
         $patientDataList = PatientData::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($data) {
-                return $this->formatPatientData($data);
-            });
+            ->map(fn($data) => $this->formatPatientData($data));
 
-        $session->last_used_at = now();
-        $session->save();
+        $this->touchSession($session);
 
-        return response()->json([
+        return $this->success('Daftar pasien berhasil diambil', [
             'patient_data' => $patientDataList,
-            'total' => count($patientDataList),
+            'total'        => count($patientDataList),
         ]);
     }
 
@@ -82,23 +78,16 @@ class PatientDataController extends Controller
     public function show(Request $request, PatientData $patientData): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
+        if ($result instanceof JsonResponse) return $result;
         [$user, $session] = $result;
 
         if ($patientData->user_id !== $user->id) {
-            return response()->json([
-                'message' => 'Data pasien tidak ditemukan atau Anda tidak memiliki akses',
-            ], 403);
+            return $this->error('Data pasien tidak ditemukan atau Anda tidak memiliki akses', status: 403);
         }
 
-        $session->last_used_at = now();
-        $session->save();
+        $this->touchSession($session);
 
-        return response()->json([
+        return $this->success('Detail pasien berhasil diambil', [
             'patient_data' => $this->formatPatientData($patientData),
         ]);
     }
@@ -120,47 +109,44 @@ class PatientDataController extends Controller
      *             @OA\Property(property="catatan_umum", type="string")
      *         )
      *     ),
-     *     @OA\Response(response=201, description="Created")
+     *     @OA\Response(response=201, description="Created"),
+     *     @OA\Response(response=422, description="Validation Error")
      * )
      */
     public function store(Request $request): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
+        if ($result instanceof JsonResponse) return $result;
         [$user, $session] = $result;
 
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'tanggal_lahir' => ['required', 'date_format:Y-m-d'],
-            'jenis_kelamin' => ['required', 'in:laki-laki,perempuan'],
-            'hubungan_pasien' => ['required', 'string', 'max:100'],
-            'catatan_umum' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'nama.required' => 'Nama pasien harus diisi.',
-            'nama.max' => 'Nama pasien terlalu panjang. Maksimal 255 karakter.',
-            'tanggal_lahir.required' => 'Tanggal lahir harus diisi.',
-            'tanggal_lahir.date_format' => 'Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.',
-            'jenis_kelamin.required' => 'Jenis kelamin harus dipilih.',
-            'jenis_kelamin.in' => 'Jenis kelamin harus laki-laki atau perempuan.',
-            'hubungan_pasien.required' => 'Hubungan pasien harus diisi.',
-            'hubungan_pasien.max' => 'Hubungan pasien terlalu panjang. Maksimal 100 karakter.',
-            'catatan_umum.max' => 'Catatan umum terlalu panjang. Maksimal 1000 karakter.',
-        ]);
+        try {
+            $validated = $request->validate([
+                'nama' => [
+                    'required', 'string', 'max:255',
+                    Rule::unique('patient_data')->where(fn($query) =>
+                        $query->where('user_id', $user->id)
+                              ->whereRaw('LOWER(nama) = ?', [strtolower($request->nama)])
+                    ),
+                ],
+                'tanggal_lahir'   => ['required', 'date_format:Y-m-d'],
+                'jenis_kelamin'   => ['required', 'in:Laki-laki,Perempuan'],
+                'hubungan_pasien' => ['required', 'string', Rule::in(PatientData::HUBUNGAN_LIST)],
+                'catatan_umum'    => ['nullable', 'string', 'max:1000'],
+            ], $this->validationMessages());
+        } catch (ValidationException $e) {
+            return $this->validationError(errors: $e->errors());
+        }
 
         $patientData = PatientData::create([
             'user_id' => $user->id,
+            'status'  => PatientData::STATUS_AKTIF,
             ...$validated,
         ]);
 
-        $session->last_used_at = now();
-        $session->save();
+        $this->auditTrail($user->id, 'create', $patientData);
+        $this->touchSession($session);
 
-        return response()->json([
-            'message' => 'Data pasien berhasil ditambahkan',
+        return $this->success('Pasien Berhasil Ditambahkan', [
             'patient_data' => $this->formatPatientData($patientData),
         ], 201);
     }
@@ -181,19 +167,16 @@ class PatientDataController extends Controller
      *             @OA\Property(property="catatan_umum", type="string")
      *         )
      *     ),
-     *     @OA\Response(response=200, description="OK")
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=422, description="Validation Error")
      * )
      */
     public function update(Request $request, PatientData $patientData): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
+        if ($result instanceof JsonResponse) return $result;
         [$user, $session] = $result;
-
+        
         if ($patientData->user_id !== $user->id) {
             return $this->error('Data pasien tidak ditemukan atau Anda tidak memiliki akses', status: 403);
             }
@@ -234,17 +217,14 @@ class PatientDataController extends Controller
      *     summary="Hapus data pasien",
      *     security={{"bearerAuth":{}}},
      *     @OA\Parameter(name="patientData", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="OK")
+     *     @OA\Response(response=200, description="OK"),
+     *     @OA\Response(response=403, description="Forbidden")
      * )
      */
     public function destroy(Request $request, PatientData $patientData): JsonResponse
     {
         $result = $this->resolveUserFromToken($request);
-
-        if ($result instanceof JsonResponse) {
-            return $result;
-        }
-
+        if ($result instanceof JsonResponse) return $result;
         [$user, $session] = $result;
 
         if ($patientData->user_id !== $user->id) {
@@ -259,23 +239,21 @@ class PatientDataController extends Controller
         $this->auditTrail($user->id, 'delete', $patientData);
         $patientData->delete();
 
-        $session->last_used_at = now();
-        $session->save();
+        $this->touchSession($session);
 
         return $this->success('Data pasien telah berhasil dihapus dari daftar.');
     }
 
-    /**
-     * Resolve user from authentication token.
-     */
-    private function resolveUserFromToken(Request $request)
+    // -------------------------------------------------------------------------
+    // Private Helpers
+    // -------------------------------------------------------------------------
+
+    private function resolveUserFromToken(Request $request): array|JsonResponse
     {
         $authorization = $request->header('Authorization');
 
         if (! $authorization || ! str_starts_with($authorization, 'Bearer ')) {
-            return response()->json([
-                'message' => 'Token tidak ditemukan',
-            ], 401);
+            return $this->error('Token tidak ditemukan', status: 401);
         }
 
         $token = substr($authorization, 7);
@@ -286,36 +264,65 @@ class PatientDataController extends Controller
             ->first();
 
         if (! $session) {
-            return response()->json([
-                'message' => 'Sesi tidak valid atau sudah kedaluwarsa',
-            ], 401);
+            return $this->error('Sesi tidak valid atau sudah kedaluwarsa', status: 401);
         }
 
         $user = $session->user;
 
         if (! $user) {
-            return response()->json([
-                'message' => 'User tidak ditemukan',
-            ], 404);
+            return $this->error('User tidak ditemukan', status: 404);
         }
 
         return [$user, $session];
     }
 
-    /**
-     * Format patient data for JSON response.
-     */
+    private function touchSession(UserSession $session): void
+    {
+        $session->last_used_at = now();
+        $session->save();
+    }
+
     private function formatPatientData(PatientData $patientData): array
     {
         return [
-            'id' => $patientData->id,
-            'nama' => $patientData->nama,
-            'tanggal_lahir' => $patientData->tanggal_lahir,
-            'jenis_kelamin' => $patientData->jenis_kelamin,
+            'id'              => $patientData->id,
+            'nama'            => $patientData->nama,
+            'tanggal_lahir'   => $patientData->tanggal_lahir,
+            'jenis_kelamin'   => $patientData->jenis_kelamin,
             'hubungan_pasien' => $patientData->hubungan_pasien,
-            'catatan_umum' => $patientData->catatan_umum,
-            'created_at' => $patientData->created_at,
-            'updated_at' => $patientData->updated_at,
+            'catatan_umum'    => $patientData->catatan_umum,
+            'status'          => $patientData->status,
+            'created_at'      => $patientData->created_at,
+            'updated_at'      => $patientData->updated_at,
         ];
+    }
+
+    private function validationMessages(): array
+    {
+        return [
+            'nama.required'             => 'Nama pasien harus diisi.',
+            'nama.max'                  => 'Nama pasien terlalu panjang. Maksimal 255 karakter.',
+            'nama.unique'               => 'Nama pasien sudah terdaftar pada akun Anda.',
+            'tanggal_lahir.required'    => 'Tanggal lahir harus diisi.',
+            'tanggal_lahir.date_format' => 'Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.',
+            'jenis_kelamin.required'    => 'Jenis kelamin harus dipilih.',
+            'jenis_kelamin.in'          => 'Jenis kelamin harus laki-laki atau perempuan.',
+            'hubungan_pasien.required'  => 'Hubungan pasien harus diisi.',
+            'hubungan_pasien.in'        => 'Hubungan pasien tidak valid.',
+            'catatan_umum.max'          => 'Catatan umum terlalu panjang. Maksimal 1000 karakter.',
+        ];
+    }
+
+    private function auditTrail(int $userId, string $action, PatientData $patientData): void
+    {
+        // TODO: Sesuaikan dengan model AuditTrail yang dipakai di project ini
+        // AuditTrail::create([
+        //     'user_id'    => $userId,
+        //     'action'     => $action,
+        //     'model_type' => PatientData::class,
+        //     'model_id'   => $patientData->id,
+        //     'payload'    => $patientData->toArray(),
+        //     'created_at' => now(),
+        // ]);
     }
 }
