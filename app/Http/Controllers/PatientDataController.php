@@ -44,6 +44,28 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Get(
+     *     path="/api/pengguna/patient-data/relationships",
+     *     tags={"User - Patient Data"},
+     *     summary="Daftar hubungan pasien yang tersedia",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
+    public function relationships(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+        if ($result instanceof JsonResponse) return $result;
+        [$user, $session] = $result;
+
+        $this->touchSession($session);
+
+        return $this->success('Daftar hubungan pasien berhasil diambil', [
+            'relationships' => PatientData::HUBUNGAN_LIST,
+        ]);
+    }
+
+    /**
+     * @OA\Get(
      *     path="/api/pengguna/patient-data/{patientData}",
      *     tags={"User - Patient Data"},
      *     summary="Detail data pasien milik user login",
@@ -176,15 +198,14 @@ class PatientDataController extends Controller
             } catch (ValidationException $e) {
                 return $this->validationError(errors: $e->errors());
             }
-                    
-        dd($patientData);
-        die;
+                  
         $patientData->fill($validated)->save();
 
-        $this->auditTrail($user->id, 'update', $patientData);
-        $this->touchSession($session);
+        $session->last_used_at = now();
+        $session->save();
 
-        return $this->success('Perubahan Berhasil Disimpan', [
+        return response()->json([
+            'message' => 'Data pasien berhasil diperbarui',
             'patient_data' => $this->formatPatientData($patientData),
         ]);
     }
@@ -211,7 +232,7 @@ class PatientDataController extends Controller
         }
 
         // TODO: Saat tabel orders sudah ada, tambahkan pengecekan:
-        // 1. Jika ada order AKTIF  → return $this->error('Pasien tidak dapat dihapus karena memiliki order aktif', status: 422)
+        // 1. Jika ada order AKTIF  → return $this->error('Pasien masih memiliki layanan aktif. Silakan selesaikan atau batalkan layanan terlebih dahulu sebelum menghapus data.', status: 422)
         // 2. Jika ada riwayat order → soft delete ($patientData->update(['status' => PatientData::STATUS_NONAKTIF]); $patientData->delete();)
         // 3. Jika tidak ada riwayat → hard delete ($patientData->forceDelete())
 
@@ -220,7 +241,7 @@ class PatientDataController extends Controller
 
         $this->touchSession($session);
 
-        return $this->success('Data pasien berhasil dihapus');
+        return $this->success('Data pasien telah berhasil dihapus dari daftar.');
     }
 
     // -------------------------------------------------------------------------
