@@ -45,6 +45,7 @@ class PenggunaProfileController extends Controller
             'birth_place'       => $user->birth_place,
             'birth_date'        => $user->birth_date,
             'gender'            => $user->gender,
+            'auth_provider'     => $user->auth_provider,
             'profile_photo_url' => $user->profile_photo_path
                 ? asset('storage/' . $user->profile_photo_path)
                 : null,

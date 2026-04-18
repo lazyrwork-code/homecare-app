@@ -14,52 +14,33 @@ class CaregiverLoginAction
     public function execute(array $validated): array
     {
         $identifier = $validated['email'] ?? $validated['phone'] ?? null;
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        $user = User::where(function ($query) use ($identifier) {
-            $query->where('email', $identifier)
-                ->orWhere('phone', $identifier);
-        })->first();
+        $user = User::with('caregiverProfile')
+            ->select(['id', 'email', 'phone', 'password', 'role'])
+            ->where($field, $identifier)
+            ->first();
 
         if (!$user) {
-            return [
-                'error'  => 'Email atau nomor HP yang kamu masukkan tidak ditemukan. Pastikan kamu sudah mendaftar sebagai perawat.',
-                'status' => 401,
-            ];
+            return ['error' => 'Email atau nomor HP tidak ditemukan.', 'status' => 401];
         }
 
         if ($user->role !== 'caregiver') {
-            return [
-                'error'  => 'Akun ini bukan akun perawat. Pastikan kamu login menggunakan akun yang didaftarkan sebagai perawat.',
-                'status' => 401,
-            ];
+            return ['error' => 'Akun ini bukan akun perawat.', 'status' => 401];
         }
 
         if (!Hash::check($validated['password'], $user->password)) {
-            return [
-                'error'  => 'Password yang kamu masukkan salah. Silakan coba lagi atau gunakan fitur lupa password.',
-                'status' => 401,
-            ];
+            return ['error' => 'Password salah.', 'status' => 401];
         }
 
-        if (!$user->email_verified_at) {
-            $user->email_verified_at = now();
-            $user->save();
-        }
-
-        $profile = CaregiverProfile::where('user_id', $user->id)->first();
+        $profile = $user->caregiverProfile;
 
         if (!$profile) {
-            return [
-                'error'  => 'Data profil perawat tidak ditemukan. Silakan hubungi tim support.',
-                'status' => 404,
-            ];
+            return ['error' => 'Profil perawat tidak ditemukan.', 'status' => 404];
         }
 
         if ($profile->status !== 'active') {
-            return [
-                'error'  => 'Akunmu belum aktif atau sedang dinonaktifkan. Silakan hubungi tim kami.',
-                'status' => 403,
-            ];
+            return ['error' => 'Akun belum aktif atau dinonaktifkan.', 'status' => 403];
         }
 
         $token = Str::random(60);

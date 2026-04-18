@@ -20,13 +20,8 @@ class PenggunaResource extends JsonResource
             'birth_place'       => $this->birth_place,
             'birth_date'        => $this->birth_date,
             'gender'            => $this->gender,
-            'profile_photo_url' => $this->profile_photo_path
-            ? (str_starts_with($this->profile_photo_path, 'http')
-                ? $this->profile_photo_path
-                : (str_starts_with($this->profile_photo_path, 'images/')
-                    ? asset($this->profile_photo_path)
-                    : asset('storage/' . $this->profile_photo_path)))
-            : null,
+            'auth_provider'     => $this->auth_provider,
+            'profile_photo_url' => $this->profile_photo_url,
             'created_at'        => $this->created_at?->toDateTimeString(),
         ];
     }

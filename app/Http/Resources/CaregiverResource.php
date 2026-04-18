@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Models\Address;
-use App\Models\Region;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -13,28 +11,30 @@ class CaregiverResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user        = $this->user;
-        $homeAddress = $this->home_address ? Address::find($this->home_address) : null;
-        $workAddress = $this->work_address ? Address::find($this->work_address) : null;
-        $region     = $user->region_id ? Region::find($user?->region_id) : null;
+        $homeAddress = $this->whenLoaded('homeAddress') ?? $this->homeAddress;
+        $workAddress = $this->whenLoaded('workAddress') ?? $this->workAddress;
+        $region      = $user?->region;
 
         return [
-            'id'          => $this->id,
-            'user_id'     => $user?->id,
-            'name'        => $user?->name,
-            'email'       => $user?->email,
-            'phone'       => $user?->phone,
-            'gender'      => $user?->gender,
-            'birth_place' => $user?->birth_place,
-            'birth_date'  => Carbon::parse($user?->birth_date)->locale('id')->isoFormat('D MMMM YYYY'),
-            'nik'         => $this->nik,
-            'no_str'      => $this->no_str,
-            'profession'  => $this->profession,
-            'description' => $this->description,
-            'status'      => $this->status,
-            'bidang_keahlian'      => $this->bidang_keahlian,
-            'region'      => [
-                'id'   => $user->region_id,
-                'name' => $region ? $region->name : "-"
+            'id'              => $this->id,
+            'user_id'         => $user?->id,
+            'name'            => $user?->name,
+            'email'           => $user?->email,
+            'phone'           => $user?->phone,
+            'gender'          => $user?->gender,
+            'birth_place'     => $user?->birth_place,
+            'birth_date'      => $user?->birth_date
+                ? Carbon::parse($user->birth_date)->locale('id')->isoFormat('D MMMM YYYY')
+                : null,
+            'nik'             => $this->nik,
+            'no_str'          => $this->no_str,
+            'profession'      => $this->profession,
+            'description'     => $this->description,
+            'status'          => $this->status,
+            'bidang_keahlian' => $this->bidang_keahlian,
+            'region'          => [
+                'id'   => $user?->region_id,
+                'name' => $region?->name ?? '-',
             ],
             'photo_profile' => $this->profile_photo_path
                 ? asset('storage/' . $this->profile_photo_path)

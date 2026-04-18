@@ -3,7 +3,6 @@
 namespace App\Actions\Pengguna;
 
 use App\Models\PasswordResetOtp;
-use App\Models\User;
 use Illuminate\Support\Str;
 
 class PenggunaVerifyForgotPasswordOtpAction
@@ -13,13 +12,7 @@ class PenggunaVerifyForgotPasswordOtpAction
         $identifier = $data['phone'] ?? $data['email'];
         $type       = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        $user = User::where($type, $identifier)->first();
-
-        if (!$user) {
-            return ['error' => 'Akun tidak ditemukan', 'status' => 404];
-        }
-
-        $record = PasswordResetOtp::where('user_id', $user->id)
+        $record = PasswordResetOtp::whereHas('user', fn($q) => $q->where($type, $identifier))
             ->where('otp_code', $data['otp'])
             ->whereNull('used_at')
             ->whereNull('reset_token')
@@ -27,7 +20,7 @@ class PenggunaVerifyForgotPasswordOtpAction
             ->first();
 
         if (!$record) {
-            return ['error' => 'OTP tidak valid atau sudah digunakan', 'status' => 422];
+            return ['error' => 'Akun tidak ditemukan atau OTP tidak valid', 'status' => 422];
         }
 
         if ($record->expires_at->isPast()) {
