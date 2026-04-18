@@ -16,6 +16,7 @@ class PatientData extends Model
         'nama',
         'tanggal_lahir',
         'jenis_kelamin',
+        'status',
         'hubungan_pasien',
         'catatan_umum',
         'status',
