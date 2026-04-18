@@ -48,6 +48,28 @@ class PatientDataController extends Controller
 
     /**
      * @OA\Get(
+     *     path="/api/pengguna/patient-data/relationships",
+     *     tags={"User - Patient Data"},
+     *     summary="Daftar hubungan pasien yang tersedia",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(response=200, description="OK")
+     * )
+     */
+    public function relationships(Request $request): JsonResponse
+    {
+        $result = $this->resolveUserFromToken($request);
+        if ($result instanceof JsonResponse) return $result;
+        [$user, $session] = $result;
+
+        $this->touchSession($session);
+
+        return $this->success('Daftar hubungan pasien berhasil diambil', [
+            'relationships' => PatientData::HUBUNGAN_LIST,
+        ]);
+    }
+
+    /**
+     * @OA\Get(
      *     path="/api/pengguna/patient-data/{patientData}",
      *     tags={"User - Patient Data"},
      *     summary="Detail data pasien milik user login",
@@ -173,27 +195,28 @@ class PatientDataController extends Controller
         [$user, $session] = $result;
 
         if ($patientData->user_id !== $user->id) {
-            return response()->json([
-                'message' => 'Data pasien tidak ditemukan atau Anda tidak memiliki akses',
-            ], 403);
-        }
-
-        $validated = $request->validate([
-            'nama' => ['sometimes', 'string', 'max:255'],
-            'tanggal_lahir' => ['sometimes', 'date_format:Y-m-d'],
-            'jenis_kelamin' => ['sometimes', 'in:laki-laki,perempuan'],
-            'hubungan_pasien' => ['sometimes', 'string', 'max:100'],
-            'catatan_umum' => ['sometimes', 'string', 'max:1000'],
-        ], [
-            'nama.max' => 'Nama pasien terlalu panjang. Maksimal 255 karakter.',
-            'tanggal_lahir.date_format' => 'Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.',
-            'jenis_kelamin.in' => 'Jenis kelamin harus laki-laki atau perempuan.',
-            'hubungan_pasien.max' => 'Hubungan pasien terlalu panjang. Maksimal 100 karakter.',
-            'catatan_umum.max' => 'Catatan umum terlalu panjang. Maksimal 1000 karakter.',
-        ]);
-
-        $patientData->fill($validated);
-        $patientData->save();
+            return $this->error('Data pasien tidak ditemukan atau Anda tidak memiliki akses', status: 403);
+            }
+            
+            try {
+                $validated = $request->validate([
+                    'nama' => [
+                        'sometimes', 'string', 'max:255',
+                        Rule::unique('patient_data')->where(fn($query) =>
+                        $query->where('user_id', $user->id)
+                        ->whereRaw('LOWER(nama) = ?', [strtolower($request->nama)])
+                        )->ignore($patientData->id),
+                    ],
+                    'tanggal_lahir'   => ['sometimes', 'date_format:Y-m-d'],
+                    'jenis_kelamin'   => ['sometimes', 'in:Laki-laki,Perempuan'],
+                    'hubungan_pasien' => ['sometimes', 'string', Rule::in(PatientData::HUBUNGAN_LIST)],
+                    'catatan_umum'    => ['sometimes', 'nullable', 'string', 'max:1000'],
+                ], $this->validationMessages());
+            } catch (ValidationException $e) {
+                return $this->validationError(errors: $e->errors());
+            }
+                  
+        $patientData->fill($validated)->save();
 
         $session->last_used_at = now();
         $session->save();
@@ -225,19 +248,21 @@ class PatientDataController extends Controller
         [$user, $session] = $result;
 
         if ($patientData->user_id !== $user->id) {
-            return response()->json([
-                'message' => 'Data pasien tidak ditemukan atau Anda tidak memiliki akses',
-            ], 403);
+            return $this->error('Data pasien tidak ditemukan atau Anda tidak memiliki akses', status: 403);
         }
 
+        // TODO: Saat tabel orders sudah ada, tambahkan pengecekan:
+        // 1. Jika ada order AKTIF  → return $this->error('Pasien masih memiliki layanan aktif. Silakan selesaikan atau batalkan layanan terlebih dahulu sebelum menghapus data.', status: 422)
+        // 2. Jika ada riwayat order → soft delete ($patientData->update(['status' => PatientData::STATUS_NONAKTIF]); $patientData->delete();)
+        // 3. Jika tidak ada riwayat → hard delete ($patientData->forceDelete())
+
+        $this->auditTrail($user->id, 'delete', $patientData);
         $patientData->delete();
 
         $session->last_used_at = now();
         $session->save();
 
-        return response()->json([
-            'message' => 'Data pasien berhasil dihapus',
-        ]);
+        return $this->success('Data pasien telah berhasil dihapus dari daftar.');
     }
 
     /**
