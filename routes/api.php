@@ -87,9 +87,10 @@ Route::middleware('api.key')->group(function () {
 
             // Patient Data
             Route::get('patient-data', [PatientDataController::class, 'index']);
+            Route::get('patient-data/relationships', [PatientDataController::class, 'relationships']);
             Route::post('patient-data', [PatientDataController::class, 'store']);
             Route::get('patient-data/{patientData}', [PatientDataController::class, 'show']);
-            Route::put('patient-data/{patientData}', [PatientDataController::class, 'update']);
+            Route::match(['PUT', 'POST'], 'patient-data/{patientData}', [PatientDataController::class, 'update']);
             Route::delete('patient-data/{patientData}', [PatientDataController::class, 'destroy']);
 
             // Orders

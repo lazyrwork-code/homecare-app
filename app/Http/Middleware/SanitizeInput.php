@@ -37,8 +37,8 @@ class SanitizeInput
         
         foreach ($input as $key => $value) {
             if (in_array($key, $sanitizeFields) && is_string($value)) {
-                // Escape HTML special characters
-                $input[$key] = htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+                // Hapus tag HTML/JS berbahaya, tapi jangan encode karakter biasa
+                $input[$key] = strip_tags($value);
             }
         }
 
