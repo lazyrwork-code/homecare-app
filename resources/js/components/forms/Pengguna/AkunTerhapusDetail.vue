@@ -1,3 +1,4 @@
+<!-- AkunTerhapusDetail.vue -->
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -89,7 +90,7 @@ const flatpickrConfig = {
 
 onMounted(async () => {
   try {
-    const res  = await axios.get(`/admin/pengguna/${route.params.id}`)
+    const res = await axios.get(`/admin/pengguna-terhapus/${route.params.id}`)
     user.value = res.data.data || res.data
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data pengguna.'
@@ -290,6 +291,43 @@ const closeEditProfileModal = () => {
 }
 
 const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? 'Perempuan' : '—'
+
+// ── Restore ───────────────────────────────────────────────
+const showRestoreModal  = ref(false)
+const restoreLoading    = ref(false)
+const restoreError      = ref('')
+
+const confirmRestore = async () => {
+  restoreLoading.value = true
+  restoreError.value   = ''
+  try {
+    await axios.patch(`/admin/pengguna-terhapus/${route.params.id}/restore`)
+    router.push('/akun-terhapus')
+  } catch (err) {
+    restoreError.value = err.response?.data?.message || 'Gagal memulihkan akun.'
+  } finally {
+    restoreLoading.value = false
+  }
+}
+
+// ── Hard Delete ───────────────────────────────────────────
+const showForceDeleteModal  = ref(false)
+const forceDeleteLoading    = ref(false)
+const forceDeleteError      = ref('')
+
+const confirmForceDelete = async () => {
+  forceDeleteLoading.value = true
+  forceDeleteError.value   = ''
+  try {
+    await axios.delete(`/admin/pengguna-terhapus/${route.params.id}/force`)
+    router.push('/akun-terhapus')
+  } catch (err) {
+    forceDeleteError.value = err.response?.data?.message || 'Gagal menghapus akun.'
+  } finally {
+    forceDeleteLoading.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -298,9 +336,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
       parent="Manajemen Profil"
       pageTitle="Manajemen Profil"
       currentPageTitle="Detail Pengguna"
-      :breadcrumbs="[
-        { label: 'Pengguna', to: '/pengguna' },
-      ]"
+      :breadcrumbs="[{ label: 'Akun Terhapus', to: '/akun-terhapus' }]"
     />
 
     <div class="space-y-5 sm:space-y-6">
@@ -316,7 +352,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
       <!-- Error -->
       <div v-else-if="pageError" class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
         {{ pageError }}
-        <button @click="router.push('/pengguna')" class="ml-2 underline">Kembali</button>
+        <button @click="router.push('/akun-terhapus')" class="ml-2 underline">Kembali</button>
       </div>
 
       <template v-else-if="user">
@@ -328,7 +364,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <div class="bg-white dark:bg-gray-800/50 px-5 py-3 border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <button @click="router.push('/pengguna')" 
+                <button @click="router.push('/akun-terhapus')"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
                   title="Kembali">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -357,15 +393,24 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                 </span>
               </div>
               <div class="flex items-center gap-2">
+                <!-- Tombol Restore -->
                 <button
-                  @click="openToggleModal"
-                  :disabled="isDeleted"
-                  :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 transition">
-                  <!-- <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-                  </svg> -->
-                  Ubah Status Akun
+                  @click="showRestoreModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-success-50 px-3 py-1.5 text-xs font-medium text-success-700 hover:bg-success-100 dark:bg-success-500/15 dark:text-success-400 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Pulihkan Akun
+                </button>
+
+                <!-- Tombol Hard Delete -->
+                <button
+                  @click="showForceDeleteModal = true"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 dark:bg-red-500/15 dark:text-red-400 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Hapus Permanen
                 </button>
               </div>
             </div>
@@ -375,7 +420,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <div class="border-b border-gray-100 dark:border-gray-800">
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Informasi Personal</h5>
-              <button @click="openEditProfileModal"
+              <!-- <button @click="openEditProfileModal"
                :disabled="isDeleted"
                :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
@@ -383,7 +428,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
                 Ubah
-              </button>
+              </button> -->
             </div>
             <div class="p-5 bg-white dark:bg-transparent">
               <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 mb-5">
@@ -427,7 +472,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
           <div>
             <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-white dark:border-gray-800 dark:bg-transparent">
               <h5 class="text-base font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kata Sandi</h5>
-              <button 
+              <!-- <button 
                 @click="showResetModal = true" 
                 :class="isDeleted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-200 dark:hover:bg-gray-700'"
                 :disabled="isDeleted"
@@ -436,7 +481,7 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
                 Ubah
-              </button>
+              </button> -->
             </div>
             <!-- <div class="px-5 py-4 bg-white dark:bg-transparent">
               <p class="text-sm text-gray-500 dark:text-gray-400">Atur ulang kata sandi akun ini.</p>

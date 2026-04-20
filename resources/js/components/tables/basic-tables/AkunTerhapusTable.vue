@@ -36,7 +36,7 @@
         />
       </div>
 
-      <button
+      <!-- <button
         @click="$emit('add')"
         class="inline-flex shrink-0 items-center gap-2 px-2 py-1 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
       >
@@ -44,7 +44,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Tambah Pengguna
-      </button>
+      </button> -->
     </div>
 
   </div>
@@ -58,8 +58,8 @@
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('name')">Pengguna <AppSortIcon field="name" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('email')">Email <AppSortIcon field="email" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('phone')">No. Telp <AppSortIcon field="phone" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('role')">Role <AppSortIcon field="phone" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
+            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400" @click="setSort('role')">Tipe akun <AppSortIcon field="phone" :sort-key="sortKey" :sort-dir="sortDir" /></p></th>
+            <!-- <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th> -->
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Action</p></th>
           </tr>
         </thead>
@@ -90,8 +90,21 @@
               <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ u.phone || '-' }}</p>
             </td>
 
-            <!-- Status -->
             <td class="px-5 py-4 sm:px-6">
+              <span
+                :class="{
+                  'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400': u.role === 'admin',
+                  'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400': u.role === 'caregiver',
+                  'bg-gray-50 text-gray-700 dark:bg-gray-800 dark:text-gray-300': u.role === 'pengguna',
+                }"
+                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize"
+              >
+                {{ u.role_name || u.role || '-' }}
+              </span>
+            </td>
+
+            <!-- Status -->
+            <!-- <td class="px-5 py-4 sm:px-6">
               <span
               :class="{
                 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500': u.status === 'active',
@@ -103,11 +116,13 @@
               >
               {{ u.status === 'active' ? 'Aktif' : u.status === 'inactive' ? 'Nonaktif' : u.status === 'suspended' ? 'Suspended' : 'Dihapus' }}
             </span>
-          </td>
+          </td> -->
             
             <!-- Action -->
             <td class="px-5 py-4 sm:px-6">
               <div class="flex items-center gap-2">
+                
+                <!-- Tombol Lihat (selalu ada) -->
                 <button
                   @click="$emit('view', u)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
@@ -119,26 +134,34 @@
                   </svg>
                 </button>
 
-                <template v-if="u.status !== 'deleted'">
+                <template v-if="u.status === 'deleted'">
+                  <!-- Tombol Restore -->
                   <button
-                    @click="openEditModal(u)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
-                    title="Edit"
+                    @click="$emit('restore', u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-success-50 text-success-600 hover:bg-success-100 dark:bg-success-500/15 dark:text-success-400 transition"
+                    title="Pulihkan"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                   </button>
+
+                  <!-- Tombol Hard Delete -->
                   <button
-                    @click="$emit('delete', u)"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
-                    title="Hapus"
+                    @click="$emit('force-delete', u)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/15 dark:text-red-400 transition"
+                    title="Hapus Permanen"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                   </button>
                 </template>
+
+                <template v-else>
+                  <!-- tombol edit & delete yang lama tetap di sini -->
+                </template>
+
               </div>
             </td>
 

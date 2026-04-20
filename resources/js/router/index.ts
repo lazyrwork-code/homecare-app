@@ -143,7 +143,7 @@ const router = createRouter({
       meta: { title: 'Akun Terhapus', requiresAuth: true },
     },
     {
-      path: '/akun-terhapus/detail',
+      path: '/akun-terhapus/:id',
       name: 'AkunTerhapusDetail',
       component: () => import('../components/forms/Pengguna/AkunTerhapusDetail.vue'),
       meta: { title: 'Detail Akun Terhapus', requiresAuth: true },

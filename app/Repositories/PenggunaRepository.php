@@ -33,6 +33,45 @@ class PenggunaRepository implements PenggunaRepositoryInterface
             ->each(fn($user) => $user->append('role_name'));
     }
 
+    public function restore(int $id): ?User
+    {
+        $user = User::onlyTrashed()->find($id);
+
+        if (!$user) return null;
+
+        $user->status = 'inactive'; // atau 'active', sesuai kebutuhan
+        $user->save();
+
+        $user->restore();
+
+        return $user->fresh();
+    }
+
+    public function forceDelete(int $id): bool
+    {
+        $user = User::onlyTrashed()->find($id);
+
+        if (!$user) return false;
+
+        // Hapus foto profil jika ada
+        if (
+            $user->profile_photo_path &&
+            $user->profile_photo_path !== 'images/user/default.png'
+        ) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->forceDelete();
+
+        return true;
+    }
+
+    public function findTrashed(int $id): ?User
+    {
+        return User::onlyTrashed()
+            ->find($id);
+    }
+
     public function find(int $id): ?User
     {
         return User::pengguna()
