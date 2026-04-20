@@ -161,6 +161,11 @@ const handleSubmit = async () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb :pageTitle="currentPageTitle" />
+    <PageBreadcrumb
+      parent="Manajemen Profil"
+      pageTitle="Pasien"
+      currentPageTitle="Tambah Pasien"
+    />
     <div class="space-y-5 sm:space-y-6">
 
       <!-- Loading -->

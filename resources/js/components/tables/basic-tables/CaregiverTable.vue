@@ -552,7 +552,7 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
 import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -563,9 +563,12 @@ import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 const props = defineProps({ items: { type: Array, default: () => [] } })
 const emit  = defineEmits(['add', 'view', 'delete', 'updated'])
 const flatpickrConfig = computed(() => ({
-  locale:     Indonesian,
+  locale: Indonesian,
   dateFormat: 'Y-m-d',
-  maxDate:    'today', 
+  altInput: true,
+  altFormat: 'd F Y',
+  allowInput: false,
+  maxDate: 'today',
 }))
 const filterRequestDelete = ref(false)
 
@@ -833,6 +836,29 @@ const validatePasswordConfirm = () => {
   else
     delete passwordErrors.value.password_confirmation
 }
+
+const parseBirthDate = (val) => {
+  if (!val) return ''
+  
+  // Jika sudah format YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10)
+  
+  // Jika format "24 Agustus 1999" atau "24 Agustus"
+  const bulan = {
+    'Januari':1,'Februari':2,'Maret':3,'April':4,'Mei':5,'Juni':6,
+    'Juli':7,'Agustus':8,'September':9,'Oktober':10,'November':11,'Desember':12
+  }
+  const match = val.match(/(\d{1,2})\s+(\w+)(?:\s+(\d{4}))?/)
+  if (match) {
+    const d = match[1].padStart(2, '0')
+    const m = String(bulan[match[2]] || 1).padStart(2, '0')
+    const y = match[3] || new Date().getFullYear()
+    return `${y}-${m}-${d}`
+  }
+  
+  return ''
+}
+
 const confirmResetPassword = async () => {
   validatePassword(); validatePasswordConfirm()
   if (Object.keys(passwordErrors.value).length > 0) return
@@ -857,7 +883,7 @@ const openEditModal = (c) => {
     name:        c.name        || '',
     gender:      c.gender      || '',
     birth_place: c.birth_place || '',
-    birth_date:  c.birth_date  || '',
+    birth_date:  '',
     email:       c.user?.email || c.email || '',
     phone:       rawPhone.startsWith('0') ? rawPhone.slice(1) : rawPhone,
     nik:         c.nik         || '',
@@ -902,6 +928,9 @@ const openEditModal = (c) => {
   showPassword.value = false; showPasswordConfirm.value = false
 
   showEditModal.value = true
+  nextTick(() => {
+    infoForm.value.birth_date = parseBirthDate(c.birth_date)
+  })
 }
 
 const closeEditModal = () => {

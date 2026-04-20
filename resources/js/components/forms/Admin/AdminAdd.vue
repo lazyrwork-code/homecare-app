@@ -137,10 +137,12 @@ const validateName = () => {
 }
 const validateUsername = () => {
   const v = form.value.username
-  if (!v)                               errors.value.username = 'Username wajib diisi.'
-  else if (v.length < 3)               errors.value.username = 'Minimal 3 karakter.'
-  else if (v.length > 50)              errors.value.username = 'Maks 50 karakter.'
-  else if (!/^[a-zA-Z0-9_]+$/.test(v)) errors.value.username = 'Hanya huruf, angka, dan underscore.'
+  if (!v)                                        errors.value.username = 'Username wajib diisi.'
+  else if (v.length < 8)                         errors.value.username = 'Minimal 8 karakter.'
+  else if (v.length > 50)                        errors.value.username = 'Maks 50 karakter.'
+  else if (!/^[a-zA-Z0-9._-]+$/.test(v))        errors.value.username = 'Hanya huruf, angka, dan simbol (".", "-", "_").'
+  else if (/^[0-9._-]+$/.test(v))               errors.value.username = 'Username tidak boleh hanya angka.'
+  else if (!/[a-zA-Z]/.test(v))                 errors.value.username = 'Username harus mengandung minimal 1 huruf.'
   else delete errors.value.username
   form.value.email = v ? `${v}_${Date.now()}@mail.com` : ''
 }
@@ -344,12 +346,12 @@ const validatePhotoProfile = (event) => {
                     <div class="shrink-0">
                       <div v-if="photoPreview" class="relative w-11 h-11">
                         <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
-                        <button type="button" @click="photoPreview = ''; form.photo_profile = null"
+                        <!-- <button type="button" @click="photoPreview = ''; form.photo_profile = null"
                           class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
                           <svg width="8" height="8" viewBox="0 0 20 20" fill="none">
                             <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
                           </svg>
-                        </button>
+                        </button> -->
                       </div>
                       <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
                         <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">

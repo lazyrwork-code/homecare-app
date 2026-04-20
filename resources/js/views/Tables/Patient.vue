@@ -1,34 +1,41 @@
 <script setup>
-import { useRouter } from "vue-router";
-import PageBreadcrumb from "@/components/common/PageBreadcrumb.vue";
-import AdminLayout from "@/components/layout/AdminLayout.vue";
-import ComponentCard from "@/components/common/ComponentCard.vue";
-import PatientTable from "@/components/tables/basic-tables/PatientTable.vue";
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
+import AdminLayout from '@/components/layout/AdminLayout.vue'
+import PatientTable from '@/components/tables/basic-tables/PatientTable.vue'
+import ComponentCard from '@/components/common/ComponentCard.vue'
 
-const router = useRouter();
+const router = useRouter()
 
-const handleAdd = (userId) => {
-  router.push({ path: '/patient/add', query: { user_id: userId } });
-};
 
-const handleView = (p, userId) => {
-  router.push({ path: `/patient/${p.id}`, query: { user_id: userId } });
-};
+const handleAdd    = () => router.push('/patient/add')
+const handleView   = (p) => router.push(`/patient/${p.id}`)
+const handleEdit   = (p) => router.push(`/patient/${p.id}/edit`)
 
-const handleEdit = (p, userId) => {
-  router.push({ path: `/patient/${p.id}/edit`, query: { user_id: userId } });
-};
+onMounted(async () => {
+  try {
+    const res   = await axios.get('/admin/patient')
+    users.value = res.data.data || []
+  } catch (e) {
+    console.error('Failed to load users', e)
+  }
+})
 </script>
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb pageTitle="Patient" />
+    <PageBreadcrumb
+      parent="Pasien"
+      pageTitle="Pasien"
+      currentPageTitle="Daftar Pasien"
+    />
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard title="Patient">
+      <ComponentCard title="Daftar Pasien">
         <PatientTable
-          @add="handleAdd"
-          @view="handleView"
-          @edit="handleEdit"
+        @add="handleAdd"
+        @view="handleView"
+        @edit="handleEdit"
         />
       </ComponentCard>
     </div>

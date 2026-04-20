@@ -138,7 +138,7 @@ const validateBirthDate = () => {
   const m = today.getMonth() - birth.getMonth()
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
   // if (age < 17) errors.value.birth_date = 'Pengguna harus berusia minimal 17 tahun.'
-  else          delete errors.value.birth_date
+  delete errors.value.birth_date
 }
 
 const validatePassword = () => {
@@ -359,10 +359,10 @@ const flatpickrConfig = {
                     <div class="shrink-0">
                       <div v-if="photoPreview" class="relative w-11 h-11">
                         <img :src="photoPreview" alt="Preview" class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30" />
-                        <button type="button" @click="photoPreview = ''; form.photo_profile = null"
+                        <!-- <button type="button" @click="photoPreview = ''; form.photo_profile = null"
                           class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition">
                           <svg width="8" height="8" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
-                        </button>
+                        </button> -->
                       </div>
                       <div v-else class="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center ring-2 ring-gray-100 dark:ring-gray-700">
                         <svg class="h-5 w-5 text-gray-300 dark:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">

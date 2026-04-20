@@ -112,9 +112,11 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::post('/pengguna/{id}/reset-password', [PenggunaWebProfileController::class, 'resetPassword']);
     
     // Pengguna Terhapus
-    Route::get('/pengguna-terhapus',             [PenggunaWebProfileController::class, 'penggunaTerhapus']);
-    Route::get('/pengguna-terhapus-detail',      [PenggunaWebProfileController::class, 'showById']);
-    
+    Route::get('/pengguna-terhapus',                    [PenggunaWebProfileController::class, 'penggunaTerhapus']);
+    Route::get('/pengguna-terhapus/{id}',               [PenggunaWebProfileController::class, 'showTrashed']);
+    Route::patch('/pengguna-terhapus/{id}/restore',     [PenggunaWebProfileController::class, 'restore']);
+    Route::delete('/pengguna-terhapus/{id}/force',      [PenggunaWebProfileController::class, 'forceDelete']);
+        
     // Alamat per user
     Route::get('/users/search', [AdminUserController::class, 'search']);
     Route::get('/users/{id}', [AdminUserController::class, 'show']);

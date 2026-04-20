@@ -26,11 +26,11 @@ export const setupAxiosInterceptor = () => {
         const toastStore = useToastStore()
 
         if (reason === 'idle_timeout') {
-          toastStore.showToast('warning', 'Sesi Berakhir', 'Kamu otomatis keluar karena tidak aktif.')
+          // toastStore.showToast('warning', 'Sesi Berakhir', 'Kamu otomatis keluar karena tidak aktif.')
           sessionStorage.setItem('logout_reason', 'Kamu otomatis keluar karena tidak aktif.')
         } else {
-          toastStore.showToast('error', 'Sesi Berakhir', 'Sesi kamu telah berakhir, silakan login ulang.')
-          sessionStorage.setItem('logout_reason', 'Sesi kamu telah berakhir, silakan login ulang.')
+          // toastStore.showToast('error', 'Sesi Berakhir', 'Sesi anda telah berakhir, silakan login kembali.')
+          sessionStorage.setItem('logout_reason', 'Sesi anda telah berakhir, silakan login kembali.')
         }
 
         // Delay redirect biar toast sempat tampil
@@ -49,7 +49,7 @@ export const setupAxiosInterceptor = () => {
         const { useToastStore } = await import('@/stores/toastStore')
         const toastStore = useToastStore()
 
-        toastStore.showToast('error', 'Akun Dinonaktifkan', 'Akun kamu telah dinonaktifkan, hubungi administrator.')
+        // toastStore.showToast('error', 'Akun Dinonaktifkan', 'Akun kamu telah dinonaktifkan, hubungi administrator.')
         sessionStorage.setItem('logout_reason', 'Akun kamu telah dinonaktifkan.')
 
         setTimeout(async () => {

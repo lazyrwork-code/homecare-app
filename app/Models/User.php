@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
+use App\Models\CaregiverProfile;
 
 class User extends Authenticatable
 {
@@ -84,6 +85,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Service::class, 'caregiver_services', 'caregiver_id', 'service_id')
                     ->withPivot('is_active')
                     ->withTimestamps();
+    }
+
+    public function caregiverProfile()
+    {
+        return $this->hasOne(CaregiverProfile::class, 'user_id');
     }
 
     // Harga khusus caregiver

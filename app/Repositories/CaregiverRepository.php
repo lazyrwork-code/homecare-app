@@ -21,8 +21,12 @@ class CaregiverRepository
 
     public function all(): Collection
     {
-        return CaregiverProfile::with(['user' => fn($q) => 
-            $q->latest('updated_at')])
+        return CaregiverProfile::with([
+                'user'        => fn($q) => $q->with('region')->latest('updated_at'),
+                'homeAddress',
+                'workAddress',
+                'documents',
+            ])
             ->whereHas('user', function ($q) {
                 if ($this->regionId()) {
                     $q->where('region_id', $this->regionId());
@@ -35,7 +39,9 @@ class CaregiverRepository
     public function find(int $id): ?CaregiverProfile
     {
         return CaregiverProfile::with([
-                'user'      => fn($q) => $q->withTrashed(),
+                'user'        => fn($q) => $q->withTrashed()->with('region'),
+                'homeAddress',
+                'workAddress',
                 'documents',
             ])
             ->whereHas('user', function ($q) {

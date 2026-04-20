@@ -11,8 +11,8 @@ class CaregiverResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user        = $this->user;
-        $homeAddress = $this->whenLoaded('homeAddress') ?? $this->homeAddress;
-        $workAddress = $this->whenLoaded('workAddress') ?? $this->workAddress;
+        $homeAddress = $this->relationLoaded('homeAddress') ? $this->homeAddress : null;
+        $workAddress = $this->relationLoaded('workAddress') ? $this->workAddress : null;
         $region      = $user?->region;
 
         return [

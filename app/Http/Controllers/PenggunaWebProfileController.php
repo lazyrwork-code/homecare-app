@@ -7,6 +7,7 @@ use App\Http\Resources\PenggunaResource;
 use App\Repositories\PenggunaRepository;
 use App\Interfaces\PenggunaRepositoryInterface;
 use App\Traits\ApiResponse;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,39 @@ class PenggunaWebProfileController extends Controller
         $pengguna = $this->repository->allTrashed();
 
         return $this->success('Daftar pengguna terhapus berhasil diambil.', PenggunaResource::collection($pengguna));
+    }
+
+    public function showTrashed(int $id): JsonResponse
+    {
+        $user = User::onlyTrashed()->find($id);
+
+        if (!$user) {
+            return $this->error('Pengguna tidak ditemukan.', status: 404);
+        }
+
+        return $this->success('Detail pengguna terhapus berhasil diambil.', new PenggunaResource($user));
+    }
+
+    public function restore(int $id): JsonResponse
+    {
+        $user = $this->repository->restore($id);
+
+        if (!$user) {
+            return $this->error('Pengguna tidak ditemukan.', status: 404);
+        }
+
+        return $this->success('Akun berhasil dipulihkan.', new PenggunaResource($user));
+    }
+
+    public function forceDelete(int $id): JsonResponse
+    {
+        $deleted = $this->repository->forceDelete($id);
+
+        if (!$deleted) {
+            return $this->error('Pengguna tidak ditemukan.', status: 404);
+        }
+
+        return $this->success('Akun berhasil dihapus secara permanen.');
     }
 
     public function store(PenggunaRequest $request): JsonResponse
