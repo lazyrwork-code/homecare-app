@@ -33,7 +33,7 @@
           </li>
         </template>
 
-        <li class="text-sm text-gray-800 dark:text-white/90">
+        <li class="text-sm text-blue-500 dark:text-blue-400">
           {{ currentPageTitle }}
         </li>
       </ol>

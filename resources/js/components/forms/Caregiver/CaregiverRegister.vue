@@ -1253,9 +1253,9 @@ const closePreview = () => {
                 <!-- Alamat Kerja  -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                  <textarea v-model="form.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
-                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
-                  <p v-if="errors.home_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_street_address) ? errors.home_street_address[0] : errors.home_street_address }}</p>
+                  <textarea v-model="form.work_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                    :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.work_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
+                  <p v-if="errors.work_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_street_address) ? errors.work_street_address[0] : errors.work_street_address }}</p>
                 </div>
 
               </div>

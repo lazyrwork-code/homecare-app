@@ -222,7 +222,7 @@
                     alt="Preview"
                     class="w-11 h-11 rounded-full object-cover ring-2 ring-brand-200 dark:ring-brand-500/30"
                   />
-                  <button
+                  <!-- <button
                     type="button"
                     @click="previewPhoto = ''; photoUrl = null"
                     class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-white hover:bg-error-600 transition"
@@ -230,7 +230,7 @@
                     <svg width="8" height="8" viewBox="0 0 20 20" fill="none">
                       <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
                     </svg>
-                  </button>
+                  </button> -->
                   <!-- Loading overlay -->
                   <div v-if="photoLoading" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
                     <svg class="animate-spin text-white" width="16" height="16" viewBox="0 0 24 24" fill="none">

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick  } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import flatPickr from 'vue-flatpickr-component'
@@ -9,6 +9,7 @@ import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import DocumentUploader from '@/components/common/DocumentUploader.vue'
 
+const showFullDesc = ref(false)
 const route  = useRoute()
 const router = useRouter()
 
@@ -130,13 +131,35 @@ const editInfoForm       = ref({
   email: '', phone: '', nik: '', photo: null,
 })
 
+const parseBirthDate = (val) => {
+  if (!val) return ''
+  
+  // Jika sudah format YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10)
+  
+  // Jika format "24 Agustus 1999" atau "24 Agustus"
+  const bulan = {
+    'Januari':1,'Februari':2,'Maret':3,'April':4,'Mei':5,'Juni':6,
+    'Juli':7,'Agustus':8,'September':9,'Oktober':10,'November':11,'Desember':12
+  }
+  const match = val.match(/(\d{1,2})\s+(\w+)(?:\s+(\d{4}))?/)
+  if (match) {
+    const d = match[1].padStart(2, '0')
+    const m = String(bulan[match[2]] || 1).padStart(2, '0')
+    const y = match[3] || new Date().getFullYear()
+    return `${y}-${m}-${d}`
+  }
+  
+  return ''
+}
+
 const openEditInfo = () => {
   const raw = caregiver.value.phone || ''
   editInfoForm.value = {
     name:        caregiver.value.name        || '',
     gender:      caregiver.value.gender      || '',
     birth_place: caregiver.value.birth_place || '',
-    birth_date:  caregiver.value.birth_date  || '',
+    birth_date:  parseBirthDate(caregiver.value.birth_date || ''),
     email:       caregiver.value.user?.email || caregiver.value.email || '',
     phone:       raw.startsWith('0') ? raw.slice(1) : raw,
     nik:         caregiver.value.nik         || '',
@@ -821,7 +844,7 @@ const confirmDelete   = async () => {
                 <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tempat, Tanggal Lahir</p>
                   <p class="text-sm text-gray-800 dark:text-white/90">
-                    {{ [caregiver.birth_place, formatDate(caregiver.birth_date)].filter(Boolean).join(', ') || '—' }}
+                    {{ [caregiver.birth_place, caregiver.birth_date].filter(Boolean).join(', ') || '—' }}
                   </p>
                 </div>
                 <div>
@@ -876,7 +899,19 @@ const confirmDelete   = async () => {
                 </div>
                 <div class="sm:col-span-2">
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Deskripsi</p>
-                  <p class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">{{ caregiver.description || '—' }}</p>
+                  <template v-if="caregiver.description">
+                    <p class="text-sm text-gray-800 dark:text-white/90 leading-relaxed">
+                      {{ showFullDesc || caregiver.description.length <= 150
+                          ? caregiver.description
+                          : caregiver.description.slice(0, 150) + '...' }}
+                    </p>
+                    <button v-if="caregiver.description.length > 150"
+                      @click="showFullDesc = !showFullDesc"
+                      class="mt-1 text-xs text-brand-500 hover:text-brand-600 transition font-medium">
+                      {{ showFullDesc ? 'Sembunyikan' : 'Baca selengkapnya' }}
+                    </button>
+                  </template>
+                  <p v-else class="text-sm text-gray-400">—</p>
                 </div>
               </div>
             </div>
