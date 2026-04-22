@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Provinsi;
+use App\Models\Kabupaten;
+use App\Models\Kecamatan;
+use App\Models\Kelurahan;
 use App\Services\SatuSehatService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class SatuSehatController extends Controller
 {
@@ -16,91 +19,35 @@ class SatuSehatController extends Controller
 
     public function provinsi(Request $request): JsonResponse
     {
-        try {
-            $codes    = $request->query('codes') ? explode(',', $request->query('codes')) : [];
-            $cacheKey = 'satusehat_provinsi_' . md5(implode(',', $codes));
-
-            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($codes) {
-                $allData = [];
-                $next    = null;
-                do {
-                    $response = $this->service->getProvinsi(codes: $codes, currentPage: 1, next: $next);
-                    $allData  = array_merge($allData, $response['data'] ?? []);
-                    $next     = $response['meta']['cursors']['next'] ?? null;
-                } while (!empty($next));
-                return $allData;
-            });
-
-            return $this->success('Daftar provinsi berhasil diambil.', $data);
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), null, 500);
-        }
+        $data = Provinsi::orderBy('name')->get(['code', 'name']);
+        return $this->success('Daftar provinsi berhasil diambil.', $data);
     }
 
     public function kabupaten(Request $request, string $kodeProvinsi): JsonResponse
     {
-        try {
-            $cacheKey = 'satusehat_kabupaten_' . $kodeProvinsi;
+        $data = Kabupaten::where('provinsi_code', $kodeProvinsi)
+            ->orderBy('name')
+            ->get(['code', 'name', 'provinsi_code']);
 
-            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeProvinsi) {
-                $allData = [];
-                $next    = null;
-                do {
-                    $response = $this->service->getKota(provinceCodes: [$kodeProvinsi], currentPage: 1, next: $next);
-                    $allData  = array_merge($allData, $response['data'] ?? []);
-                    $next     = $response['meta']['cursors']['next'] ?? null;
-                } while (!empty($next));
-                return $allData;
-            });
-
-            return $this->success('Daftar kabupaten berhasil diambil.', $data);
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), null, 500);
-        }
+        return $this->success('Daftar kabupaten berhasil diambil.', $data);
     }
 
     public function kecamatan(Request $request, string $kodeKabupaten): JsonResponse
     {
-        try {
-            $cacheKey = 'satusehat_kecamatan_' . $kodeKabupaten;
+        $data = Kecamatan::where('kabupaten_code', $kodeKabupaten)
+            ->orderBy('name')
+            ->get(['code', 'name', 'kabupaten_code']);
 
-            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeKabupaten) {
-                $allData = [];
-                $next    = null;
-                do {
-                    $response = $this->service->getKecamatan(cityCodes: [$kodeKabupaten], currentPage: 1, next: $next);
-                    $allData  = array_merge($allData, $response['data'] ?? []);
-                    $next     = $response['meta']['cursors']['next'] ?? null;
-                } while (!empty($next));
-                return $allData;
-            });
-
-            return $this->success('Daftar kecamatan berhasil diambil.', $data);
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), null, 500);
-        }
+        return $this->success('Daftar kecamatan berhasil diambil.', $data);
     }
 
     public function kelurahan(Request $request, string $kodeKecamatan): JsonResponse
     {
-        try {
-            $cacheKey = 'satusehat_kelurahan_' . $kodeKecamatan;
+        $data = Kelurahan::where('kecamatan_code', $kodeKecamatan)
+            ->orderBy('name')
+            ->get(['code', 'name', 'kecamatan_code']);
 
-            $data = Cache::remember($cacheKey, now()->addDays(7), function () use ($kodeKecamatan) {
-                $allData = [];
-                $next    = null;
-                do {
-                    $response = $this->service->getKelurahan(districtCodes: [$kodeKecamatan], currentPage: 1, next: $next);
-                    $allData  = array_merge($allData, $response['data'] ?? []);
-                    $next     = $response['meta']['cursors']['next'] ?? null;
-                } while (!empty($next));
-                return $allData;
-            });
-
-            return $this->success('Daftar kelurahan berhasil diambil.', $data);
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), null, 500);
-        }
+        return $this->success('Daftar kelurahan berhasil diambil.', $data);
     }
 
     public function fasyankes(Request $request): JsonResponse

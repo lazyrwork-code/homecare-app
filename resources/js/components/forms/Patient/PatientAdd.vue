@@ -382,8 +382,8 @@ const handleSubmit = async () => {
                       class="h-11 w-full appearance-none rounded-lg border bg-transparent px-4 py-2.5 pr-11 text-sm shadow-theme-xs focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:placeholder:text-white/30"
                     >
                       <option value="" disabled>Pilih jenis kelamin</option>
-                      <option value="laki-laki" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
-                      <option value="perempuan" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
+                      <option value="Laki-laki" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Laki-laki</option>
+                      <option value="Perempuan" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Perempuan</option>
                     </select>
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 dark:text-gray-400">
                       <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none">

@@ -15,10 +15,12 @@ class PatientDataRequest extends FormRequest
         return true;
     }
 
-    public function rules(): array
+   public function rules(): array
     {
         $isUpdate      = $this->isMethod('PUT') || $this->isMethod('PATCH');
-        $userId        = $this->attributes->get('user_id');
+        $userId        = $this->attributes->get('user_id')  // dari user biasa (middleware)
+                            ?? $this->route('userId')        // dari admin store (route param)
+                            ?? $this->route('patientData')?->user_id; // dari admin update (model binding)
         $patientDataId = $this->route('patientData')?->id;
 
         return [
@@ -28,7 +30,7 @@ class PatientDataRequest extends FormRequest
                 'max:255',
                 Rule::unique('patient_data')->where(fn($q) =>
                     $q->where('user_id', $userId)
-                      ->whereRaw('LOWER(nama) = ?', [strtolower($this->nama ?? '')])
+                    ->whereRaw('LOWER(nama) = ?', [strtolower($this->nama ?? '')])
                 )->ignore($patientDataId),
             ],
             'tanggal_lahir'   => [$isUpdate ? 'sometimes' : 'required', 'date_format:Y-m-d'],

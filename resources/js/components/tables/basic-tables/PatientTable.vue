@@ -1,3 +1,284 @@
+<script setup>
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import axios from 'axios'
+import { useDataTable } from '@/composables/useDataTable'
+import AppPagination from '@/components/ui/AppPagination.vue'
+import AppSortIcon from '@/components/ui/AppSortIcon.vue'
+
+const emit = defineEmits(['add', 'view', 'edit'])
+
+// ── Role ──────────────────────────────────────────────────
+const currentUser  = JSON.parse(localStorage.getItem('user') || '{}')
+const isSuperadmin = computed(() => currentUser?.role_id === 1)
+
+// ── Wilayah ───────────────────────────────────────────────
+const wilayahList = ref([])
+const fetchWilayah = async () => {
+  try {
+    const res = await axios.get('/admin/regions')
+    wilayahList.value = res.data?.data ?? res.data ?? []
+  } catch (e) {
+    console.error('Gagal load wilayah', e)
+  }
+}
+
+// ── Data utama ────────────────────────────────────────────
+const allItems = ref([])
+const loading  = ref(false)
+const fetchPasien = async () => {
+  loading.value = true
+  try {
+    const res = await axios.get('/admin/patient-data')
+    allItems.value = res.data?.data ?? []
+  } catch (e) {
+    console.error('Gagal load pasien', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchWilayah()
+  fetchPasien()
+  if (!isSuperadmin.value && currentUser?.wilayah_id) {
+    filter.value.wilayah_id = [currentUser.wilayah_id]
+  }
+  document.addEventListener('mousedown', onClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', onClickOutside)
+})
+
+// ── Filter state ──────────────────────────────────────────
+const showFilter = ref(false)
+const filterRef  = ref(null)
+
+const filter = ref({
+  nama_pengguna: [],
+  jenis_kelamin: [],
+  hubungan:      [],
+  status:        [],
+  wilayah_id:    [],
+})
+
+const hasActiveFilter = computed(() =>
+  Object.values(filter.value).some(v => v.length > 0)
+)
+const activeFilterCount = computed(() =>
+  Object.values(filter.value).filter(v => v.length > 0).length
+)
+const resetFilter = () => {
+  filter.value = { nama_pengguna: [], jenis_kelamin: [], hubungan: [], status: [], wilayah_id: [] }
+  if (!isSuperadmin.value && currentUser?.wilayah_id) {
+    filter.value.wilayah_id = [currentUser.wilayah_id]
+  }
+}
+
+// ── Autocomplete: User ────────────────────────────────────
+const userSearch       = ref('')
+const userOptions      = ref([])
+const userLoading      = ref(false)
+const showUserDropdown = ref(false)
+let   userDebounce     = null
+
+const fetchUsers = async (q = '') => {
+  userLoading.value = true
+  try {
+    const res = await axios.get('/admin/users/search', {
+      params: { search: q, limit: 10 },
+    })
+    userOptions.value = res.data?.users ?? []
+  } catch (e) {
+    console.error('Gagal load users', e)
+    userOptions.value = []
+  } finally {
+    userLoading.value = false
+  }
+}
+
+const onUserFocus = async () => {
+  showUserDropdown.value = true
+  if (userOptions.value.length === 0) {
+    await fetchUsers(userSearch.value)
+  }
+}
+
+const onUserInput = () => {
+  showUserDropdown.value = true
+  clearTimeout(userDebounce)
+  userDebounce = setTimeout(() => fetchUsers(userSearch.value), 300)
+}
+
+const onUserBlur = () => {
+  setTimeout(() => { showUserDropdown.value = false }, 200)
+}
+
+const selectUser = (user) => {
+  if (!filter.value.nama_pengguna.includes(user.name)) {
+    filter.value.nama_pengguna.push(user.name)
+  }
+  userSearch.value       = ''
+  showUserDropdown.value = false
+  fetchUsers('')
+}
+
+const removeUser = (name) => {
+  filter.value.nama_pengguna = filter.value.nama_pengguna.filter(n => n !== name)
+}
+
+// ── Tag helpers ───────────────────────────────────────────
+const toggleTag = (filterKey, value) => {
+  const arr = filter.value[filterKey]
+  const idx = arr.indexOf(value)
+  if (idx === -1) arr.push(value)
+  else arr.splice(idx, 1)
+}
+const removeTag = (filterKey, value) => {
+  filter.value[filterKey] = filter.value[filterKey].filter(v => v !== value)
+}
+
+// ── Autocomplete: Hubungan ────────────────────────────────
+const hubunganInput        = ref('')
+const showHubunganDropdown = ref(false)
+const hubunganOptions = [
+  'Diri Sendiri', 'Ayah', 'Ibu', 'Anak',
+  'Saudara kandung', 'Kakek', 'Nenek',
+  'Cucu', 'Paman', 'Bibi', 'Lainnya',
+]
+const filteredHubungan = computed(() => {
+  const q = hubunganInput.value.toLowerCase()
+  return hubunganOptions.filter(h =>
+    h.toLowerCase().includes(q) && !filter.value.hubungan.includes(h)
+  )
+})
+const onHubunganBlur = () => {
+  setTimeout(() => { showHubunganDropdown.value = false }, 200)
+}
+const selectHubungan = (h) => {
+  toggleTag('hubungan', h)
+  hubunganInput.value        = ''
+  showHubunganDropdown.value = true
+}
+
+// ── Status ────────────────────────────────────────────────
+const statusOptions = [
+  { value: 'active',   label: 'Aktif' },
+  { value: 'inactive', label: 'Nonaktif' },
+]
+
+// ── Autocomplete: Wilayah ─────────────────────────────────
+const wilayahInput        = ref('')
+const showWilayahDropdown = ref(false)
+const filteredWilayah = computed(() => {
+  const q = wilayahInput.value.toLowerCase()
+  return wilayahList.value.filter(w =>
+    w.name.toLowerCase().includes(q) && !filter.value.wilayah_id.includes(w.id)
+  )
+})
+const onWilayahBlur = () => {
+  setTimeout(() => { showWilayahDropdown.value = false }, 200)
+}
+const selectWilayah = (w) => {
+  toggleTag('wilayah_id', w.id)
+  wilayahInput.value        = ''
+  showWilayahDropdown.value = true
+}
+const getWilayahName = (id) => wilayahList.value.find(w => w.id === id)?.name ?? id
+
+// ── Click outside ─────────────────────────────────────────
+const onClickOutside = (e) => {
+  if (filterRef.value && !filterRef.value.contains(e.target)) {
+    showFilter.value = false
+  }
+}
+
+// ── Filtered items ────────────────────────────────────────
+const filteredItems = computed(() => {
+  return allItems.value.filter(p => {
+    const namaP    = (p.nama || '').toLowerCase()
+    const namaU    = (p.user?.name || '').toLowerCase()
+    const tglLahir = p.tanggal_lahir || ''
+
+    if (search.value) {
+      const q = search.value.toLowerCase()
+      if (!namaP.includes(q) && !namaU.includes(q) && !tglLahir.includes(q)) return false
+    }
+
+    if (filter.value.nama_pengguna.length && !filter.value.nama_pengguna.includes(p.user?.name))                  return false
+    if (filter.value.jenis_kelamin.length && !filter.value.jenis_kelamin.includes(p.jenis_kelamin))               return false
+    if (filter.value.hubungan.length      && !filter.value.hubungan.includes(p.hubungan_pasien))                  return false
+    if (filter.value.status.length        && !filter.value.status.includes(p.status))                             return false
+    if (filter.value.wilayah_id.length    && !filter.value.wilayah_id.map(String).includes(String(p.wilayah_id))) return false
+
+    return true
+  })
+})
+
+// ── useDataTable ──────────────────────────────────────────
+const {
+  search, sortKey, sortDir, currentPage, perPage,
+  setSort, paginatedItems, totalPages, rangeStart, rangeEnd, visiblePages,
+} = useDataTable(filteredItems, ['nama', 'user_name', 'tanggal_lahir'])
+
+watch(filter, () => { currentPage.value = 1 }, { deep: true })
+
+// ── Delete Modal ──────────────────────────────────────────
+const deleteModal = ref({
+  show: false, pasien: null, checking: false,
+  hasActiveOrder: false, hasOrderHistory: false,
+  loading: false, error: '',
+})
+
+const openDeleteModal = async (p) => {
+  deleteModal.value = {
+    show: true, pasien: p, checking: true,
+    hasActiveOrder: false, hasOrderHistory: false,
+    loading: false, error: '',
+  }
+  try {
+    const res = await axios.get(`/admin/pasien/${p.id}/order-check`)
+    deleteModal.value.hasActiveOrder  = res.data?.has_active_order  ?? false
+    deleteModal.value.hasOrderHistory = res.data?.has_order_history ?? false
+  } catch {
+    deleteModal.value.hasActiveOrder  = false
+    deleteModal.value.hasOrderHistory = false
+  } finally {
+    deleteModal.value.checking = false
+  }
+}
+
+const closeDeleteModal = () => {
+  if (deleteModal.value.loading) return
+  deleteModal.value.show = false
+}
+
+const confirmDelete = async () => {
+  deleteModal.value.loading = true
+  deleteModal.value.error   = ''
+  try {
+    await axios.delete(`/admin/pasien/${deleteModal.value.pasien.id}`)
+    if (deleteModal.value.hasOrderHistory) {
+      const idx = allItems.value.findIndex(x => x.id === deleteModal.value.pasien.id)
+      if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], status: 'inactive' }
+    } else {
+      allItems.value = allItems.value.filter(x => x.id !== deleteModal.value.pasien.id)
+    }
+    deleteModal.value.show = false
+  } catch (err) {
+    deleteModal.value.error = err.response?.data?.message || 'Gagal menghapus pasien, coba lagi.'
+  } finally {
+    deleteModal.value.loading = false
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────
+const formatDate = (date) => {
+  if (!date) return '—'
+  return new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+</script>
+
 <template>
 
   <!-- Toolbar -->
@@ -37,22 +318,278 @@
         />
       </div>
 
-      <!-- Tombol Filter -->
-      <button
-        @click="showFilter = !showFilter"
-        :class="hasActiveFilter
-          ? 'bg-brand-50 border-brand-300 text-brand-600 dark:bg-brand-500/10 dark:border-brand-600 dark:text-brand-400'
-          : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-400'"
-        class="inline-flex items-center gap-1.5 h-7 rounded-lg border px-2.5 text-xs font-medium transition"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M7 8h10M10 12h4" />
-        </svg>
-        Filter
-        <span v-if="activeFilterCount > 0" class="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-500 text-[10px] font-bold text-white">
-          {{ activeFilterCount }}
-        </span>
-      </button>
+      <!-- Tombol Filter + Popover -->
+      <div class="relative" ref="filterRef">
+        <button
+          @click="showFilter = !showFilter"
+          :class="hasActiveFilter
+            ? 'bg-brand-50 border-brand-300 text-brand-600 dark:bg-brand-500/10 dark:border-brand-600 dark:text-brand-400'
+            : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-400'"
+          class="inline-flex items-center gap-1.5 h-7 rounded-lg border px-2.5 text-xs font-medium transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M7 8h10M10 12h4" />
+          </svg>
+          Filter
+          <span v-if="activeFilterCount > 0" class="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-500 text-[10px] font-bold text-white">
+            {{ activeFilterCount }}
+          </span>
+        </button>
+
+        <Transition
+          enter-active-class="transition ease-out duration-150"
+          enter-from-class="opacity-0 translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition ease-in duration-100"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 translate-y-1"
+        >
+          <div
+            v-if="showFilter"
+            class="absolute right-0 top-full z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+          >
+            <!-- Header -->
+            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
+              <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
+            </div>
+
+            <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+
+              <!-- ── Nama Pengguna ── -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Nama Pengguna</label>
+
+                <!-- Tags terpilih -->
+                <div v-if="filter.nama_pengguna.length" class="flex flex-wrap gap-1 mb-1.5">
+                  <span
+                    v-for="name in filter.nama_pengguna" :key="name"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                  >
+                    {{ name }}
+                    <button type="button" @click="removeUser(name)" class="hover:text-error-500">✕</button>
+                  </span>
+                </div>
+
+                <!-- Input + Dropdown -->
+                <div class="relative">
+                  <input
+                    v-model="userSearch"
+                    type="text"
+                    placeholder="Cari nama pengguna..."
+                    autocomplete="off"
+                    @input="onUserInput"
+                    @focus="onUserFocus"
+                    @blur="onUserBlur"
+                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                  />
+                  <div
+                    v-if="showUserDropdown && (userOptions.length > 0 || userLoading)"
+                    @mousedown.prevent
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                  >
+                    <div v-if="userLoading" class="px-3 py-2.5 text-xs text-gray-400 text-center">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <svg class="animate-spin h-3.5 w-3.5 text-brand-400" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                        </svg>
+                        Memuat...
+                      </div>
+                    </div>
+                    <template v-else>
+                      <button
+                        v-for="u in userOptions" :key="u.id"
+                        type="button"
+                        @mousedown.prevent="selectUser(u)"
+                        :class="filter.nama_pengguna.includes(u.name)
+                          ? 'bg-brand-50 dark:bg-brand-500/10'
+                          : 'hover:bg-gray-50 dark:hover:bg-gray-800'"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 dark:text-gray-300"
+                      >
+                        <img
+                          :src="u.profile_photo_url || '/images/user/default.png'"
+                          class="w-5 h-5 rounded-full object-cover shrink-0"
+                        />
+                        <span class="flex-1 truncate text-left">{{ u.name }}</span>
+                        <span class="text-gray-400 shrink-0 text-[10px]">{{ u.phone }}</span>
+                        <svg v-if="filter.nama_pengguna.includes(u.name)" class="h-3.5 w-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ── Jenis Kelamin ── -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Jenis Kelamin</label>
+
+                <!-- Tags terpilih -->
+                <div v-if="filter.jenis_kelamin.length" class="flex flex-wrap gap-1 mb-1.5">
+                  <span
+                    v-for="jk in filter.jenis_kelamin" :key="jk"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                  >
+                    {{ jk }}
+                    <button type="button" @click="removeTag('jenis_kelamin', jk)" class="hover:text-error-500">✕</button>
+                  </span>
+                </div>
+
+                <!-- Pill toggle -->
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="jk in ['Laki-laki', 'Perempuan']" :key="jk"
+                    type="button"
+                    @click="toggleTag('jenis_kelamin', jk)"
+                    :class="filter.jenis_kelamin.includes(jk)
+                      ? 'bg-brand-500 text-white border-brand-500'
+                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
+                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                  >
+                    <svg v-if="filter.jenis_kelamin.includes(jk)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                    </svg>
+                    {{ jk }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- ── Hubungan ── -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Hubungan dengan Pasien</label>
+
+                <!-- Tags terpilih -->
+                <div v-if="filter.hubungan.length" class="flex flex-wrap gap-1 mb-1.5">
+                  <span
+                    v-for="h in filter.hubungan" :key="h"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                  >
+                    {{ h }}
+                    <button type="button" @click="removeTag('hubungan', h)" class="hover:text-error-500">✕</button>
+                  </span>
+                </div>
+
+                <!-- Input + Dropdown -->
+                <div class="relative">
+                  <input
+                    v-model="hubunganInput"
+                    type="text"
+                    placeholder="Cari hubungan..."
+                    autocomplete="off"
+                    @focus="showHubunganDropdown = true"
+                    @blur="onHubunganBlur"
+                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                  />
+                  <div
+                    v-if="showHubunganDropdown && filteredHubungan.length"
+                    @mousedown.prevent
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                  >
+                    <button
+                      v-for="h in filteredHubungan" :key="h"
+                      type="button"
+                      @mousedown.prevent="selectHubungan(h)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ h }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ── Status ── -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status</label>
+
+                <!-- Tags terpilih -->
+                <div v-if="filter.status.length" class="flex flex-wrap gap-1 mb-1.5">
+                  <span
+                    v-for="s in filter.status" :key="s"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                  >
+                    {{ statusOptions.find(o => o.value === s)?.label }}
+                    <button type="button" @click="removeTag('status', s)" class="hover:text-error-500">✕</button>
+                  </span>
+                </div>
+
+                <!-- Pill toggle -->
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="s in statusOptions" :key="s.value"
+                    type="button"
+                    @click="toggleTag('status', s.value)"
+                    :class="filter.status.includes(s.value)
+                      ? 'bg-brand-500 text-white border-brand-500'
+                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
+                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                  >
+                    <svg v-if="filter.status.includes(s.value)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                    </svg>
+                    {{ s.label }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- ── Wilayah ── -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah Kerja</label>
+
+                <!-- Tags terpilih -->
+                <div v-if="filter.wilayah_id.length" class="flex flex-wrap gap-1 mb-1.5">
+                  <span
+                    v-for="id in filter.wilayah_id" :key="id"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                  >
+                    {{ getWilayahName(id) }}
+                    <button type="button" @click="removeTag('wilayah_id', id)" class="hover:text-error-500">✕</button>
+                  </span>
+                </div>
+
+                <!-- Input + Dropdown -->
+                <div class="relative">
+                  <input
+                    v-model="wilayahInput"
+                    type="text"
+                    placeholder="Cari wilayah..."
+                    autocomplete="off"
+                    @focus="showWilayahDropdown = true"
+                    @blur="onWilayahBlur"
+                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                  />
+                  <div
+                    v-if="showWilayahDropdown && filteredWilayah.length"
+                    @mousedown.prevent
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                  >
+                    <button
+                      v-for="w in filteredWilayah" :key="w.id"
+                      type="button"
+                      @mousedown.prevent="selectWilayah(w)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ w.name }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+              <button
+                @click="showFilter = false"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition"
+              >
+                Terapkan
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </div>
 
       <!-- Tombol Tambah -->
       <button
@@ -63,84 +600,6 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Tambah Pasien
-      </button>
-    </div>
-  </div>
-
-  <!-- Panel Filter -->
-  <div v-if="showFilter" class="mx-5 mb-3 sm:mx-6 rounded-xl border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-700 dark:bg-gray-800/50">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-
-      <!-- Filter: Nama Pengguna -->
-      <div>
-        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Nama Pengguna</label>
-        <input
-          v-model="filter.nama_pengguna"
-          type="text"
-          placeholder="Ketik nama pengguna..."
-          class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        />
-      </div>
-
-      <!-- Filter: Jenis Kelamin -->
-      <div>
-        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Jenis Kelamin</label>
-        <select
-          v-model="filter.jenis_kelamin"
-          class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        >
-          <option value="">Semua</option>
-          <option value="Laki-laki">Laki-laki</option>
-          <option value="Perempuan">Perempuan</option>
-        </select>
-      </div>
-
-      <!-- Filter: Hubungan -->
-      <div>
-        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Hubungan dengan Pasien</label>
-        <select
-          v-model="filter.hubungan"
-          class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        >
-          <option value="">Semua</option>
-          <option v-for="h in hubunganOptions" :key="h" :value="h">{{ h }}</option>
-        </select>
-      </div>
-
-      <!-- Filter: Status -->
-      <div>
-        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Status</label>
-        <select
-          v-model="filter.status"
-          class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        >
-          <option value="">Semua</option>
-          <option value="active">Aktif</option>
-          <option value="inactive">Nonaktif</option>
-        </select>
-      </div>
-
-      <!-- Filter: Wilayah -->
-      <div>
-        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah Kerja</label>
-        <select
-          v-model="filter.wilayah_id"
-          class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:disabled:bg-gray-800"
-        >
-          <option value="">Semua Wilayah</option>
-          <option v-for="w in wilayahList" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </select>
-      </div>
-
-    </div>
-
-    <!-- Tombol Reset Filter -->
-    <div class="mt-3 flex justify-end">
-      <button
-        @click="resetFilter"
-        class="text-xs text-gray-500 hover:text-error-500 dark:text-gray-400 dark:hover:text-error-400 transition"
-      >
-        Reset Filter
       </button>
     </div>
   </div>
@@ -182,7 +641,7 @@
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
 
-          <!-- Loading skeleton -->
+          <!-- Loading -->
           <tr v-if="loading">
             <td colspan="7" class="px-5 py-12 text-center text-sm text-gray-400">
               <div class="flex items-center justify-center gap-2">
@@ -320,9 +779,7 @@
     />
   </div>
 
-  <!-- ══════════════════════════════════════════
-       Modal Hapus Pasien
-  ══════════════════════════════════════════ -->
+  <!-- Modal Hapus -->
   <Teleport to="body">
     <div v-if="deleteModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
       <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
@@ -336,10 +793,15 @@
           </div>
         </div>
 
-        <!-- Konten berubah sesuai state -->
         <template v-if="deleteModal.checking">
           <div class="text-center">
-            <p class="text-sm text-gray-500 dark:text-gray-400">Memeriksa data pasien...</p>
+            <div class="flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+              <svg class="animate-spin h-4 w-4 text-brand-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+              Memeriksa data pasien...
+            </div>
           </div>
         </template>
 
@@ -369,10 +831,13 @@
               Apakah Anda yakin ingin menghapus pasien
               <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.pasien?.nama }}</span>?
               <template v-if="deleteModal.hasOrderHistory">
-                <br/><span class="text-warning-500 dark:text-warning-400">Pasien memiliki riwayat order. Data akan dinonaktifkan (soft delete).</span>
+                <br />
+                <span class="text-warning-500 dark:text-warning-400">
+                  Pasien memiliki riwayat order. Data akan dinonaktifkan (soft delete).
+                </span>
               </template>
               <template v-else>
-                <br/>Data akan dihapus permanen.
+                <br />Data akan dihapus permanen.
               </template>
             </p>
           </div>
@@ -413,204 +878,3 @@
   </Teleport>
 
 </template>
-
-<script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import axios from 'axios'
-import { useDataTable } from '@/composables/useDataTable'
-import AppPagination from '@/components/ui/AppPagination.vue'
-import AppSortIcon from '@/components/ui/AppSortIcon.vue'
-
-const emit = defineEmits(['add', 'view', 'edit'])
-
-// ── Role ──────────────────────────────────────────────────
-// Sesuaikan dengan cara ambil role di project kamu
-// Contoh: dari localStorage, atau bisa diganti dengan store Pinia
-const currentUser  = JSON.parse(localStorage.getItem('user') || '{}')
-const isSuperadmin = computed(() => currentUser?.role_id === 1)
-
-// ── Wilayah ───────────────────────────────────────────────
-const wilayahList = ref([])
-
-const fetchWilayah = async () => {
-  try {
-    const res = await axios.get('/admin/regions')
-    wilayahList.value = res.data?.data ?? res.data ?? []
-  } catch (e) {
-    console.error('Gagal load wilayah', e)
-  }
-}
-
-// ── Data utama ────────────────────────────────────────────
-const allItems = ref([])
-const loading  = ref(false)
-
-const fetchPasien = async () => {
-  loading.value = true
-  try {
-    const res   = await axios.get('/admin/pasien')
-    allItems.value = res.data?.data ?? []
-  } catch (e) {
-    console.error('Gagal load pasien', e)
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(() => {
-  fetchWilayah()
-  fetchPasien()
-
-  // Autofill wilayah untuk admin (bukan superadmin)
-  if (!isSuperadmin.value && currentUser?.wilayah_id) {
-    filter.value.wilayah_id = currentUser.wilayah_id
-  }
-})
-
-// ── Filter ────────────────────────────────────────────────
-const showFilter = ref(false)
-
-const filter = ref({
-  nama_pengguna: '',
-  jenis_kelamin: '',
-  hubungan:      '',
-  status:        '',
-  wilayah_id:    '',
-})
-
-const hubunganOptions = [
-  'Diri sendiri', 'Ayah', 'Ibu', 'Anak',
-  'Saudara kandung', 'Kakek', 'Nenek',
-  'Cucu', 'Paman', 'Bibi', 'Lainnya',
-]
-
-const hasActiveFilter = computed(() =>
-  Object.values(filter.value).some(v => v !== '')
-)
-
-const activeFilterCount = computed(() =>
-  Object.values(filter.value).filter(v => v !== '').length
-)
-
-const resetFilter = () => {
-  filter.value = { nama_pengguna: '', jenis_kelamin: '', hubungan: '', status: '', wilayah_id: '' }
-  // Kembalikan autofill wilayah untuk admin
-  if (!isSuperadmin.value && currentUser?.wilayah_id) {
-    filter.value.wilayah_id = currentUser.wilayah_id
-  }
-}
-
-// ── Filtered source (sebelum masuk useDataTable) ──────────
-const filteredItems = computed(() => {
-  return allItems.value.filter(p => {
-    const namaP = (p.nama || '').toLowerCase()
-    const namaU = (p.user?.name || '').toLowerCase()
-    const tglLahir = p.tanggal_lahir || ''
-
-    // Search global: nama pasien, nama pengguna, tanggal lahir
-    if (search.value) {
-      const q = search.value.toLowerCase()
-      const matchNamaP  = namaP.includes(q)
-      const matchNamaU  = namaU.includes(q)
-      const matchTgl    = tglLahir.includes(q)
-      if (!matchNamaP && !matchNamaU && !matchTgl) return false
-    }
-
-    // Filter nama pengguna
-    if (filter.value.nama_pengguna) {
-      if (!namaU.includes(filter.value.nama_pengguna.toLowerCase())) return false
-    }
-
-    // Filter jenis kelamin
-    if (filter.value.jenis_kelamin && p.jenis_kelamin !== filter.value.jenis_kelamin) return false
-
-    // Filter hubungan
-    if (filter.value.hubungan && p.hubungan_pasien !== filter.value.hubungan) return false
-
-    // Filter status
-    if (filter.value.status && p.status !== filter.value.status) return false
-
-    // Filter wilayah
-    if (filter.value.wilayah_id && String(p.wilayah_id) !== String(filter.value.wilayah_id)) return false
-
-    return true
-  })
-})
-
-// ── useDataTable (sort + paginate) ────────────────────────
-const {
-  search, sortKey, sortDir, currentPage, perPage,
-  setSort, paginatedItems, totalPages, rangeStart, rangeEnd, visiblePages,
-} = useDataTable(filteredItems, ['nama', 'user_name', 'tanggal_lahir'])
-
-// reset page saat filter berubah
-watch(filter, () => { currentPage.value = 1 }, { deep: true })
-
-// ── Delete Modal ──────────────────────────────────────────
-const deleteModal = ref({
-  show:           false,
-  pasien:         null,
-  checking:       false,
-  hasActiveOrder: false,
-  hasOrderHistory: false,
-  loading:        false,
-  error:          '',
-})
-
-const openDeleteModal = async (p) => {
-  deleteModal.value = {
-    show:           true,
-    pasien:         p,
-    checking:       true,
-    hasActiveOrder: false,
-    hasOrderHistory: false,
-    loading:        false,
-    error:          '',
-  }
-
-  try {
-    const res = await axios.get(`/admin/pasien/${p.id}/order-check`)
-    deleteModal.value.hasActiveOrder  = res.data?.has_active_order  ?? false
-    deleteModal.value.hasOrderHistory = res.data?.has_order_history ?? false
-  } catch {
-    // Jika endpoint belum ada, lanjutkan tanpa info order
-    deleteModal.value.hasActiveOrder  = false
-    deleteModal.value.hasOrderHistory = false
-  } finally {
-    deleteModal.value.checking = false
-  }
-}
-
-const closeDeleteModal = () => {
-  if (deleteModal.value.loading) return
-  deleteModal.value.show = false
-}
-
-const confirmDelete = async () => {
-  deleteModal.value.loading = true
-  deleteModal.value.error   = ''
-  try {
-    await axios.delete(`/admin/pasien/${deleteModal.value.pasien.id}`)
-    // Soft delete → update status; hard delete → hapus dari list
-    if (deleteModal.value.hasOrderHistory) {
-      const idx = allItems.value.findIndex(x => x.id === deleteModal.value.pasien.id)
-      if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], status: 'inactive' }
-    } else {
-      allItems.value = allItems.value.filter(x => x.id !== deleteModal.value.pasien.id)
-    }
-    deleteModal.value.show = false
-  } catch (err) {
-    deleteModal.value.error = err.response?.data?.message || 'Gagal menghapus pasien, coba lagi.'
-  } finally {
-    deleteModal.value.loading = false
-  }
-}
-
-// ── Helpers ───────────────────────────────────────────────
-const formatDate = (date) => {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('id-ID', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
-}
-</script>

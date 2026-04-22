@@ -72,22 +72,27 @@ class SyncWilayahJob implements ShouldQueue
 
     private function syncKabupaten(SatuSehatService $service): void
     {
-        Provinsi::all()->each(function ($provinsi) use ($service) {
+        Provinsi::lazy()->each(function ($provinsi) use ($service) {
             $next = null;
             do {
-                $response = $service->getKota(provinceCodes: [$provinsi->code], next: $next);
-                $data     = $response['data'] ?? [];
-                $next     = $response['meta']['cursors']['next'] ?? null;
+                try {
+                    $response = $service->getKota(provinceCodes: [$provinsi->code], next: $next);
+                    $data     = $response['data'] ?? [];
+                    $next     = $response['meta']['cursors']['next'] ?? null;
 
-                foreach ($data as $item) {
-                    Kabupaten::updateOrCreate(
-                        ['code' => $item['code']],
-                        [
-                            'bps_code'      => $item['bps_code'] ?? null,
-                            'name'          => $item['name'],
-                            'provinsi_code' => $item['parent_code'],
-                        ]
-                    );
+                    foreach ($data as $item) {
+                        Kabupaten::updateOrCreate(
+                            ['code' => $item['code']],
+                            [
+                                'bps_code'      => $item['bps_code'] ?? null,
+                                'name'          => $item['name'],
+                                'provinsi_code' => $item['parent_code'],
+                            ]
+                        );
+                    }
+                } catch (\Exception $e) {
+                    Log::error("Error sync kabupaten provinsi {$provinsi->code}: " . $e->getMessage());
+                    break;
                 }
             } while (!empty($next));
         });
@@ -95,22 +100,27 @@ class SyncWilayahJob implements ShouldQueue
 
     private function syncKecamatan(SatuSehatService $service): void
     {
-        Kabupaten::all()->each(function ($kabupaten) use ($service) {
+        Kabupaten::lazy()->each(function ($kabupaten) use ($service) {
             $next = null;
             do {
-                $response = $service->getKecamatan(cityCodes: [$kabupaten->code], next: $next);
-                $data     = $response['data'] ?? [];
-                $next     = $response['meta']['cursors']['next'] ?? null;
+                try {
+                    $response = $service->getKecamatan(cityCodes: [$kabupaten->code], next: $next);
+                    $data     = $response['data'] ?? [];
+                    $next     = $response['meta']['cursors']['next'] ?? null;
 
-                foreach ($data as $item) {
-                    Kecamatan::updateOrCreate(
-                        ['code' => $item['code']],
-                        [
-                            'bps_code'       => $item['bps_code'] ?? null,
-                            'name'           => $item['name'],
-                            'kabupaten_code' => $item['parent_code'],
-                        ]
-                    );
+                    foreach ($data as $item) {
+                        Kecamatan::updateOrCreate(
+                            ['code' => $item['code']],
+                            [
+                                'bps_code'       => $item['bps_code'] ?? null,
+                                'name'           => $item['name'],
+                                'kabupaten_code' => $item['parent_code'],
+                            ]
+                        );
+                    }
+                } catch (\Exception $e) {
+                    Log::error("Error sync kecamatan kabupaten {$kabupaten->code}: " . $e->getMessage());
+                    break;
                 }
             } while (!empty($next));
         });
@@ -118,22 +128,49 @@ class SyncWilayahJob implements ShouldQueue
 
     private function syncKelurahan(SatuSehatService $service): void
     {
-        Kecamatan::all()->each(function ($kecamatan) use ($service) {
-            $next = null;
-            do {
-                $response = $service->getKelurahan(districtCodes: [$kecamatan->code], next: $next);
-                $data     = $response['data'] ?? [];
-                $next     = $response['meta']['cursors']['next'] ?? null;
+        Kecamatan::lazy()->each(function ($kecamatan) use ($service) {
+            $next     = null;
+            $attempts = 0;
 
-                foreach ($data as $item) {
-                    Kelurahan::updateOrCreate(
-                        ['code' => $item['code']],
-                        [
-                            'bps_code'       => $item['bps_code'] ?? null,
-                            'name'           => $item['name'],
-                            'kecamatan_code' => $item['parent_code'],
-                        ]
-                    );
+            do {
+                try {
+                    $response = $service->getKelurahan(districtCodes: [$kecamatan->code], next: $next);
+
+                    if (empty($response)) {
+                        $attempts++;
+                        if ($attempts >= 3) {
+                            Log::warning("Skip kecamatan {$kecamatan->code} setelah 3x gagal.");
+                            break;
+                        }
+                        sleep(2);
+                        continue;
+                    }
+
+                    $attempts = 0;
+                    $data     = $response['data'] ?? [];
+                    $next     = $response['meta']['cursors']['next'] ?? null;
+
+                    foreach ($data as $item) {
+                        Kelurahan::updateOrCreate(
+                            ['code' => $item['code']],
+                            [
+                                'bps_code'       => $item['bps_code'] ?? null,
+                                'name'           => $item['name'],
+                                'kecamatan_code' => $item['parent_code'],
+                            ]
+                        );
+                    }
+
+                    usleep(200000);
+
+                } catch (\Exception $e) {
+                    Log::error("Error sync kelurahan kecamatan {$kecamatan->code}: " . $e->getMessage());
+                    $attempts++;
+                    if ($attempts >= 3) {
+                        Log::warning("Skip kecamatan {$kecamatan->code} setelah 3x error.");
+                        break;
+                    }
+                    sleep(2);
                 }
             } while (!empty($next));
         });

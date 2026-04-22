@@ -20,6 +20,7 @@ class AdminUserController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
             })
+            ->where('role_id', '3')
             ->limit($limit)
             ->get()
             ->map(fn($user) => $this->formatUser($user));

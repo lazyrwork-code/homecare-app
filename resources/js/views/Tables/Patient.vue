@@ -12,15 +12,6 @@ const router = useRouter()
 const handleAdd    = () => router.push('/patient/add')
 const handleView   = (p) => router.push(`/patient/${p.id}`)
 const handleEdit   = (p) => router.push(`/patient/${p.id}/edit`)
-
-onMounted(async () => {
-  try {
-    const res   = await axios.get('/admin/patient')
-    users.value = res.data.data || []
-  } catch (e) {
-    console.error('Failed to load users', e)
-  }
-})
 </script>
 
 <template>

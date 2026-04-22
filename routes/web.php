@@ -134,6 +134,7 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::post('/users/{id}/patient-data', [AdminPatientDataController::class, 'store']);
     
     // CRUD patient data
+    Route::get('/patient-data', [AdminPatientDataController::class, 'indexAll']);
     Route::get('/patient-data/{patientData}', [AdminPatientDataController::class, 'show']);
     Route::put('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
     Route::patch('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);

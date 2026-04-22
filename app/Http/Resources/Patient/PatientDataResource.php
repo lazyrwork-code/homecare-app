@@ -11,6 +11,7 @@ class PatientDataResource extends JsonResource
     {
         return [
             'id'              => $this->id,
+            'user_id'         => $this->user_id,
             'nama'            => $this->nama,
             'tanggal_lahir'   => $this->tanggal_lahir,
             'jenis_kelamin'   => $this->jenis_kelamin,
@@ -19,6 +20,14 @@ class PatientDataResource extends JsonResource
             'status'          => $this->status,
             'created_at'      => $this->created_at,
             'updated_at'      => $this->updated_at,
+            'user'            => $this->whenLoaded('user', fn() => [
+                                    'name'              => $this->user->name,
+                                    'email'             => $this->user->email,  // tambah email sekalian
+                                    'phone'             => $this->user->phone,
+                                    'profile_photo_url' => $this->user->profile_photo_path
+                                                            ? asset('storage/' . $this->user->profile_photo_path)
+                                                            : null,
+                                    ]),
         ];
     }
 }

@@ -19,16 +19,9 @@ const user = ref(null)
 onMounted(async () => {
   pageLoading.value = true
   try {
-    const patientId = route.params.id
-    const userId = route.query.user_id
-
-    const [patientRes, userRes] = await Promise.all([
-      axios.get(`/admin/patient-data/${patientId}`),
-      userId ? axios.get(`/admin/users/${userId}`) : Promise.resolve(null),
-    ])
-
-    patient.value = patientRes.data?.patient_data || null
-    user.value = userRes?.data?.user || null
+    const res = await axios.get(`/admin/patient-data/${route.params.id}`)
+    patient.value = res.data?.data || null
+    user.value    = patient.value?.user || null
   } catch (err) {
     pageError.value = err.response?.data?.message || 'Gagal memuat data pasien.'
   } finally {
