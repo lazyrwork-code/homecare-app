@@ -2,20 +2,13 @@
 
 namespace App\Actions\Caregiver;
 
-use App\Mail\OtpVerificationMail;
+use App\Jobs\SendEmailOtpJob;
+use App\Jobs\SendWhatsAppOtpJob;
 use App\Models\PasswordResetOtp;
 use App\Models\User;
-use App\Services\WhatsAppService;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class CaregiverForgotPasswordAction
 {
-    public function __construct(
-        protected WhatsAppService $whatsapp
-    ) {}
-
     public function execute(array $data): array
     {
         $identifier = $data['phone'] ?? $data['email'];
@@ -38,24 +31,11 @@ class CaregiverForgotPasswordAction
             'expires_at' => now()->addMinutes(10),
         ]);
 
+        // Dispatch ke queue — tidak blocking
         if ($type === 'phone') {
-            $sent = $this->whatsapp->sendOtp($user->phone, $otpCode, $user->name);
-
-            if (!$sent) {
-                Log::warning('OTP WhatsApp forgot password caregiver gagal terkirim', [
-                    'user_id' => $user->id,
-                    'phone'   => $user->phone,
-                ]);
-            }
+            dispatch(new SendWhatsAppOtpJob($user, $otpCode));
         } else {
-            try {
-                Mail::to($user->email)->send(new OtpVerificationMail($otpCode, $user->name));
-            } catch (Throwable $e) {
-                Log::error('Gagal kirim OTP forgot password caregiver via email', [
-                    'user_id' => $user->id,
-                    'error'   => $e->getMessage(),
-                ]);
-            }
+            dispatch(new SendEmailOtpJob($user, $otpCode));
         }
 
         $via      = $type === 'email' ? 'email' : 'WhatsApp';

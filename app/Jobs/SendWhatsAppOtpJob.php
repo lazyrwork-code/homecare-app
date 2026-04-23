@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\User;
 use App\Services\WhatsAppService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,44 +13,38 @@ use Illuminate\Support\Facades\Log;
 
 class SendWhatsAppOtpJob implements ShouldQueue
 {
-    private WhatsAppService $service;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /**
-     * Create a new job instance.
-     */
+    public int $tries   = 3;
+    public int $backoff = 10;
+
     public function __construct(
-        protected $user,
+        protected User $user,
         protected string $otp,
-    ) {
-        $this->service = app(WhatsAppService::class);
-    }
+    ) {}
 
-    /**
-     * Execute the job.
-     */
-    public function handle(): void
+    public function handle(WhatsAppService $service): void
     {
-        // Log
-        Log::info('SendWhatsAppOtpJob', [
-            'rawPhone' => $this->user->phone,
-            'otp' => $this->otp,
-            'recipient' => $this->user->name,
+        Log::info('Mencoba mengirim OTP WhatsApp', [
+            'user_id' => $this->user->id,
+            'phone'   => $this->user->phone,
         ]);
-        $sent = $this->service->sendOtp($this->user->phone, $this->otp, $this->user->name);
 
-        Log::info('OTP Whatsapp sent', [
-            'sent' => $sent,
-        ]);
+        $sent = $service->sendOtp($this->user->phone, $this->otp, $this->user->name);
 
         if (!$sent) {
-            Log::warning('OTP Whatsapp gagal terkirim, silakan verifikasi ulang di bagian profil', [
-                'user_id' => $this->user->id,
-                'phone'   => $this->user->phone,
-            ]);
+            throw new \RuntimeException("Gagal mengirim OTP WhatsApp ke {$this->user->phone}");
         }
-        else {
-            Log::info('OTP Whatsapp berhasil dikirim');
-        }
+
+        Log::info('OTP WhatsApp berhasil dikirim', ['user_id' => $this->user->id]);
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        Log::error('Gagal mengirim OTP WhatsApp setelah semua retry', [
+            'user_id' => $this->user->id,
+            'phone'   => $this->user->phone,
+            'error'   => $e->getMessage(),
+        ]);
     }
 }

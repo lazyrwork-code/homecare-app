@@ -117,19 +117,28 @@ class CaregiverRepository
     {
         $user = $profile->user;
 
-        foreach (['name', 'birth_place', 'birth_date', 'gender', 'phone'] as $field) {
+        // Update fields di tabel users
+        foreach (['name', 'email', 'birth_place', 'birth_date', 'gender', 'phone'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $user->$field = $validated[$field];
             }
+        }
+
+        if (array_key_exists('region_id', $validated)) {
+            $user->region_id = $validated['region_id'];
+        }
+
+        if (array_key_exists('status', $validated)) {
+            $user->status = $validated['status'];
         }
 
         if (!empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
         }
 
-        $user->save();
+        $user->save(); // sekali saja
 
-        // Update home address
+        // Update home address (tidak berubah)
         if ($profile->home_address) {
             $homeAddress = Address::find($profile->home_address);
             if ($homeAddress) {
@@ -157,7 +166,7 @@ class CaregiverRepository
             $profile->home_address = $homeAddress->id;
         }
 
-        // Update work address
+        // Update work address (tidak berubah)
         if ($profile->work_address) {
             $workAddress = Address::find($profile->work_address);
             if ($workAddress) {
@@ -185,12 +194,14 @@ class CaregiverRepository
             $profile->work_address = $workAddress->id;
         }
 
+        // Update fields di tabel caregiver_profiles
         foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian', 'no_str'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }
         }
 
+        // Update file
         foreach (['photo_profile' => 'profile_photo_path', 'ktp' => 'ktp_photo_path'] as $input => $column) {
             if (isset($files[$input])) {
                 if ($profile->$column) {

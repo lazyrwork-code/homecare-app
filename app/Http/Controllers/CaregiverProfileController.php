@@ -158,19 +158,45 @@ class CaregiverProfileController extends Controller
 
         $profile = CaregiverProfile::where('user_id', $user->id)->firstOrFail();
 
-        if ($profile->profile_photo_path) {
-            Storage::disk('public')->delete($profile->profile_photo_path);
-        }
+        try {
+            // Hapus foto lama
+            if ($profile->profile_photo_path) {
+                Storage::disk('public')->delete($profile->profile_photo_path);
+            }
 
-        $profile->profile_photo_path = $request->file('photo_profile')
-            ->store('nurse-photos', 'public');
-        $profile->save();
+            // Handle base64 (dari kamera mobile)
+            if (!$request->hasFile('photo_profile') && $request->input('photo_profile')) {
+                $base64  = preg_replace('#^data:image/\w+;base64,#i', '', $request->input('photo_profile'));
+                $decoded = base64_decode($base64);
+
+                if (!$decoded) {
+                    return $this->error('Format foto tidak valid.', null, 422);
+                }
+
+                $filename = 'nurse-photos/' . $user->id . '_' . time() . '.jpg';
+                Storage::disk('public')->put($filename, $decoded);
+                $path = $filename;
+
+            // Handle file biasa (dari galeri)
+            } elseif ($request->hasFile('photo_profile')) {
+                $path = $request->file('photo_profile')->store('nurse-photos', 'public');
+
+            } else {
+                return $this->error('Foto tidak ditemukan.', null, 422);
+            }
+
+            $profile->profile_photo_path = $path;
+            $profile->save();
+
+        } catch (\Exception $e) {
+            return $this->error('Gagal mengupload foto: ' . $e->getMessage(), null, 500);
+        }
 
         $session->updateQuietly(['last_used_at' => now()]);
 
         return $this->success('Foto profil perawat berhasil diperbarui.', new CaregiverResource($profile));
     }
-
+    
     // -------------------------------------------------------
     // Change Password
     // -------------------------------------------------------

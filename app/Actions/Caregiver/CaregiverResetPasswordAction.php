@@ -4,6 +4,7 @@ namespace App\Actions\Caregiver;
 
 use App\Models\PasswordResetOtp;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class CaregiverResetPasswordAction
@@ -21,20 +22,19 @@ class CaregiverResetPasswordAction
 
         $record = PasswordResetOtp::where('user_id', $user->id)
             ->where('reset_token', $data['token'])
+            ->where('expires_at', '>', now()) // filter expired di query
             ->whereNull('used_at')
             ->orderByDesc('id')
             ->first();
 
         if (!$record) {
-            return ['error' => 'Token reset tidak valid atau sudah digunakan', 'status' => 422];
+            return ['error' => 'Token reset tidak valid, sudah digunakan, atau sudah kedaluwarsa', 'status' => 422];
         }
 
-        if ($record->expires_at->isPast()) {
-            return ['error' => 'Token reset sudah kedaluwarsa', 'status' => 422];
-        }
-
-        $user->update(['password' => Hash::make($data['password'])]);
-        $record->update(['used_at' => now()]);
+        DB::transaction(function () use ($user, $record, $data) {
+            $user->update(['password' => Hash::make($data['password'])]);
+            $record->update(['used_at' => now()]);
+        });
 
         return ['message' => 'Kata sandi berhasil diubah'];
     }

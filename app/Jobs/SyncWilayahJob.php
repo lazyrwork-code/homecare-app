@@ -4,23 +4,24 @@ namespace App\Jobs;
 
 use App\Models\Kabupaten;
 use App\Models\Kecamatan;
-use App\Models\Kelurahan;
 use App\Models\Provinsi;
 use App\Services\SatuSehatService;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Bus\Batch;
 use Illuminate\Bus\Queueable;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class SyncWilayahJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $timeout = 3600; // 1 jam, karena data banyak
-    public int $tries   = 1;
+    public int $timeout = 120;
+    public int $tries   = 3;
 
     public function __construct(public readonly string $only = 'all') {}
 
@@ -28,29 +29,22 @@ class SyncWilayahJob implements ShouldQueue
     {
         if (in_array($this->only, ['all', 'provinsi'])) {
             $this->syncProvinsi($service);
+            Cache::forever('sync_wilayah_last_provinsi', now()->toDateTimeString());
         }
 
         if (in_array($this->only, ['all', 'kabupaten'])) {
-            $this->syncKabupaten($service);
+            $this->dispatchKabupaten();
         }
 
         if (in_array($this->only, ['all', 'kecamatan'])) {
-            $this->syncKecamatan($service);
+            $this->dispatchKecamatan();
         }
 
         if (in_array($this->only, ['all', 'kelurahan'])) {
-            $this->syncKelurahan($service);
+            $this->dispatchKelurahan();
         }
 
-        $keys = $this->only === 'all'
-        ? ['provinsi', 'kabupaten', 'kecamatan', 'kelurahan']
-        : [$this->only];
-
-        foreach ($keys as $key) {
-            Cache::forever("sync_wilayah_last_{$key}", now()->toDateTimeString());
-        }
-
-        Log::info("Sync wilayah [{$this->only}] selesai.");
+        Log::info("SyncWilayahJob [{$this->only}] selesai dispatch.");
     }
 
     private function syncProvinsi(SatuSehatService $service): void
@@ -70,109 +64,51 @@ class SyncWilayahJob implements ShouldQueue
         } while (!empty($next));
     }
 
-    private function syncKabupaten(SatuSehatService $service): void
+    private function dispatchKabupaten(): void
     {
-        Provinsi::lazy()->each(function ($provinsi) use ($service) {
-            $next = null;
-            do {
-                try {
-                    $response = $service->getKota(provinceCodes: [$provinsi->code], next: $next);
-                    $data     = $response['data'] ?? [];
-                    $next     = $response['meta']['cursors']['next'] ?? null;
+        $jobs = Provinsi::all()
+            ->map(fn($p) => new SyncKabupatenJob($p->code))
+            ->toArray();
 
-                    foreach ($data as $item) {
-                        Kabupaten::updateOrCreate(
-                            ['code' => $item['code']],
-                            [
-                                'bps_code'      => $item['bps_code'] ?? null,
-                                'name'          => $item['name'],
-                                'provinsi_code' => $item['parent_code'],
-                            ]
-                        );
-                    }
-                } catch (\Exception $e) {
-                    Log::error("Error sync kabupaten provinsi {$provinsi->code}: " . $e->getMessage());
-                    break;
-                }
-            } while (!empty($next));
-        });
+        Bus::batch($jobs)
+            ->name('sync-kabupaten')
+            ->allowFailures()
+            ->finally(function (Batch $batch) {
+                Cache::forever('sync_wilayah_last_kabupaten', now()->toDateTimeString());
+                Log::info("Batch sync-kabupaten selesai. Gagal: {$batch->failedJobs}");
+            })
+            ->dispatch();
     }
 
-    private function syncKecamatan(SatuSehatService $service): void
+    private function dispatchKecamatan(): void
     {
-        Kabupaten::lazy()->each(function ($kabupaten) use ($service) {
-            $next = null;
-            do {
-                try {
-                    $response = $service->getKecamatan(cityCodes: [$kabupaten->code], next: $next);
-                    $data     = $response['data'] ?? [];
-                    $next     = $response['meta']['cursors']['next'] ?? null;
+        $jobs = Kabupaten::all()
+            ->map(fn($k) => new SyncKecamatanJob($k->code))
+            ->toArray();
 
-                    foreach ($data as $item) {
-                        Kecamatan::updateOrCreate(
-                            ['code' => $item['code']],
-                            [
-                                'bps_code'       => $item['bps_code'] ?? null,
-                                'name'           => $item['name'],
-                                'kabupaten_code' => $item['parent_code'],
-                            ]
-                        );
-                    }
-                } catch (\Exception $e) {
-                    Log::error("Error sync kecamatan kabupaten {$kabupaten->code}: " . $e->getMessage());
-                    break;
-                }
-            } while (!empty($next));
-        });
+        Bus::batch($jobs)
+            ->name('sync-kecamatan')
+            ->allowFailures()
+            ->finally(function (Batch $batch) {
+                Cache::forever('sync_wilayah_last_kecamatan', now()->toDateTimeString());
+                Log::info("Batch sync-kecamatan selesai. Gagal: {$batch->failedJobs}");
+            })
+            ->dispatch();
     }
 
-    private function syncKelurahan(SatuSehatService $service): void
+    private function dispatchKelurahan(): void
     {
-        Kecamatan::lazy()->each(function ($kecamatan) use ($service) {
-            $next     = null;
-            $attempts = 0;
+        $jobs = Kecamatan::all()
+            ->map(fn($k) => new SyncKelurahanJob($k->code))
+            ->toArray();
 
-            do {
-                try {
-                    $response = $service->getKelurahan(districtCodes: [$kecamatan->code], next: $next);
-
-                    if (empty($response)) {
-                        $attempts++;
-                        if ($attempts >= 3) {
-                            Log::warning("Skip kecamatan {$kecamatan->code} setelah 3x gagal.");
-                            break;
-                        }
-                        sleep(2);
-                        continue;
-                    }
-
-                    $attempts = 0;
-                    $data     = $response['data'] ?? [];
-                    $next     = $response['meta']['cursors']['next'] ?? null;
-
-                    foreach ($data as $item) {
-                        Kelurahan::updateOrCreate(
-                            ['code' => $item['code']],
-                            [
-                                'bps_code'       => $item['bps_code'] ?? null,
-                                'name'           => $item['name'],
-                                'kecamatan_code' => $item['parent_code'],
-                            ]
-                        );
-                    }
-
-                    usleep(200000);
-
-                } catch (\Exception $e) {
-                    Log::error("Error sync kelurahan kecamatan {$kecamatan->code}: " . $e->getMessage());
-                    $attempts++;
-                    if ($attempts >= 3) {
-                        Log::warning("Skip kecamatan {$kecamatan->code} setelah 3x error.");
-                        break;
-                    }
-                    sleep(2);
-                }
-            } while (!empty($next));
-        });
+        Bus::batch($jobs)
+            ->name('sync-kelurahan')
+            ->allowFailures()
+            ->finally(function (Batch $batch) {
+                Cache::forever('sync_wilayah_last_kelurahan', now()->toDateTimeString());
+                Log::info("Batch sync-kelurahan selesai. Gagal: {$batch->failedJobs}");
+            })
+            ->dispatch();
     }
 }

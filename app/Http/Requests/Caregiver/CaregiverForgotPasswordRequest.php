@@ -16,18 +16,15 @@ class CaregiverForgotPasswordRequest extends FormRequest
         $identifier = $this->email ?? $this->phone ?? null;
 
         if ($identifier && !filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            $this->merge([
-                'phone' => '0' . ltrim($identifier, '0'),
-                'email' => null,
-            ]);
+            $this->merge(['phone' => '0' . ltrim($identifier, '0'), 'email' => null]);
         }
     }
 
     public function rules(): array
     {
         return [
-            'email' => ['nullable', 'string'],
-            'phone' => ['nullable', 'string'],
+            'email' => ['nullable', 'email'],         // tambah format check
+            'phone' => ['nullable', 'string', 'min:9', 'max:20'],
         ];
     }
 
@@ -38,12 +35,5 @@ class CaregiverForgotPasswordRequest extends FormRequest
                 $validator->errors()->add('email', 'Email atau nomor HP wajib diisi.');
             }
         });
-    }
-
-    public function messages(): array
-    {
-        return [
-            'email.required' => 'Email atau nomor HP wajib diisi.',
-        ];
     }
 }

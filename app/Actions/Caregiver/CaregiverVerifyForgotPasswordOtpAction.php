@@ -21,17 +21,14 @@ class CaregiverVerifyForgotPasswordOtpAction
 
         $record = PasswordResetOtp::where('user_id', $user->id)
             ->where('otp_code', $data['otp'])
+            ->where('expires_at', '>', now()) // filter expired di query
             ->whereNull('used_at')
             ->whereNull('reset_token')
             ->orderByDesc('id')
             ->first();
 
         if (!$record) {
-            return ['error' => 'OTP tidak valid atau sudah digunakan', 'status' => 422];
-        }
-
-        if ($record->expires_at->isPast()) {
-            return ['error' => 'OTP sudah kedaluwarsa', 'status' => 422];
+            return ['error' => 'OTP tidak valid, sudah digunakan, atau sudah kedaluwarsa', 'status' => 422];
         }
 
         $resetToken = Str::random(64);

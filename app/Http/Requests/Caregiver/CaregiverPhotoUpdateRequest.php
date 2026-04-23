@@ -8,8 +8,14 @@ class CaregiverPhotoUpdateRequest extends FormRequest
 {
     public function rules(): array
     {
+        if ($this->input('photo_profile') && !$this->hasFile('photo_profile')) {
+            return [
+                'photo_profile' => ['required', 'string'],
+            ];
+        }
+
         return [
-            'photo_profile' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'photo_profile' => ['required', 'image', 'mimes:jpg,jpeg,png,heic,heif', 'max:10240'],
         ];
     }
 
@@ -18,8 +24,9 @@ class CaregiverPhotoUpdateRequest extends FormRequest
         return [
             'photo_profile.required' => 'Foto profil wajib diunggah.',
             'photo_profile.image'    => 'File harus berupa gambar.',
-            'photo_profile.mimes'    => 'Format foto harus jpg, jpeg, atau png.',
-            'photo_profile.max'      => 'Ukuran foto maksimal 2MB.',
+            'photo_profile.mimes'    => 'Format foto harus jpg, jpeg, png, heic, atau heif.',
+            'photo_profile.max'      => 'Ukuran foto maksimal 10MB.',
+            'photo_profile.string'   => 'Format foto tidak valid.',
         ];
     }
 }

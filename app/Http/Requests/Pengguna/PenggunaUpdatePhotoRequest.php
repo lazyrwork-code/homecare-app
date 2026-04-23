@@ -13,8 +13,14 @@ class PenggunaUpdatePhotoRequest extends FormRequest
 
     public function rules(): array
     {
+        if ($this->input('photo') && !$this->hasFile('photo')) {
+            return [
+                'photo' => ['required', 'string'],
+            ];
+        }
+
         return [
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,heic,heif', 'max:10240'],
         ];
     }
 
@@ -23,8 +29,9 @@ class PenggunaUpdatePhotoRequest extends FormRequest
         return [
             'photo.required' => 'Foto wajib diupload.',
             'photo.image'    => 'File harus berupa gambar.',
-            'photo.mimes'    => 'Format foto harus jpg, jpeg, atau png.',
-            'photo.max'      => 'Ukuran foto maksimal 2MB.',
+            'photo.mimes'    => 'Format foto harus jpg, jpeg, png, heic, atau heif.',
+            'photo.max'      => 'Ukuran foto maksimal 10MB.',
+            'photo.string'   => 'Format foto tidak valid.',
         ];
     }
 }
