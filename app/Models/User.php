@@ -169,13 +169,14 @@ class User extends Authenticatable
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        if (!$this->profile_photo_path) return null;
+        if (!$this->profile_photo_path) {
+            return asset('images/user/default.png');
+        }
 
-        // Kalau sudah full URL (misal dari Google OAuth)
         if (str_starts_with($this->profile_photo_path, 'http')) {
             return $this->profile_photo_path;
         }
 
-        return asset('storage/' . $this->profile_photo_path);
+        return asset($this->profile_photo_path);
     }
 }

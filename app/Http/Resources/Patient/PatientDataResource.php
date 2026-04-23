@@ -22,12 +22,10 @@ class PatientDataResource extends JsonResource
             'updated_at'      => $this->updated_at,
             'user'            => $this->whenLoaded('user', fn() => [
                                     'name'              => $this->user->name,
-                                    'email'             => $this->user->email,  // tambah email sekalian
+                                    'email'             => $this->user->email,
                                     'phone'             => $this->user->phone,
-                                    'profile_photo_url' => $this->user->profile_photo_path
-                                                            ? asset('storage/' . $this->user->profile_photo_path)
-                                                            : null,
-                                    ]),
+                                    'profile_photo_url' => $this->user->profile_photo_url,
+                                ]),
         ];
     }
 }

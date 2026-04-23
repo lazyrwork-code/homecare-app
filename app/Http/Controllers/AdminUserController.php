@@ -32,25 +32,13 @@ class AdminUserController extends Controller
 
     private function formatUser(User $user): array
     {
-        $photoUrl = null;
-
-        if ($user->profile_photo_path) {
-            $photoUrl = asset('storage/' . $user->profile_photo_path);
-        } else {
-            // Cek di CaregiverProfile kalau tidak ada di User
-            $caregiverProfile = \App\Models\CaregiverProfile::where('user_id', $user->id)->first();
-            if ($caregiverProfile?->profile_photo_path) {
-                $photoUrl = asset('storage/' . $caregiverProfile->profile_photo_path);
-            }
-        }
-
         return [
             'id'                => $user->id,
             'name'              => $user->name,
             'email'             => $user->email,
             'phone'             => $user->phone,
             'role'              => $user->role,
-            'profile_photo_url' => $photoUrl
+            'profile_photo_url' => $user->profile_photo_url,
         ];
     }
 
@@ -60,6 +48,13 @@ class AdminUserController extends Controller
 
         return response()->json([
             'user' => $this->formatUser($user),
+        ]);
+    }
+
+    public function patientRelationships(): JsonResponse
+    {
+        return response()->json([
+            'relationships' => \App\Models\PatientData::HUBUNGAN_LIST,
         ]);
     }
 }

@@ -930,6 +930,100 @@ const confirmForceDelete = async () => {
         </div>
       </div>
     </Teleport>
+    
+    <!-- Modal — Pulihkan Akun -->
+    <Teleport to="body">
+      <div v-if="showRestoreModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="showRestoreModal = false" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+
+          <div class="px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Pulihkan Akun</h3>
+            <button @click="showRestoreModal = false"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
+              <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="px-6 py-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              Akun <span class="font-medium text-gray-800 dark:text-white/90">{{ user?.name }}</span> akan dipulihkan dan dapat digunakan kembali.
+            </p>
+            <div v-if="restoreError" class="mt-3 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
+              {{ restoreError }}
+            </div>
+          </div>
+
+          <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex gap-3">
+            <button type="button" @click="showRestoreModal = false" :disabled="restoreLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
+              Batal
+            </button>
+            <button type="button" @click="confirmRestore" :disabled="restoreLoading"
+              class="flex-1 rounded-lg bg-success-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-success-600 disabled:opacity-50 transition">
+              <span v-if="restoreLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                Memulihkan...
+              </span>
+              <span v-else>Ya, Pulihkan</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Modal — Hapus Permanen -->
+    <Teleport to="body">
+      <div v-if="showForceDeleteModal" class="fixed inset-0 z-[99999] flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="showForceDeleteModal = false" />
+        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+
+          <div class="px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Hapus Permanen</h3>
+            <button @click="showForceDeleteModal = false"
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition">
+              <svg class="fill-current" width="16" height="16" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="px-6 py-5">
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              Akun <span class="font-medium text-gray-800 dark:text-white/90">{{ user?.name }}</span> akan dihapus secara permanen dan tidak dapat dipulihkan kembali.
+            </p>
+            <div v-if="forceDeleteError" class="mt-3 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
+              {{ forceDeleteError }}
+            </div>
+          </div>
+
+          <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex gap-3">
+            <button type="button" @click="showForceDeleteModal = false" :disabled="forceDeleteLoading"
+              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
+              Batal
+            </button>
+            <button type="button" @click="confirmForceDelete" :disabled="forceDeleteLoading"
+              class="flex-1 rounded-lg bg-red-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50 transition">
+              <span v-if="forceDeleteLoading" class="flex items-center justify-center gap-2">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                Menghapus...
+              </span>
+              <span v-else>Ya, Hapus Permanen</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </Teleport>
 
   </AdminLayout>
 </template>

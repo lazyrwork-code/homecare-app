@@ -14,6 +14,7 @@ use App\Http\Controllers\CaregiverWebProfileController;
 use App\Http\Controllers\CaregiverDocumentController;
 use App\Http\Controllers\PenggunaWebProfileController;
 use App\Http\Controllers\AdminChatWebController;
+use App\Http\Controllers\PatientDataController;
 use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceOptionController;
@@ -134,6 +135,7 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::post('/users/{id}/patient-data', [AdminPatientDataController::class, 'store']);
     
     // CRUD patient data
+    Route::get('/patient-data/relationships', [AdminUserController::class, 'patientRelationships']);
     Route::get('/patient-data', [AdminPatientDataController::class, 'indexAll']);
     Route::get('/patient-data/{patientData}', [AdminPatientDataController::class, 'show']);
     Route::put('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
