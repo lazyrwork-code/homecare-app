@@ -22,15 +22,6 @@ class PenggunaProfileController extends Controller
         private readonly PenggunaRepository $repository
     ) {}
 
-    /**
-     * @OA\Get(
-     *     path="/api/pengguna/profile",
-     *     tags={"User - Profile"},
-     *     summary="Profil user yang login",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function show(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -52,24 +43,6 @@ class PenggunaProfileController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Put(
-     *     path="/api/pengguna/profile",
-     *     tags={"User - Profile"},
-     *     summary="Update profil user yang login",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\RequestBody(
-     *         @OA\JsonContent(
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="phone", type="string"),
-     *             @OA\Property(property="birth_place", type="string"),
-     *             @OA\Property(property="birth_date", type="string", format="date"),
-     *             @OA\Property(property="gender", type="string", enum={"male","female"})
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function update(PenggunaUpdateProfileRequest $request): JsonResponse
     {
         $user    = $request->user();
@@ -91,33 +64,37 @@ class PenggunaProfileController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/pengguna/profile/photo",
-     *     tags={"User - Profile"},
-     *     summary="Update foto profil user yang login",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\MediaType(
-     *             mediaType="multipart/form-data",
-     *             @OA\Schema(
-     *                 required={"photo"},
-     *                 @OA\Property(property="photo", type="string", format="binary")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function updatePhoto(PenggunaUpdatePhotoRequest $request): JsonResponse
     {
         $user = $request->user();
 
         try {
-            $path = $request->file('photo')->store('profile-photos', 'public');
+            // Handle base64 (dari kamera mobile)
+            if (!$request->hasFile('photo') && $request->input('photo')) {
+                $base64 = $request->input('photo');
+
+                // Hapus prefix "data:image/jpeg;base64," kalau ada
+                $base64 = preg_replace('#^data:image/\w+;base64,#i', '', $base64);
+                $decoded = base64_decode($base64);
+
+                if (!$decoded) {
+                    return $this->error('Format foto tidak valid.', null, 422);
+                }
+
+                $filename = 'profile-photos/' . $user->id . '_' . time() . '.jpg';
+                \Storage::disk('public')->put($filename, $decoded);
+                $path = $filename;
+
+            // Handle file biasa (dari galeri)
+            } elseif ($request->hasFile('photo')) {
+                $path = $request->file('photo')->store('profile-photos', 'public');
+
+            } else {
+                return $this->error('Foto tidak ditemukan.', null, 422);
+            }
+
         } catch (\Exception $e) {
-            return $this->error('Gagal mengupload foto.', null, 500);
+            return $this->error('Gagal mengupload foto: ' . $e->getMessage(), null, 500);
         }
 
         $updated = $this->repository->updatePhoto($user, $path);
@@ -126,26 +103,6 @@ class PenggunaProfileController extends Controller
             'profile_photo_url' => asset('storage/' . $updated->profile_photo_path),
         ]);
     }
-
-    /**
-     * @OA\Delete(
-     *     path="/api/pengguna/profile/photo",
-     *     tags={"User - Profile"},
-     *     summary="Hapus foto profil pengguna",
-     *     description="Menghapus foto profil pengguna yang sedang login dan mereset ke foto default.",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Foto profil berhasil dihapus",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="Foto profil berhasil dihapus")
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Token tidak valid"),
-     *     @OA\Response(response=404, description="Foto profil tidak ditemukan")
-     * )
-     */
 
     public function deletePhoto(Request $request): JsonResponse
     {
@@ -162,27 +119,6 @@ class PenggunaProfileController extends Controller
         ]);
     }
 
-    /**
- * @OA\Post(
- *     path="/api/pengguna/profile/change-password",
- *     tags={"User - Profile"},
- *     summary="Ubah kata sandi pengguna",
- *     description="Ubah kata sandi. Untuk akun lokal wajib mengisi sandi lama. Untuk akun Google tidak perlu.",
- *     security={{"bearerAuth":{}}},
- *     @OA\RequestBody(
- *         required=true,
- *         @OA\JsonContent(
- *             required={"password","password_confirmation"},
- *             @OA\Property(property="current_password", type="string", example="OldPassword123!"),
- *             @OA\Property(property="password", type="string", example="NewPassword123!"),
- *             @OA\Property(property="password_confirmation", type="string", example="NewPassword123!")
- *         )
- *     ),
- *     @OA\Response(response=200, description="Kata sandi berhasil diubah"),
- *     @OA\Response(response=401, description="Sandi lama salah"),
- *     @OA\Response(response=422, description="Validasi gagal")
- * )
- */
     public function changePassword(PenggunaChangePasswordRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -199,15 +135,6 @@ class PenggunaProfileController extends Controller
         return $this->success('Kata sandi berhasil diubah.');
     }
 
-    /**
-     * @OA\Delete(
-     *     path="/api/pengguna/account",
-     *     tags={"User - Profile"},
-     *     summary="Hapus akun user yang login",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
     public function destroy(PenggunaDeleteAccountRequest $request): JsonResponse
     {
         $user = $request->user();

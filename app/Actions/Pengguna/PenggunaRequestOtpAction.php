@@ -2,14 +2,15 @@
 
 namespace App\Actions\Pengguna;
 
-use App\Jobs\SendEmailOtpJob;
-use App\Jobs\SendWhatsAppOtpJob;
-use App\Models\EmailVerification;
-use App\Models\PhoneVerification;
 use App\Models\User;
+use App\Services\OtpService;
 
 class PenggunaRequestOtpAction
 {
+    public function __construct(
+        protected OtpService $otp
+    ) {}
+
     public function execute(array $data): array
     {
         $identifier = $data['phone'] ?? $data['email'];
@@ -21,35 +22,10 @@ class PenggunaRequestOtpAction
             return ['error' => 'Pengguna tidak ditemukan', 'status' => 404];
         }
 
-        $otpCode = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpCode = $this->otp->generate();
+        $this->otp->send($user, $type, $otpCode);
 
-        if ($type === 'email') {
-            EmailVerification::where('user_id', $user->id)
-                ->whereNull('used_at')
-                ->update(['used_at' => now()]);
-
-            EmailVerification::create([
-                'user_id'    => $user->id,
-                'otp_code'   => $otpCode,
-                'expires_at' => now()->addMinutes(10),
-            ]);
-
-            dispatch(new SendEmailOtpJob($user, $otpCode));
-        } else {
-            PhoneVerification::where('user_id', $user->id)
-                ->whereNull('used_at')
-                ->update(['used_at' => now()]);
-
-            PhoneVerification::create([
-                'user_id'    => $user->id,
-                'otp_code'   => $otpCode,
-                'expires_at' => now()->addMinutes(10),
-            ]);
-
-            dispatch(new SendWhatsAppOtpJob($user, $otpCode));
-        }
-
-        $response = ['message' => 'OTP berhasil dikirim'];
+        $response = [];
 
         if (config('app.debug')) {
             $response['otp_debug'] = $otpCode;

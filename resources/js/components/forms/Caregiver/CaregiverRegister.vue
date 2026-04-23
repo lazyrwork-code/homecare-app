@@ -335,7 +335,7 @@ const homeManual   = ref({ province: false, city: false, district: false, sub_di
 const loadHomeProvinces = async () => {
   homeLoadings.value.provinces = true
   try {
-    const res = await axios.get('/api/satusehat/provinsi')
+    const res = await axios.get('/api/wilayah/provinsi')
     homeOptions.value.provinces = res.data?.data ?? []
   } catch {
     homeOptions.value.provinces = []
@@ -359,7 +359,7 @@ const onHomeProvinceSelect = async (e) => {
   delete errors.value.home_province
   homeLoadings.value.cities = true
   try {
-    const res = await axios.get(`/api/satusehat/kabupaten/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kabupaten/${selected.code}`)
     homeOptions.value.cities = res.data?.data ?? []
   } catch {
     homeOptions.value.cities = []
@@ -380,7 +380,7 @@ const onHomeCitySelect = async (e) => {
   delete errors.value.home_city
   homeLoadings.value.districts = true
   try {
-    const res = await axios.get(`/api/satusehat/kecamatan/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kecamatan/${selected.code}`)
     homeOptions.value.districts = res.data?.data ?? []
   } catch {
     homeOptions.value.districts = []
@@ -398,7 +398,7 @@ const onHomeDistrictSelect = async (e) => {
   delete errors.value.home_district
   homeLoadings.value.villages = true
   try {
-    const res = await axios.get(`/api/satusehat/kelurahan/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kelurahan/${selected.code}`)
     homeOptions.value.villages = res.data?.data ?? []
   } catch {
     homeOptions.value.villages = []
@@ -439,7 +439,7 @@ const workManual   = ref({ province: false, city: false, district: false, sub_di
 const loadWorkProvinces = async () => {
   workLoadings.value.provinces = true
   try {
-    const res = await axios.get('/api/satusehat/provinsi')
+    const res = await axios.get('/api/wilayah/provinsi')
     workOptions.value.provinces = res.data?.data ?? []
   } catch {
     workOptions.value.provinces = []
@@ -457,7 +457,7 @@ const onWorkProvinceSelect = async (e) => {
   delete errors.value.work_province
   workLoadings.value.cities = true
   try {
-    const res = await axios.get(`/api/satusehat/kabupaten/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kabupaten/${selected.code}`)
     workOptions.value.cities = res.data?.data ?? []
   } catch { workOptions.value.cities = [] } finally { workLoadings.value.cities = false }
   clearFasyankes()
@@ -471,7 +471,7 @@ const onWorkCitySelect = async (e) => {
   delete errors.value.work_city
   workLoadings.value.districts = true
   try {
-    const res = await axios.get(`/api/satusehat/kecamatan/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kecamatan/${selected.code}`)
     workOptions.value.districts = res.data?.data ?? []
   } catch { workOptions.value.districts = [] } finally { workLoadings.value.districts = false }
   clearFasyankes()
@@ -484,7 +484,7 @@ const onWorkDistrictSelect = async (e) => {
   delete errors.value.work_district
   workLoadings.value.villages = true
   try {
-    const res = await axios.get(`/api/satusehat/kelurahan/${selected.code}`)
+    const res = await axios.get(`/api/wilayah/kelurahan/${selected.code}`)
     workOptions.value.villages = res.data?.data ?? []
   } catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
   clearFasyankes()

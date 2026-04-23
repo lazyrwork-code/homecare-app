@@ -429,7 +429,7 @@ const homeManual   = ref({ province: false, city: false, district: false, sub_di
 
 const loadHomeProvinces = async () => {
   homeLoadings.value.provinces = true
-  try { const res = await axios.get('/api/satusehat/provinsi'); homeOptions.value.provinces = res.data?.data ?? [] }
+  try { const res = await axios.get('/api/wilayah/provinsi'); homeOptions.value.provinces = res.data?.data ?? [] }
   catch { homeOptions.value.provinces = [] } finally { homeLoadings.value.provinces = false }
 }
 const onHomeProvinceSelect = async (e) => {
@@ -440,7 +440,7 @@ const onHomeProvinceSelect = async (e) => {
   homeOptions.value.cities = []; homeOptions.value.districts = []; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_province
   homeLoadings.value.cities = true
-  try { const res = await axios.get(`/api/satusehat/kabupaten/${sel.code}`); homeOptions.value.cities = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kabupaten/${sel.code}`); homeOptions.value.cities = res.data?.data ?? [] }
   catch { homeOptions.value.cities = [] } finally { homeLoadings.value.cities = false }
 }
 const onHomeCitySelect = async (e) => {
@@ -450,7 +450,7 @@ const onHomeCitySelect = async (e) => {
   homeCodes.value.district = ''; homeOptions.value.districts = []; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_city
   homeLoadings.value.districts = true
-  try { const res = await axios.get(`/api/satusehat/kecamatan/${sel.code}`); homeOptions.value.districts = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kecamatan/${sel.code}`); homeOptions.value.districts = res.data?.data ?? [] }
   catch { homeOptions.value.districts = [] } finally { homeLoadings.value.districts = false }
 }
 const onHomeDistrictSelect = async (e) => {
@@ -459,7 +459,7 @@ const onHomeDistrictSelect = async (e) => {
   editAlamatForm.value.home_sub_district = ''; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_district
   homeLoadings.value.villages = true
-  try { const res = await axios.get(`/api/satusehat/kelurahan/${sel.code}`); homeOptions.value.villages = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kelurahan/${sel.code}`); homeOptions.value.villages = res.data?.data ?? [] }
   catch { homeOptions.value.villages = [] } finally { homeLoadings.value.villages = false }
 }
 const onHomeVillageSelect = (e) => { editAlamatForm.value.home_sub_district = e.target.value; delete editAlamatErrors.value.home_sub_district }
@@ -472,7 +472,7 @@ const workManual   = ref({ province: false, city: false, district: false, sub_di
 
 const loadWorkProvinces = async () => {
   workLoadings.value.provinces = true
-  try { const res = await axios.get('/api/satusehat/provinsi'); workOptions.value.provinces = res.data?.data ?? [] }
+  try { const res = await axios.get('/api/wilayah/provinsi'); workOptions.value.provinces = res.data?.data ?? [] }
   catch { workOptions.value.provinces = [] } finally { workLoadings.value.provinces = false }
 }
 const onWorkProvinceSelect = async (e) => {
@@ -482,7 +482,7 @@ const onWorkProvinceSelect = async (e) => {
   workCodes.value.city = ''; workCodes.value.district = ''; workOptions.value.cities = []; workOptions.value.districts = []; workOptions.value.villages = []
   delete editAlamatErrors.value.work_province
   workLoadings.value.cities = true
-  try { const res = await axios.get(`/api/satusehat/kabupaten/${sel.code}`); workOptions.value.cities = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kabupaten/${sel.code}`); workOptions.value.cities = res.data?.data ?? [] }
   catch { workOptions.value.cities = [] } finally { workLoadings.value.cities = false }
 }
 const onWorkCitySelect = async (e) => {
@@ -492,7 +492,7 @@ const onWorkCitySelect = async (e) => {
   workCodes.value.district = ''; workOptions.value.districts = []; workOptions.value.villages = []
   delete editAlamatErrors.value.work_city
   workLoadings.value.districts = true
-  try { const res = await axios.get(`/api/satusehat/kecamatan/${sel.code}`); workOptions.value.districts = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kecamatan/${sel.code}`); workOptions.value.districts = res.data?.data ?? [] }
   catch { workOptions.value.districts = [] } finally { workLoadings.value.districts = false }
 }
 const onWorkDistrictSelect = async (e) => {
@@ -501,7 +501,7 @@ const onWorkDistrictSelect = async (e) => {
   editAlamatForm.value.work_sub_district = ''; workOptions.value.villages = []
   delete editAlamatErrors.value.work_district
   workLoadings.value.villages = true
-  try { const res = await axios.get(`/api/satusehat/kelurahan/${sel.code}`); workOptions.value.villages = res.data?.data ?? [] }
+  try { const res = await axios.get(`/api/wilayah/kelurahan/${sel.code}`); workOptions.value.villages = res.data?.data ?? [] }
   catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
 }
 const onWorkVillageSelect = (e) => { editAlamatForm.value.work_sub_district = e.target.value; delete editAlamatErrors.value.work_sub_district }
@@ -538,24 +538,24 @@ const toggleFasyankesManual = () => { fasyankesManual.value = !fasyankesManual.v
 import { watch } from 'vue'
 watch(sameAsHome, (val) => {
   if (val) {
-    editAlamatForm.value.work_province      = editAlamatForm.value.home_province
-    editAlamatForm.value.work_city          = editAlamatForm.value.home_city
-    editAlamatForm.value.work_district      = editAlamatForm.value.home_district
-    editAlamatForm.value.work_sub_district  = editAlamatForm.value.home_sub_district
-    editAlamatForm.value.work_postal_code   = editAlamatForm.value.home_postal_code
-    editAlamatForm.value.work_street_address = editAlamatForm.value.home_street_address
-    workCodes.value.province = homeCodes.value.province
-    workCodes.value.city     = homeCodes.value.city
-    workCodes.value.district = homeCodes.value.district
-    workOptions.value.cities    = homeOptions.value.cities
-    workOptions.value.districts = homeOptions.value.districts
-    workOptions.value.villages  = homeOptions.value.villages
+    editAlamatForm.value.work_province        = editAlamatForm.value.home_province
+    editAlamatForm.value.work_city            = editAlamatForm.value.home_city
+    editAlamatForm.value.work_district        = editAlamatForm.value.home_district
+    editAlamatForm.value.work_sub_district    = editAlamatForm.value.home_sub_district
+    editAlamatForm.value.work_postal_code     = editAlamatForm.value.home_postal_code
+    editAlamatForm.value.work_street_address  = editAlamatForm.value.home_street_address
+    workCodes.value.province                  = homeCodes.value.province
+    workCodes.value.city                      = homeCodes.value.city
+    workCodes.value.district                  = homeCodes.value.district
+    workOptions.value.cities                  = homeOptions.value.cities
+    workOptions.value.districts               = homeOptions.value.districts
+    workOptions.value.villages                = homeOptions.value.villages
   } else {
-    editAlamatForm.value.work_province = ''; editAlamatForm.value.work_city = ''
-    editAlamatForm.value.work_district = ''; editAlamatForm.value.work_sub_district = ''
-    editAlamatForm.value.work_postal_code = ''; editAlamatForm.value.work_street_address = ''
-    workCodes.value = { province: '', city: '', district: '' }
-    workOptions.value = { provinces: workOptions.value.provinces, cities: [], districts: [], villages: [] }
+    editAlamatForm.value.work_province        = ''; editAlamatForm.value.work_city = ''
+    editAlamatForm.value.work_district        = ''; editAlamatForm.value.work_sub_district = ''
+    editAlamatForm.value.work_postal_code     = ''; editAlamatForm.value.work_street_address = ''
+    workCodes.value                           = { province: '', city: '', district: '' }
+    workOptions.value                         = { provinces: workOptions.value.provinces, cities: [], districts: [], villages: [] }
   }
 })
 

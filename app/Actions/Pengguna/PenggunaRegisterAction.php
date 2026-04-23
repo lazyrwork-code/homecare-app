@@ -2,103 +2,65 @@
 
 namespace App\Actions\Pengguna;
 
-use App\Jobs\SendEmailOtpJob;
-use App\Jobs\SendWhatsAppOtpJob;
-use App\Models\EmailVerification;
-use App\Models\PhoneVerification;
+use App\Models\Role;
 use App\Models\User;
-use App\Services\WhatsAppService;
+use App\Services\OtpService;
 use Illuminate\Support\Facades\DB;
 
 class PenggunaRegisterAction
 {
     public function __construct(
-        protected WhatsAppService $whatsapp
+        protected OtpService $otp
     ) {}
 
     public function execute(array $data): array
     {
-        $otpCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $byPhone = !empty($data['phone']);
+        $type    = $byPhone ? 'phone' : 'email';
+        $otpCode = $this->otp->generate();
 
-        $user = DB::transaction(function () use ($data, $otpCode, $byPhone) {
-
-            if ($byPhone) {
-                User::onlyTrashed()->where('phone', $data['phone'])->forceDelete();
-            } else {
-                User::onlyTrashed()->where('email', $data['email'])->forceDelete();
-            }
+        $user = DB::transaction(function () use ($data, $otpCode, $byPhone, $type) {
+            // Hapus akun soft-deleted dengan identifier yang sama
+            User::onlyTrashed()
+                ->where($type, $data[$type])
+                ->forceDelete();
 
             $user = User::create([
                 'name'     => 'Pengguna',
-                'email'    => $data['email'] ?? $this->placeholderEmailFromPhone($data['phone'] ?? null),
+                'email'    => $data['email'] ?? $this->placeholderEmailFromPhone($data['phone']),
                 'phone'    => $data['phone'] ?? null,
                 'role'     => 'pengguna',
-                'role_id'  => '3',
+                'role_id'  => Role::where('slug', 'user')->value('id'),
                 'status'   => 'active',
                 'password' => $data['password'],
             ]);
 
-            if ($byPhone) {
-                PhoneVerification::where('user_id', $user->id)
-                    ->whereNull('used_at')
-                    ->update(['used_at' => now()]);
-
-                PhoneVerification::create([
-                    'user_id'    => $user->id,
-                    'otp_code'   => $otpCode,
-                    'expires_at' => now()->addMinutes(10),
-                ]);
-            } else {
-                EmailVerification::where('user_id', $user->id)
-                    ->whereNull('used_at')
-                    ->update(['used_at' => now()]);
-
-                EmailVerification::create([
-                    'user_id'    => $user->id,
-                    'otp_code'   => $otpCode,
-                    'expires_at' => now()->addMinutes(10),
-                ]);
-            }
+            $this->otp->send($user, $type, $otpCode);
 
             return $user;
         });
 
-        if ($byPhone) {
-            // dispatch(new SendWhatsAppOtpJob($user, $otpCode));
-            dispatch(new SendEmailOtpJob($user, $otpCode, "homecare.soma@gmail.com"));
-
-            $response = [
-                'user' => [
-                    'id'    => $user->id,
-                    'name'  => $user->name,
-                    'phone' => $user->phone,
-                ],
-            ];
-
-            // Tampilkan OTP di response hanya saat development
-            if (config('app.debug')) {
-                $response['otp_debug'] = $otpCode;
-            }
-
-            return $response;
-        }
-
-        // Kirim via email
-        dispatch(new SendEmailOtpJob($user, $otpCode));
-
-        return [
+        $response = [
             'user' => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
+                'id'   => $user->id,
+                'name' => $user->name,
+                $type  => $user->{$type},
             ],
         ];
+
+        if (config('app.debug')) {
+            $response['otp_debug'] = $otpCode;
+        }
+
+        return $response;
     }
 
     private function placeholderEmailFromPhone(?string $phone): string
     {
-        $digits = $phone ? preg_replace('/[^0-9]/', '', $phone) : \Illuminate\Support\Str::random(8);
+        $digits = $phone
+            ? preg_replace('/[^0-9]/', '', $phone)
+            : \Illuminate\Support\Str::random(8);
+
         return 'hp' . $digits . '@local.invalid';
     }
 }

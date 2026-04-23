@@ -75,9 +75,34 @@ class PenggunaAuthRepository implements PenggunaAuthRepositoryInterface
             return ['error' => 'Akun tidak ditemukan', 'status' => 404];
         }
 
-        return $type === 'email'
-            ? $this->verifyEmailOtp($user, $data['otp'])
-            : $this->verifyPhoneOtp($user, $data['otp']);
+        $model = $type === 'email' ? EmailVerification::class : PhoneVerification::class;
+
+        return $this->verifyOtpRecord($user, $data['otp'], $model, $type);
+    }
+
+    private function verifyOtpRecord(User $user, string $otp, string $model, string $type): array
+    {
+        $record = $model::where('user_id', $user->id)
+            ->where('otp_code', $otp)
+            ->where('expires_at', '>', now()) // filter expired langsung di query
+            ->whereNull('used_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$record) {
+            return ['error' => 'Kode OTP tidak valid, sudah digunakan, atau sudah kedaluwarsa', 'status' => 422];
+        }
+
+        $verifiedField = $type === 'email' ? 'email_verified_at' : 'phone_verified_at';
+
+        DB::transaction(function () use ($user, $record, $verifiedField) {
+            $record->update(['used_at' => now()]);
+            if (!$user->{$verifiedField}) {
+                $user->update([$verifiedField => now()]);
+            }
+        });
+
+        return ['message' => 'Akun Anda telah aktif. Selamat datang di Homecare SOMA.'];
     }
 
     private function verifyEmailOtp(User $user, string $otp): array
