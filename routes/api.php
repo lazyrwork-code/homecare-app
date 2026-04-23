@@ -23,7 +23,7 @@ use App\Http\Controllers\Admin\KeahlianController;
 // =============================================
 Route::get('pengguna/auth/google/redirect', [PenggunaAuthController::class, 'redirectToGoogle']);
 Route::get('pengguna/auth/google/callback', [PenggunaAuthController::class, 'handleGoogleCallback']);
-Route::prefix('satusehat')->group(function () {
+Route::prefix('wilayah')->group(function () {
     Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
     Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
     Route::get('/kecamatan/{kodeKabupaten}', [SatuSehatController::class, 'kecamatan']);
