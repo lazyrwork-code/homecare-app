@@ -173,6 +173,37 @@ const router = createRouter({
       component: () => import('../components/forms/Patient/PatientEdit.vue'),
       meta: { title: 'Patient Edit', requiresAuth: true },
     },
+    //Section: Jadwal Management
+    {
+      path: '/jadwal/rekap',
+      name: 'Rekap Jadwal',
+      component: () => import('../views/Tables/CaregiverScheduleRecap.vue'),
+      meta: { title: 'Rekap Jadwal', requiresAuth: true },
+    },
+    {
+      path: '/jadwal/daftar',
+      name: 'Daftar Jadwal',
+      component: () => import('../views/Tables/CaregiverSchedule.vue'),
+      meta: { title: 'Daftar Jadwal', requiresAuth: true },
+    },
+    {
+      path: '/jadwal-caregiver/:id',
+      name: 'Detail Jadwal',
+      component: () => import('../components/forms/Schedule/CaregiverScheduleDetail.vue'),
+      meta: { title: 'Detail Jadwal', requiresAuth: true },
+    },
+    {
+      path: '/jadwal-caregiver/:id/tambah',
+      name: 'Tambah Shift',
+      component: () => import('../components/forms/Schedule/CaregiverScheduleForm.vue'),
+      meta: { title: 'Tambah Shift', requiresAuth: true },
+    },
+    {
+      path: '/jadwal-caregiver/:id/ubah/:shiftId',
+      name: 'Ubah Shift',
+      component: () => import('../components/forms/Schedule/CaregiverScheduleForm.vue'),
+      meta: { title: 'Ubah Shift', requiresAuth: true },
+    },
     //Section: Address Management
     {
       path: '/address',

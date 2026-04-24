@@ -29,7 +29,9 @@ use App\Http\Controllers\Admin\WilayahController;
 use App\Http\Controllers\Admin\RatingCategoryController;
 use App\Http\Controllers\Admin\RatingWebController;
 use App\Http\Controllers\Admin\KeahlianController;
+use App\Http\Controllers\Admin\CaregiverScheduleController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
+use App\Http\Controllers\Caregiver\CaregiverScheduleController as CaregiverScheduleWebController;
 
 use App\Models\Kabupaten;
 
@@ -117,7 +119,30 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::get('/pengguna-terhapus/{id}',               [PenggunaWebProfileController::class, 'showTrashed']);
     Route::patch('/pengguna-terhapus/{id}/restore',     [PenggunaWebProfileController::class, 'restore']);
     Route::delete('/pengguna-terhapus/{id}/force',      [PenggunaWebProfileController::class, 'forceDelete']);
-        
+    
+    Route::prefix('caregiver-schedules')->group(function () {
+        Route::get('/',                                             [CaregiverScheduleController::class, 'index']);
+        Route::get('/recap',                                        [CaregiverScheduleController::class, 'recap']);
+        Route::get('/{userId}',                                     [CaregiverScheduleController::class, 'show']);
+        Route::post('/{userId}',                                    [CaregiverScheduleController::class, 'store']);
+        Route::put('/{userId}/{scheduleId}',                        [CaregiverScheduleController::class, 'update']);
+        Route::delete('/{userId}/{scheduleId}',                     [CaregiverScheduleController::class, 'destroy']);
+        Route::patch('/{userId}/toggle',                            [CaregiverScheduleController::class, 'toggleCaregiver']);
+        Route::patch('/{userId}/days/{day}/toggle',                 [CaregiverScheduleController::class, 'toggleDay']);
+        Route::patch('/{userId}/shifts/{scheduleId}/toggle',        [CaregiverScheduleController::class, 'toggleShift']);
+    });
+
+    Route::prefix('caregiver')->middleware(['auth', 'session.timeout', 'check.status'])->group(function () {
+        Route::prefix('schedules')->group(function () {
+            Route::get('/',                         [CaregiverScheduleWebController::class, 'index']);
+            Route::post('/',                        [CaregiverScheduleWebController::class, 'store']);
+            Route::put('/{scheduleId}',             [CaregiverScheduleWebController::class, 'update']);
+            Route::delete('/{scheduleId}',          [CaregiverScheduleWebController::class, 'destroy']);
+            Route::patch('/{scheduleId}/toggle',    [CaregiverScheduleWebController::class, 'toggleShift']);
+            Route::patch('/days/{day}/toggle',      [CaregiverScheduleWebController::class, 'toggleDay']);
+        });
+
+    });
     // Alamat per user
     Route::get('/users/search', [AdminUserController::class, 'search']);
     Route::get('/users/{id}', [AdminUserController::class, 'show']);

@@ -179,4 +179,14 @@ class User extends Authenticatable
 
         return asset($this->profile_photo_path);
     }
+
+    public function caregiverSchedules()
+    {
+        return $this->hasMany(CaregiverSchedule::class);
+    }
+
+    public function activeCaregiverSchedules()
+    {
+        return $this->hasMany(CaregiverSchedule::class)->where('is_active', true);
+    }
 }
