@@ -17,6 +17,7 @@ use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Admin\KeahlianController;
+use App\Http\Controllers\Caregiver\CaregiverScheduleController;
 
 // =============================================
 // DIKECUALIKAN dari api.key (OAuth callback)
@@ -138,6 +139,16 @@ Route::middleware('api.key')->group(function () {
 
             // Rating
             Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
+
+            Route::prefix('schedules')->group(function () {
+                Route::get('/',                         [CaregiverScheduleController::class, 'index']);
+                Route::post('/',                        [CaregiverScheduleController::class, 'store']);
+                Route::put('/{scheduleId}',             [CaregiverScheduleController::class, 'update']);
+                Route::delete('/{scheduleId}',          [CaregiverScheduleController::class, 'destroy']);
+                Route::patch('/{scheduleId}/toggle',    [CaregiverScheduleController::class, 'toggleShift']);
+                Route::patch('/days/{day}/toggle',      [CaregiverScheduleController::class, 'toggleDay']);
+            });
+
         });
 
         Route::get('keahlian', [KeahlianController::class, 'index']);

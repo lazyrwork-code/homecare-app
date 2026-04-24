@@ -14,6 +14,8 @@ use App\Interfaces\PenggunaRepositoryInterface;
 use App\Repositories\PenggunaRepository;
 use App\Interfaces\PatientDataRepositoryInterface;
 use App\Repositories\PatientDataRepository;
+use App\Repositories\CaregiverScheduleRepository;
+use App\Interfaces\CaregiverScheduleRepositoryInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AdminRepositoryInterface::class, AdminRepository::class);
         $this->app->bind(PenggunaRepositoryInterface::class, PenggunaRepository::class);
         $this->app->bind(PatientDataRepositoryInterface::class, PatientDataRepository::class);
+        $this->app->bind(CaregiverScheduleRepositoryInterface::class, CaregiverScheduleRepository::class);
     }
 
     /**
