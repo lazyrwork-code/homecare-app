@@ -244,4 +244,36 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
             ->overlapping($startTime, $endTime, $excludeId)
             ->exists();
     }
+
+    public function getOwnSchedule(int $userId): User
+    {
+        return User::caregiver()
+            ->with([
+                'caregiverProfile:user_id,profession,status,bidang_keahlian',
+                'caregiverSchedules' => fn($q) => $q->orderBy('day')->orderBy('start_time'),
+            ])
+            ->findOrFail($userId);
+    }
+
+    public function storeForCaregiver(int $userId, array $data): array
+    {
+        $days    = $data['days'] ?? [$data['day']];
+        $results = [];
+        $errors  = [];
+
+        foreach ($days as $day) {
+            if ($this->hasOverlap($userId, $day, $data['start_time'], $data['end_time'])) {
+                $errors[] = $day;
+                continue;
+            }
+
+            $results[] = $this->store($userId, array_merge($data, ['day' => $day]));
+        }
+
+        return [
+            'created' => $results,
+            'skipped' => $errors,
+        ];
+    }
+
 }

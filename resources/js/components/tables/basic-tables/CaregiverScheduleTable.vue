@@ -7,21 +7,21 @@ const emit = defineEmits(['view'])
 
 // ── Constants ─────────────────────────────────────────────
 const DAY_OPTIONS = [
-  { value: 'monday',    label: 'Senin' },
-  { value: 'tuesday',   label: 'Selasa' },
-  { value: 'wednesday', label: 'Rabu' },
-  { value: 'thursday',  label: 'Kamis' },
-  { value: 'friday',    label: 'Jumat' },
-  { value: 'saturday',  label: 'Sabtu' },
-  { value: 'sunday',    label: 'Minggu' },
+  { value: 'senin',  label: 'Senin' },
+  { value: 'selasa', label: 'Selasa' },
+  { value: 'rabu',   label: 'Rabu' },
+  { value: 'kamis',  label: 'Kamis' },
+  { value: 'jumat',  label: 'Jumat' },
+  { value: 'sabtu',  label: 'Sabtu' },
+  { value: 'minggu', label: 'Minggu' },
 ]
 
-const DAY_LABEL = Object.fromEntries(DAY_OPTIONS.map(d => [d.value, d.label]))
-
 const DAY_SHORT = {
-  monday: 'Sen', tuesday: 'Sel', wednesday: 'Rab',
-  thursday: 'Kam', friday: 'Jum', saturday: 'Sab', sunday: 'Min',
+  senin: 'Sen', selasa: 'Sel', rabu: 'Rab',
+  kamis: 'Kam', jumat: 'Jum', sabtu: 'Sab', minggu: 'Min',
 }
+
+const DAY_LABEL = Object.fromEntries(DAY_OPTIONS.map(d => [d.value, d.label]))
 
 const STATUS_OPTIONS = [
   { value: 'available',   label: 'Tersedia' },

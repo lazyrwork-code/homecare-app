@@ -4,6 +4,8 @@ import axios from 'axios'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import ComponentCard from '@/components/common/ComponentCard.vue'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 
 // ── Data ──────────────────────────────────────────────────
 const loading = ref(false)
@@ -68,15 +70,29 @@ onUnmounted(() => {
 
 // ── Days & Slots ──────────────────────────────────────────
 const DAY_LABELS = {
-  monday:    'Senin',
-  tuesday:   'Selasa',
-  wednesday: 'Rabu',
-  thursday:  'Kamis',
-  friday:    'Jumat',
-  saturday:  'Sabtu',
-  sunday:    'Minggu',
+  senin:    'Senin',
+  selasa:   'Selasa',
+  rabu:     'Rabu',
+  kamis:    'Kamis',
+  jumat:    'Jumat',
+  sabtu:    'Sabtu',
+  minggu:   'Minggu',
 }
 
+const DAY_OPTIONS = [
+  { value: 'senin',  label: 'Senin' },
+  { value: 'selasa', label: 'Selasa' },
+  { value: 'rabu',   label: 'Rabu' },
+  { value: 'kamis',  label: 'Kamis' },
+  { value: 'jumat',  label: 'Jumat' },
+  { value: 'sabtu',  label: 'Sabtu' },
+  { value: 'minggu', label: 'Minggu' },
+]
+
+const DAY_SHORT = {
+  senin: 'Sen', selasa: 'Sel', rabu: 'Rab',
+  kamis: 'Kam', jumat: 'Jum', sabtu: 'Sab', minggu: 'Min',
+}
 const DAYS = Object.keys(DAY_LABELS)
 
 const slots = computed(() => {
@@ -115,6 +131,27 @@ const popupTotalPages = computed(() => Math.ceil(popupTotal.value / PER_PAGE))
 const popupPaginated  = computed(() => {
   const start = (popupPage.value - 1) * PER_PAGE
   return popupCaregivers.value.slice(start, start + PER_PAGE)
+})
+
+const popupVisiblePages = computed(() => {
+  const total   = popupTotalPages.value
+  const current = popupPage.value
+  const pages   = []
+
+  if (total <= 5) {
+    for (let i = 1; i <= total; i++) pages.push(i)
+    return pages
+  }
+
+  pages.push(1)
+  if (current > 3) pages.push('...')
+  for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
+    pages.push(i)
+  }
+  if (current < total - 2) pages.push('...')
+  pages.push(total)
+
+  return pages
 })
 
 const openPopup = (day, slot, data) => {
@@ -352,72 +389,98 @@ const countClass = (status) => ({
     <Teleport to="body">
       <div v-if="popup.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
         <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closePopup" />
-        <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[80vh]">
+        <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[80vh]">
 
           <!-- Header -->
-          <div class="px-6 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
-            <div>
-              <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">
-                {{ DAY_LABELS[popup.day] }} · {{ popup.data?.slot }}
-              </h3>
-              <p class="text-xs text-gray-400 mt-0.5">{{ popupTotal }} caregiver tersedia</p>
+          <div class="px-6 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Ketersediaan Jadwal</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                  {{ DAY_LABELS[popup.day] }} : {{ popup.data?.slot?.replace('–', '-') }}
+                </p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                  Total tersedia : {{ popupTotal }} orang
+                </p>
+              </div>
+              <button
+                @click="closePopup"
+                class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition shrink-0"
+              >
+                <svg class="fill-current" width="14" height="14" viewBox="0 0 24 24">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
+                </svg>
+              </button>
             </div>
-            <button
-              @click="closePopup"
-              class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] transition"
-            >
-              <svg class="fill-current" width="14" height="14" viewBox="0 0 24 24">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.04289 16.5418C5.65237 16.9323 5.65237 17.5655 6.04289 17.956C6.43342 18.3465 7.06658 18.3465 7.45711 17.956L11.9987 13.4144L16.5408 17.9565C16.9313 18.347 17.5645 18.347 17.955 17.9565C18.3455 17.566 18.3455 16.9328 17.955 16.5423L13.4129 12.0002L17.955 7.45808C18.3455 7.06756 18.3455 6.43439 17.955 6.04387C17.5645 5.65335 16.9313 5.65335 16.5408 6.04387L11.9987 10.586L7.45711 6.04439C7.06658 5.65386 6.43342 5.65386 6.04289 6.04439C5.65237 6.43491 5.65237 7.06808 6.04289 7.4586L10.5845 12.0002L6.04289 16.5418Z"/>
-              </svg>
-            </button>
           </div>
 
-          <!-- List -->
-          <div class="overflow-y-auto flex-1 divide-y divide-gray-100 dark:divide-gray-800">
-            <RouterLink
-              v-for="c in popupPaginated" :key="c.id"
-              :to="`/jadwal-caregiver/${c.id}`"
-              @click="closePopup"
-              class="flex items-center gap-3 px-6 py-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
-            >
-              <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center shrink-0 text-brand-600 dark:text-brand-400 font-semibold text-xs">
-                {{ c.name?.charAt(0).toUpperCase() }}
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-gray-800 dark:text-white/90 truncate">{{ c.name }}</p>
-                <p class="text-xs text-gray-400 truncate">{{ c.profession || '—' }} · {{ c.region || '—' }}</p>
-              </div>
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </RouterLink>
+          <!-- Tabel -->
+          <div class="overflow-y-auto flex-1">
+            <table class="min-w-full">
+              <thead class="sticky top-0 z-10">
+                <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Nama Pengguna</th>
+                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Profesi</th>
+                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Kecamatan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                <tr
+                  v-for="c in popupPaginated" :key="c.id"
+                  @click="router.push(`/jadwal-caregiver/${c.id}`); closePopup()"
+                  class="hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition"
+                >
+                  <td class="px-5 py-3 text-sm text-gray-800 dark:text-white/90">{{ c.name }}</td>
+                  <td class="px-5 py-3 text-sm text-gray-500 dark:text-gray-400">{{ c.profession || '—' }}</td>
+                  <td class="px-5 py-3 text-sm text-gray-500 dark:text-gray-400">{{ c.region || '—' }}</td>
+                </tr>
+                <tr v-if="popupPaginated.length === 0">
+                  <td colspan="3" class="px-5 py-8 text-center text-sm text-gray-400">Tidak ada data.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           <!-- Pagination -->
-          <div v-if="popupTotalPages > 1" class="px-6 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
-            <p class="text-xs text-gray-400">
-              {{ (popupPage - 1) * PER_PAGE + 1 }}–{{ Math.min(popupPage * PER_PAGE, popupTotal) }} dari {{ popupTotal }}
-            </p>
-            <div class="flex gap-1">
+          <div v-if="popupTotalPages > 1" class="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-center gap-1 shrink-0">
+
+            <!-- Prev -->
+            <button
+              @click="popupPage--"
+              :disabled="popupPage === 1"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-300 text-gray-500 disabled:opacity-40 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <!-- Page numbers -->
+            <template v-for="p in popupVisiblePages" :key="p">
+              <span v-if="p === '...'" class="inline-flex items-center justify-center w-8 h-8 text-sm text-gray-400">...</span>
               <button
-                @click="popupPage--"
-                :disabled="popupPage === 1"
-                class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-gray-300 text-gray-500 disabled:opacity-40 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
+                v-else
+                @click="popupPage = p"
+                :class="popupPage === p
+                  ? 'bg-brand-500 text-white border-brand-500'
+                  : 'border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400'"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border text-sm transition"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                </svg>
+                {{ p }}
               </button>
-              <button
-                @click="popupPage++"
-                :disabled="popupPage === popupTotalPages"
-                class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-gray-300 text-gray-500 disabled:opacity-40 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+            </template>
+
+            <!-- Next -->
+            <button
+              @click="popupPage++"
+              :disabled="popupPage === popupTotalPages"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-300 text-gray-500 disabled:opacity-40 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+
           </div>
 
         </div>

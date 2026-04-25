@@ -26,19 +26,32 @@ class CaregiverSchedule extends Model
     ];
 
     const DAYS = [
-        'monday', 'tuesday', 'wednesday',
-        'thursday', 'friday', 'saturday', 'sunday',
+        'senin', 'selasa', 'rabu',
+        'kamis', 'jumat', 'sabtu', 'minggu',
     ];
 
     const DAY_LABELS = [
-        'monday'    => 'Senin',
-        'tuesday'   => 'Selasa',
-        'wednesday' => 'Rabu',
-        'thursday'  => 'Kamis',
-        'friday'    => 'Jumat',
-        'saturday'  => 'Sabtu',
-        'sunday'    => 'Minggu',
+        'senin'  => 'Senin',
+        'selasa' => 'Selasa',
+        'rabu'   => 'Rabu',
+        'kamis'  => 'Kamis',
+        'jumat'  => 'Jumat',
+        'sabtu'  => 'Sabtu',
+        'minggu' => 'Minggu',
     ];
+
+    public static function dayFromCarbon(int $dayOfWeek): string
+    {
+        return match($dayOfWeek) {
+            0 => 'minggu',
+            1 => 'senin',
+            2 => 'selasa',
+            3 => 'rabu',
+            4 => 'kamis',
+            5 => 'jumat',
+            6 => 'sabtu',
+        };
+    }
 
     // -------------------------
     // Relationships
@@ -97,23 +110,6 @@ class CaregiverSchedule extends Model
     // -------------------------
     // Helpers
     // -------------------------
-
-    /**
-     * Mapping hari dari Carbon dayOfWeek ke enum
-     * Carbon: 0 = Sunday, 1 = Monday, dst
-     */
-    public static function dayFromCarbon(int $dayOfWeek): string
-    {
-        return match($dayOfWeek) {
-            0 => 'sunday',
-            1 => 'monday',
-            2 => 'tuesday',
-            3 => 'wednesday',
-            4 => 'thursday',
-            5 => 'friday',
-            6 => 'saturday',
-        };
-    }
 
     public function getDayLabelAttribute(): string
     {
