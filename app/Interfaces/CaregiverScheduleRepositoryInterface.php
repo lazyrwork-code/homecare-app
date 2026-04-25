@@ -39,4 +39,6 @@ interface CaregiverScheduleRepositoryInterface
 
     // Cek overlap shift
     public function hasOverlap(int $userId, string $day, string $startTime, string $endTime, ?int $excludeId = null): bool;
+    public function getOwnSchedule(int $userId): User;
+    public function storeForCaregiver(int $userId, array $data): array;
 }

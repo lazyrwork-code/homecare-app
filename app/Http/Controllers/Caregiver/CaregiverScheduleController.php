@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Caregiver;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Caregiver\CaregiverScheduleRequest;
+use App\Http\Requests\Admin\CaregiverScheduleRequest;
 use App\Http\Resources\Admin\CaregiverScheduleDetailResource;
 use App\Http\Resources\CaregiverScheduleResource;
 use App\Interfaces\CaregiverScheduleRepositoryInterface;
 use App\Models\CaregiverSchedule;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class CaregiverScheduleController extends Controller
 {
@@ -19,13 +20,9 @@ class CaregiverScheduleController extends Controller
         private readonly CaregiverScheduleRepositoryInterface $repository
     ) {}
 
-    /**
-     * Lihat jadwal sendiri
-     * GET /caregiver/schedules
-     */
     public function index(): JsonResponse
     {
-        $caregiver = $this->repository->getOwnSchedule(auth()->id());
+        $caregiver = $this->repository->getOwnSchedule($this->caregiverId());
 
         return $this->success(
             'Jadwal berhasil diambil.',
@@ -33,83 +30,93 @@ class CaregiverScheduleController extends Controller
         );
     }
 
-    /**
-     * Tambah shift
-     * POST /caregiver/schedules
-     */
     public function store(CaregiverScheduleRequest $request): JsonResponse
     {
         $data   = $request->validated();
-        $userId = auth()->id();
-
-        if (empty($data['repeat_all'])) {
-            if ($this->repository->hasOverlap($userId, $data['day'], $data['start_time'], $data['end_time'])) {
-                return $this->error('Shift bentrok dengan jadwal yang sudah ada.', status: 422);
-            }
-        }
+        $userId = $this->caregiverId();
 
         $result = $this->repository->storeForCaregiver($userId, $data);
 
-        return $this->success('Shift berhasil ditambahkan.', $result, 201);
+        $message = count($result['skipped'])
+            ? 'Beberapa shift tidak dapat ditambahkan karena bentrok.'
+            : 'Shift berhasil ditambahkan.';
+
+        return $this->success($message, [
+            'created' => CaregiverScheduleResource::collection(collect($result['created'])),
+            'skipped' => $result['skipped'],
+        ], 201);
     }
 
-    /**
-     * Ubah shift
-     * PUT /caregiver/schedules/{scheduleId}
-     */
     public function update(CaregiverScheduleRequest $request, int $scheduleId): JsonResponse
     {
-        $userId   = auth()->id();
+        $userId   = $this->caregiverId();
         $schedule = CaregiverSchedule::where('user_id', $userId)->findOrFail($scheduleId);
         $data     = $request->validated();
 
-        if ($this->repository->hasOverlap($userId, $data['day'], $data['start_time'], $data['end_time'], $scheduleId)) {
+        // Fallback ke nilai lama kalau tidak dikirim
+        $startTime = $data['start_time'] ?? $schedule->start_time;
+        $endTime   = $data['end_time']   ?? $schedule->end_time;
+
+        if ($this->repository->hasOverlap($userId, $schedule->day, $startTime, $endTime, $scheduleId)) {
             return $this->error('Shift bentrok dengan jadwal yang sudah ada.', status: 422);
         }
 
-        $updated = $this->repository->update($schedule, $data);
+        $updated = $this->repository->update($schedule, array_merge($data, [
+            'day'        => $schedule->day,
+            'start_time' => $startTime,
+            'end_time'   => $endTime,
+        ]));
 
         return $this->success('Shift berhasil diubah.', new CaregiverScheduleResource($updated));
     }
 
-    /**
-     * Hapus shift
-     * DELETE /caregiver/schedules/{scheduleId}
-     */
     public function destroy(int $scheduleId): JsonResponse
     {
-        $schedule = CaregiverSchedule::where('user_id', auth()->id())->findOrFail($scheduleId);
-
+        $schedule = CaregiverSchedule::where('user_id', $this->caregiverId())->findOrFail($scheduleId);
         $this->repository->destroy($schedule);
 
         return $this->success('Shift berhasil dihapus.');
     }
 
-    /**
-     * Toggle aktif/nonaktif shift tertentu
-     * PATCH /caregiver/schedules/{scheduleId}/toggle
-     */
-    public function toggleShift(int $scheduleId): JsonResponse
+    public function toggleShift(Request $request, int $scheduleId): JsonResponse
     {
-        $schedule = CaregiverSchedule::where('user_id', auth()->id())->findOrFail($scheduleId);
-        $updated  = $this->repository->toggleShift($schedule);
-        $status   = $updated->is_active ? 'diaktifkan' : 'dinonaktifkan';
+        $request->validate(['is_active' => 'required|boolean']);
 
-        return $this->success("Shift berhasil {$status}.", new CaregiverScheduleResource($updated));
+        $schedule = CaregiverSchedule::where('user_id', $this->caregiverId())->findOrFail($scheduleId);
+        $schedule->update(['is_active' => $request->is_active]);
+
+        $status = $request->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return $this->success("Shift berhasil {$status}.", new CaregiverScheduleResource($schedule->fresh()));
     }
 
-    /**
-     * Toggle aktif/nonaktif semua shift di hari tertentu
-     * PATCH /caregiver/schedules/days/{day}/toggle
-     */
-    public function toggleDay(string $day): JsonResponse
+    public function toggleDay(Request $request, string $day): JsonResponse
     {
         if (!in_array($day, CaregiverSchedule::DAYS)) {
             return $this->error('Hari tidak valid.', status: 422);
         }
 
-        $this->repository->toggleDay(auth()->id(), $day);
+        $request->validate(['is_active' => 'required|boolean']);
+
+        CaregiverSchedule::forUser($this->caregiverId())
+            ->forDay($day)
+            ->update(['is_active' => $request->is_active]);
 
         return $this->success("Semua shift hari {$day} berhasil diperbarui.");
+    }
+
+    public function toggleCaregiver(Request $request): JsonResponse
+    {
+        $request->validate(['is_active' => 'required|boolean']);
+
+        CaregiverSchedule::forUser($this->caregiverId())
+            ->update(['is_active' => $request->is_active]);
+
+        return $this->success('Status jadwal caregiver berhasil diperbarui.');
+    }
+
+    private function caregiverId(): int
+    {
+        return request()->attributes->get('caregiver_user')->id;
     }
 }

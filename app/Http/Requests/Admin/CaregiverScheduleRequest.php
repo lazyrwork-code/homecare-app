@@ -19,9 +19,11 @@ class CaregiverScheduleRequest extends FormRequest
         $isStore    = is_null($scheduleId);
 
         return [
-            'day'        => [$isStore ? 'required' : 'sometimes', Rule::in(CaregiverSchedule::DAYS)],
-            'start_time' => [$isStore ? 'required' : 'sometimes', 'date_format:H:i'],
-            'end_time'   => [$isStore ? 'required' : 'sometimes', 'date_format:H:i', 'after:start_time'],
+            'days'       => [$isStore ? 'required_without:day' : 'sometimes', 'array'],
+            'days.*'     => ['sometimes', Rule::in(CaregiverSchedule::DAYS)],
+            'day'        => ['sometimes', Rule::in(CaregiverSchedule::DAYS)],
+            'start_time' => ['required', 'date_format:H:i'],   // ← hapus kondisi, selalu required
+            'end_time'   => ['required', 'date_format:H:i', 'after:start_time'],
         ];
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PenggunaAuthController;
 use App\Http\Controllers\PenggunaProfileController;
 use App\Http\Controllers\CaregiverAuthController;
@@ -8,15 +9,14 @@ use App\Http\Controllers\AddressController;
 use App\Http\Controllers\PatientDataController;
 use App\Http\Controllers\SatuSehatController;
 use App\Http\Controllers\VisitNoteController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\InformationController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Admin\KeahlianController;
+use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\Caregiver\CaregiverScheduleController;
 
 // =============================================
@@ -141,12 +141,13 @@ Route::middleware('api.key')->group(function () {
             Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
 
             Route::prefix('schedules')->group(function () {
-                Route::get('/',                         [CaregiverScheduleController::class, 'index']);
-                Route::post('/',                        [CaregiverScheduleController::class, 'store']);
-                Route::put('/{scheduleId}',             [CaregiverScheduleController::class, 'update']);
-                Route::delete('/{scheduleId}',          [CaregiverScheduleController::class, 'destroy']);
-                Route::patch('/{scheduleId}/toggle',    [CaregiverScheduleController::class, 'toggleShift']);
-                Route::patch('/days/{day}/toggle',      [CaregiverScheduleController::class, 'toggleDay']);
+                Route::get('/',                      [CaregiverScheduleController::class, 'index']);
+                Route::patch('/',                    [CaregiverScheduleController::class, 'toggleCaregiver']);
+                Route::post('/shifts',               [CaregiverScheduleController::class, 'store']);
+                Route::match(['PUT', 'POST'], '/shifts/{scheduleId}',   [CaregiverScheduleController::class, 'update']);
+                Route::delete('/shifts/{scheduleId}',[CaregiverScheduleController::class, 'destroy']);
+                Route::patch('/shifts/{scheduleId}', [CaregiverScheduleController::class, 'toggleShift']);
+                Route::patch('/days/{day}',          [CaregiverScheduleController::class, 'toggleDay']);
             });
 
         });
