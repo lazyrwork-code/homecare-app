@@ -41,8 +41,9 @@ class CaregiverScheduleDetailResource extends JsonResource
             'email'       => $this->email,
             'phone'       => $this->phone, 
             'status'      => $this->status, 
-            'profile_photo_path'      => $this->profile_photo_path                ? asset('storage/' . $this->profile_photo_path)
-                : null, 
+            'profile_photo_path' => $this->caregiverProfile?->profile_photo_path
+                ? asset('storage/' . $this->caregiverProfile->profile_photo_path)
+                : null,
             'profession'  => $this->caregiverProfile?->profession,
             'bidang_keahlian' => $this->caregiverProfile?->bidang_keahlian ?? [],
             'is_active'   => $hasActiveSchedule,

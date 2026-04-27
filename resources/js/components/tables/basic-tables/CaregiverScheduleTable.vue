@@ -594,9 +594,11 @@ watch(() => filter.value.day, () => {}, { deep: true })
               <!-- Nama Pengguna -->
               <td class="px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center shrink-0 text-brand-600 dark:text-brand-400 font-semibold text-xs">
-                    {{ item.name?.charAt(0).toUpperCase() }}
-                  </div>
+                  <img
+                    v-if="item.photo_profile"
+                    :src="item.photo_profile"
+                    class="w-8 h-8 rounded-full object-cover shrink-0"
+                  />
                   <span class="font-medium text-gray-800 text-theme-sm dark:text-white/90 truncate">{{ item.name }}</span>
                 </div>
               </td>
@@ -650,15 +652,9 @@ watch(() => filter.value.day, () => {}, { deep: true })
 
               <!-- Kecamatan -->
               <td class="px-5 py-4 sm:px-6">
-                <template v-if="item.regions?.length">
-                  <span class="text-gray-500 text-theme-sm dark:text-gray-400">
-                    {{ item.regions.map(r => r.name).slice(0, 2).join(', ') }}
-                  </span>
-                  <span v-if="item.regions.length > 2" class="text-brand-500 text-xs font-medium ml-1">
-                    +{{ item.regions.length - 2 }}
-                  </span>
-                </template>
-                <span v-else class="text-gray-400">—</span>
+                <span class="text-gray-500 text-theme-sm dark:text-gray-400">
+                  {{ item.district ?? '—' }}
+                </span>
               </td>
 
               <!-- Aksi -->

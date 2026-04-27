@@ -18,7 +18,8 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
         $query = User::caregiver()
             ->whereIn('status', ['active', 'pending'])
             ->with([
-                'caregiverProfile:user_id,profession',
+                'caregiverProfile:user_id,profession,work_address,profile_photo_path',
+                'caregiverProfile.workAddress:id,district',
                 'caregiverSchedules',
                 'regions:id,name',
             ]);
@@ -154,7 +155,7 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
     {
         return User::caregiver()
             ->with([
-                'caregiverProfile:user_id,profession,status,bidang_keahlian',
+                'caregiverProfile:user_id,profession,status,bidang_keahlian,profile_photo_path',
                 'caregiverSchedules' => fn($q) => $q->orderBy('day')->orderBy('start_time'),
             ])
             ->findOrFail($userId);
