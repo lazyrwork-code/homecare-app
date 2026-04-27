@@ -17,8 +17,8 @@ const showFilter  = ref(false)
 const filterRef   = ref(null)
 
 const filter = ref({
-  start_time: '',
-  end_time:   '',
+  start_time: '06:00',
+  end_time:   '23:59',
   profession: [],
 })
 
@@ -180,6 +180,39 @@ const countClass = (status) => ({
   limited:   'text-warning-700 dark:text-warning-400',
   empty:     'text-error-600 dark:text-error-400',
 }[status] ?? 'text-gray-400')
+
+const formatSlotRange = (slot) => {
+  if (!slot) return slot
+  // Jika sudah dalam format range, kembalikan apa adanya
+  if (slot.includes('-') || slot.includes('–')) return slot
+
+  const [h, m] = slot.split(':').map(Number)
+  const endH = (h + 1) % 24
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${pad(h)}:${pad(m)} - ${pad(endH)}:${pad(m)}`
+}
+
+// ── Show/Hide Rows & Columns ──────────────────────────────
+const hiddenSlots = ref(new Set())
+const hiddenDays  = ref(new Set())
+
+const visibleSlots = computed(() => slots.value.filter(s => !hiddenSlots.value.has(s)))
+const visibleDays  = computed(() => DAYS.filter(d => !hiddenDays.value.has(d)))
+
+const toggleSlot = (slot) => {
+  if (hiddenSlots.value.has(slot)) hiddenSlots.value.delete(slot)
+  else hiddenSlots.value.add(slot)
+  hiddenSlots.value = new Set(hiddenSlots.value) // trigger reactivity
+}
+
+const toggleDay = (day) => {
+  if (hiddenDays.value.has(day)) hiddenDays.value.delete(day)
+  else hiddenDays.value.add(day)
+  hiddenDays.value = new Set(hiddenDays.value) // trigger reactivity
+}
+
+const showColumnPanel = ref(false)
+const showRowPanel    = ref(false)
 </script>
 
 <template>
@@ -339,8 +372,8 @@ const countClass = (status) => ({
                 <th class="sticky left-0 z-10 bg-white dark:bg-gray-900 w-24 px-3 py-2.5 text-left font-medium text-gray-500 dark:text-gray-400 border-b border-r border-gray-200 dark:border-gray-700">
                   Jam
                 </th>
-                <th
-                  v-for="day in DAYS" :key="day"
+                <th 
+                  v-for="day in visibleDays" :key="day"
                   class="px-3 py-2.5 text-center font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 min-w-[90px]"
                 >
                   {{ DAY_LABELS[day] }}
@@ -348,22 +381,23 @@ const countClass = (status) => ({
               </tr>
             </thead>
             <tbody>
-              <tr v-for="slot in slots" :key="slot" class="border-b border-gray-100 dark:border-gray-800">
+              <tr v-for="slot in visibleSlots" :key="slot" class="border-b border-gray-100 dark:border-gray-800">
 
                 <!-- Jam -->
-                <td class="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 font-medium text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 whitespace-nowrap">
-                  {{ slot }}
+                <td class="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 font-medium 
+                          text-gray-600 dark:text-gray-400 border-r border-gray-200 
+                          dark:border-gray-700 whitespace-nowrap">
+                  {{ formatSlotRange(slot) }}
                 </td>
 
                 <!-- Cell -->
                 <td
-                  v-for="day in DAYS" :key="day"
+                  v-for="day in visibleDays" :key="day"
                   class="px-2 py-2 text-center transition"
                   :class="cellBgClass(recap[day]?.[slot]?.status)"
                   @click="openPopup(day, slot, recap[day]?.[slot])"
                 >
-                  <div v-if="recap[day]?.[slot]" class="flex flex-col items-center gap-0.5">
-                    <span :class="['w-2 h-2 rounded-full', dotClass(recap[day][slot].status)]"></span>
+                  <div v-if="recap[day]?.[slot]">
                     <span :class="['font-semibold text-xs', countClass(recap[day][slot].status)]">
                       {{ recap[day][slot].count }}
                     </span>
@@ -373,8 +407,8 @@ const countClass = (status) => ({
 
               </tr>
 
-              <tr v-if="!slots.length">
-                <td :colspan="DAYS.length + 1" class="py-10 text-center text-gray-400">
+              <tr v-if="!visibleSlots.length">
+                <td :colspan="visibleDays.length + 1" class="py-10 text-center text-gray-400">
                   Tidak ada data jadwal.
                 </td>
               </tr>
@@ -397,7 +431,7 @@ const countClass = (status) => ({
               <div>
                 <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Ketersediaan Jadwal</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                  {{ DAY_LABELS[popup.day] }} : {{ popup.data?.slot?.replace('–', '-') }}
+                  {{ DAY_LABELS[popup.day] }} : {{ formatSlotRange(popup.data?.slot) }}
                 </p>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
                   Total tersedia : {{ popupTotal }} orang

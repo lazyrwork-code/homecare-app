@@ -107,8 +107,8 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
 
                 $query = CaregiverSchedule::with([
                         'user:id,name',
-                        'user.caregiverProfile:user_id,profession',
-                        'user.regions:id,name',
+                        'user.caregiverProfile:user_id,profession,work_address',
+                        'user.caregiverProfile.workAddress:id,district',
                     ])
                     ->active()
                     ->forDay($day)
@@ -138,7 +138,7 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
                         'id'         => $s->user->id,
                         'name'       => $s->user->name,
                         'profession' => $s->user->caregiverProfile?->profession,
-                        'region'     => $s->user->regions->pluck('name')->join(', '),
+                        'region'     => $s->user->caregiverProfile?->workAddress?->district ?? '—',
                     ]),
                 ];
             }
