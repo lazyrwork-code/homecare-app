@@ -17,6 +17,15 @@ const caregiver = ref(null)
 const showDetail = ref(true)
 
 // ── Fetch ─────────────────────────────────────────────────
+const initHiddenDays = () => {
+  if (!caregiver.value) return
+  const map = {}
+  Object.values(caregiver.value.schedule).forEach(day => {
+    if (!day.is_active && day.shifts.length) map[day.day] = true 
+  })
+  hiddenDays.value = map
+}
+
 const fetchDetail = async () => {
   loading.value = true
   error.value   = ''
@@ -28,6 +37,7 @@ const fetchDetail = async () => {
   } finally {
     loading.value = false
   }
+  initHiddenDays()
 }
 
 onMounted(fetchDetail)
@@ -136,6 +146,7 @@ const confirmDeleteShift = async () => {
 
 // ── Helpers ───────────────────────────────────────────────
 const formatTime = (t) => t?.slice(0, 5) ?? '—'
+
 </script>
 
 <template>
@@ -178,17 +189,11 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
             <!-- Foto -->
             <div class="w-14 h-14 rounded-full overflow-hidden shrink-0 ring-2 ring-gray-100 dark:ring-gray-700">
               <img
-                v-if="caregiver.profile_photo_url"
-                :src="caregiver.profile_photo_url"
+                v-if="caregiver.profile_photo_path"
+                :src="caregiver.profile_photo_path"
                 :alt="caregiver.name"
                 class="w-full h-full object-cover"
               />
-              <div
-                v-else
-                class="w-full h-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 font-semibold text-lg"
-              >
-                {{ caregiver.name?.charAt(0).toUpperCase() }}
-              </div>
             </div>
 
             <div class="min-w-0 flex-1">
@@ -278,8 +283,6 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ day.day_label }}</h3>
                   <span class="text-xs text-gray-400">· {{ activeShiftCount(day) }}/{{ day.shifts.length }} Shift Aktif</span>
-
-                  <!-- Toggle hari — semua hari yang punya shift -->
                   <button
                     v-if="day.shifts.length"
                     type="button"
@@ -294,7 +297,7 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
                   </button>
                 </div>
 
-                <!-- Sembunyikan jadwal (hanya hari nonaktif) -->
+                <!-- Tombol collapse untuk semua hari yang punya shift -->
                 <button
                   v-if="!day.is_active && day.shifts.length"
                   @click="toggleDayVisibility(day.day)"
@@ -447,12 +450,12 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
           </div>
           <div class="text-center">
             <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">
-              Aktifkan Jadwal {{ toggleDayModal.day?.day_label }}
+              {{ toggleDayModal.day?.is_active ? 'Nonaktifkan' : 'Aktifkan' }} Jadwal {{ toggleDayModal.day?.day_label }}
             </h3>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Semua shift pada hari
-              <span class="font-medium text-gray-700 dark:text-gray-300">{{ toggleDayModal.day?.day_label }}</span>
-              akan diaktifkan kembali.
+              Apakah Anda yakin ingin {{ toggleDayModal.day?.is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} jadwal pada hari 
+              <span class="font-medium text-gray-700 dark:text-gray-300">
+                {{ toggleDayModal.day?.day_label }}</span>? {{ toggleDayModal.day?.is_active ? 'Semua shift pada hari ini tidak akan tersedia untuk pemesanan.' : ' Shift pada hari ini dapat kembali digunakan.' }}
             </p>
           </div>
           <div v-if="toggleDayModal.error" class="mt-3 rounded-lg bg-error-50 px-3 py-2 text-xs text-error-600 dark:bg-error-500/10 dark:text-error-400">

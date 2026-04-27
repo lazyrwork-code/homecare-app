@@ -18,7 +18,8 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
         $query = User::caregiver()
             ->whereIn('status', ['active', 'pending'])
             ->with([
-                'caregiverProfile:user_id,profession',
+                'caregiverProfile:user_id,profession,work_address,profile_photo_path',
+                'caregiverProfile.workAddress:id,district',
                 'caregiverSchedules',
                 'regions:id,name',
             ]);
@@ -107,8 +108,8 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
 
                 $query = CaregiverSchedule::with([
                         'user:id,name',
-                        'user.caregiverProfile:user_id,profession',
-                        'user.regions:id,name',
+                        'user.caregiverProfile:user_id,profession,work_address',
+                        'user.caregiverProfile.workAddress:id,district',
                     ])
                     ->active()
                     ->forDay($day)
@@ -138,7 +139,7 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
                         'id'         => $s->user->id,
                         'name'       => $s->user->name,
                         'profession' => $s->user->caregiverProfile?->profession,
-                        'region'     => $s->user->regions->pluck('name')->join(', '),
+                        'region'     => $s->user->caregiverProfile?->workAddress?->district ?? '—',
                     ]),
                 ];
             }
@@ -154,7 +155,7 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
     {
         return User::caregiver()
             ->with([
-                'caregiverProfile:user_id,profession,status,bidang_keahlian',
+                'caregiverProfile:user_id,profession,status,bidang_keahlian,profile_photo_path',
                 'caregiverSchedules' => fn($q) => $q->orderBy('day')->orderBy('start_time'),
             ])
             ->findOrFail($userId);

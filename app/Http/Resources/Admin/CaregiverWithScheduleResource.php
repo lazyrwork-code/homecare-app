@@ -37,10 +37,14 @@ class CaregiverWithScheduleResource extends JsonResource
             ->where('is_active', true)
             ->isNotEmpty();
 
-        return [
+       return [
             'id'         => $this->id,
             'name'       => $this->name,
+            'photo_profile' => $this->caregiverProfile?->profile_photo_path        // ← tambah
+                            ? asset('storage/' . $this->caregiverProfile->profile_photo_path)
+                            : null,
             'profession' => $this->caregiverProfile?->profession,
+            'district'   => $this->caregiverProfile?->workAddress?->district,
             'regions'    => $this->regions->map(fn($r) => [
                 'id'   => $r->id,
                 'name' => $r->name,
