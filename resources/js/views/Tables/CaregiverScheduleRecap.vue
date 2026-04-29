@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import axios from 'axios'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -8,9 +8,9 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 // ── Data ──────────────────────────────────────────────────
-const loading = ref(false)
-const error   = ref('')
-const recap   = ref({})
+const loading   = ref(false)
+const error     = ref('')
+const caregiver = ref({})
 
 // ── Filter ────────────────────────────────────────────────
 const showFilter  = ref(false)
@@ -20,25 +20,33 @@ const filter = ref({
   start_time: '06:00',
   end_time:   '23:59',
   profession: [],
+  region_id:  [],
 })
 
+const regionOptions      = ref([])
+const regionInput        = ref('')
+const showRegionDropdown = ref(false)
+
 const professionOptions = [
-  'Perawat', 'Bidan', 'Fisioterapis', 'Terapis', 'Pendamping Lansia',
+  'Caregiver', 'Dokter', 'Perawat', 'Bidan', 'Fisioterapis', 'Terapis', 'Pendamping Lansia',
 ]
 
 const hasActiveFilter = computed(() =>
-  filter.value.start_time || filter.value.end_time || filter.value.profession.length > 0
+  filter.value.start_time || filter.value.end_time ||
+  filter.value.profession.length > 0 || filter.value.region_id.length > 0
 )
 
 const activeFilterCount = computed(() => {
   let count = 0
   if (filter.value.start_time || filter.value.end_time) count++
   if (filter.value.profession.length) count++
+  if (filter.value.region_id.length) count++
   return count
 })
 
 const resetFilter = () => {
-  filter.value = { start_time: '', end_time: '', profession: [] }
+  filter.value = { start_time: '', end_time: '', profession: [], region_id: [] }
+  regionInput.value = ''
 }
 
 const toggleProfession = (p) => {
@@ -51,7 +59,6 @@ const removeTag = (key, val) => {
   filter.value[key] = filter.value[key].filter(v => v !== val)
 }
 
-// Click outside
 const onClickOutside = (e) => {
   if (filterRef.value && !filterRef.value.contains(e.target)) {
     showFilter.value = false
@@ -59,66 +66,82 @@ const onClickOutside = (e) => {
 }
 
 onMounted(() => {
-  fetchRecap()
+  fetchCaregiver()
+  fetchRegions()
   document.addEventListener('mousedown', onClickOutside)
 })
 
-import { onUnmounted } from 'vue'
 onUnmounted(() => {
   document.removeEventListener('mousedown', onClickOutside)
 })
 
 // ── Days & Slots ──────────────────────────────────────────
 const DAY_LABELS = {
-  senin:    'Senin',
-  selasa:   'Selasa',
-  rabu:     'Rabu',
-  kamis:    'Kamis',
-  jumat:    'Jumat',
-  sabtu:    'Sabtu',
-  minggu:   'Minggu',
+  senin:   'Senin',
+  selasa:  'Selasa',
+  rabu:    'Rabu',
+  kamis:   'Kamis',
+  jumat:   'Jumat',
+  sabtu:   'Sabtu',
+  minggu:  'Minggu',
 }
 
-const DAY_OPTIONS = [
-  { value: 'senin',  label: 'Senin' },
-  { value: 'selasa', label: 'Selasa' },
-  { value: 'rabu',   label: 'Rabu' },
-  { value: 'kamis',  label: 'Kamis' },
-  { value: 'jumat',  label: 'Jumat' },
-  { value: 'sabtu',  label: 'Sabtu' },
-  { value: 'minggu', label: 'Minggu' },
-]
-
-const DAY_SHORT = {
-  senin: 'Sen', selasa: 'Sel', rabu: 'Rab',
-  kamis: 'Kam', jumat: 'Jum', sabtu: 'Sab', minggu: 'Min',
-}
 const DAYS = Object.keys(DAY_LABELS)
 
 const slots = computed(() => {
-  const firstDay = recap.value[DAYS.find(d => recap.value[d])]
+  const firstDay = caregiver.value[DAYS.find(d => caregiver.value[d])]
   if (!firstDay) return []
   return Object.keys(firstDay)
 })
 
 // ── Fetch ─────────────────────────────────────────────────
-const fetchRecap = async () => {
+const fetchCaregiver = async () => {
   loading.value = true
   error.value   = ''
   try {
     const params = {}
-    if (filter.value.start_time)       params.start_time = filter.value.start_time
-    if (filter.value.end_time)         params.end_time   = filter.value.end_time
+    if (filter.value.start_time)        params.start_time = filter.value.start_time
+    if (filter.value.end_time)          params.end_time   = filter.value.end_time
     if (filter.value.profession.length) params.profession = filter.value.profession
+    if (filter.value.region_id.length)  params.region_id  = filter.value.region_id
 
-    const res   = await axios.get('/admin/caregiver-schedules/recap', { params })
-    recap.value = res.data?.data ?? {}
+    const res       = await axios.get('/admin/caregiver-schedules/recap', { params })
+    caregiver.value = res.data?.data ?? {}
   } catch (e) {
     error.value = e.response?.data?.message || 'Gagal memuat rekap jadwal.'
   } finally {
     loading.value = false
   }
 }
+
+// ── Regions ───────────────────────────────────────────────
+const fetchRegions = async () => {
+  try {
+    const res = await axios.get('/admin/regions')
+    regionOptions.value = res.data?.data ?? res.data ?? []
+  } catch {
+    regionOptions.value = []
+  }
+}
+
+const filteredRegions = computed(() => {
+  const q = regionInput.value.toLowerCase()
+  return regionOptions.value.filter(r =>
+    r.name.toLowerCase().includes(q) && !filter.value.region_id.includes(r.id)
+  )
+})
+
+const onRegionBlur = () => {
+  setTimeout(() => { showRegionDropdown.value = false }, 200)
+}
+
+const selectRegion = (r) => {
+  filter.value.region_id.push(r.id)
+  regionInput.value        = ''
+  showRegionDropdown.value = true
+}
+
+const getRegionName = (id) => regionOptions.value.find(r => r.id === id)?.name ?? id
 
 // ── Popup ─────────────────────────────────────────────────
 const popup     = ref({ show: false, day: '', slot: '', data: null })
@@ -169,12 +192,6 @@ const cellBgClass = (status) => ({
   empty:     'bg-error-50 dark:bg-error-500/10',
 }[status] ?? 'bg-gray-50 dark:bg-gray-800')
 
-const dotClass = (status) => ({
-  available: 'bg-success-500',
-  limited:   'bg-warning-400',
-  empty:     'bg-error-400',
-}[status] ?? 'bg-gray-300')
-
 const countClass = (status) => ({
   available: 'text-success-700 dark:text-success-400',
   limited:   'text-warning-700 dark:text-warning-400',
@@ -183,54 +200,60 @@ const countClass = (status) => ({
 
 const formatSlotRange = (slot) => {
   if (!slot) return slot
-  // Jika sudah dalam format range, kembalikan apa adanya
   if (slot.includes('-') || slot.includes('–')) return slot
-
   const [h, m] = slot.split(':').map(Number)
   const endH = (h + 1) % 24
   const pad = (n) => String(n).padStart(2, '0')
   return `${pad(h)}:${pad(m)} - ${pad(endH)}:${pad(m)}`
 }
 
-// ── Show/Hide Rows & Columns ──────────────────────────────
+// ── Show/Hide ─────────────────────────────────────────────
 const hiddenSlots = ref(new Set())
 const hiddenDays  = ref(new Set())
 
 const visibleSlots = computed(() => slots.value.filter(s => !hiddenSlots.value.has(s)))
 const visibleDays  = computed(() => DAYS.filter(d => !hiddenDays.value.has(d)))
 
-const toggleSlot = (slot) => {
-  if (hiddenSlots.value.has(slot)) hiddenSlots.value.delete(slot)
-  else hiddenSlots.value.add(slot)
-  hiddenSlots.value = new Set(hiddenSlots.value) // trigger reactivity
+const professionInput        = ref('')
+const showProfessionDropdown = ref(false)
+
+const filteredProfessions = computed(() => {
+  const q = professionInput.value.toLowerCase()
+  return professionOptions.filter(p =>
+    p.toLowerCase().includes(q) && !filter.value.profession.includes(p)
+  )
+})
+
+const onProfessionBlur = () => {
+  setTimeout(() => { showProfessionDropdown.value = false }, 200)
 }
 
-const toggleDay = (day) => {
-  if (hiddenDays.value.has(day)) hiddenDays.value.delete(day)
-  else hiddenDays.value.add(day)
-  hiddenDays.value = new Set(hiddenDays.value) // trigger reactivity
+const selectProfession = (p) => {
+  filter.value.profession.push(p)
+  professionInput.value        = ''
+  showProfessionDropdown.value = true 
 }
 
-const showColumnPanel = ref(false)
-const showRowPanel    = ref(false)
+// ── Watcher ───────────────────────────────────────────────
+watch(filter, () => {
+  fetchCaregiver()
+}, { deep: true })
 </script>
 
 <template>
   <AdminLayout>
     <PageBreadcrumb
+      pageTitle="Jadwal Caregiver"
       parent="Jadwal Caregiver"
-      pageTitle="Rekap Jadwal"
-      currentPageTitle="Rekap Jadwal Caregiver"
+      currentPageTitle="Rekap Jadwal"
     />
 
     <div class="space-y-5 sm:space-y-6">
-      <ComponentCard title="Rekap Ketersediaan Caregiver">
+      <ComponentCard title="Rekap Jadwal">
 
-        <!-- Toolbar -->
-        <div class="flex flex-wrap items-center justify-between px-5 py-3 sm:px-6 gap-3 -mx-5 -mt-5 sm:-mx-6 border-b border-gray-100 dark:border-gray-800 mb-5">
-
-          <!-- Legend -->
-          <div class="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
+        <!-- Legend di header (tengah) -->
+        <template #headerExtra>
+          <div class="flex flex-1 items-center justify-center gap-4 text-xs text-gray-500 dark:text-gray-400">
             <div class="flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-success-500 inline-block"></span>
               Tersedia
@@ -244,8 +267,10 @@ const showRowPanel    = ref(false)
               Kosong
             </div>
           </div>
+        </template>
 
-          <!-- Filter Button + Popover -->
+        <!-- Filter Button -->
+        <div class="flex justify-end mb-4">
           <div class="relative" ref="filterRef">
             <button
               @click="showFilter = !showFilter"
@@ -304,48 +329,89 @@ const showRowPanel    = ref(false)
                   <!-- Profesi -->
                   <div>
                     <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
-
-                    <!-- Tags terpilih -->
-                    <div v-if="filter.profession.length" class="flex flex-wrap gap-1 mb-1.5">
+                    <div
+                      class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                      @click="$refs.profesiInputRef.focus()"
+                    >
                       <span
                         v-for="p in filter.profession" :key="p"
-                        class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                        class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                       >
                         {{ p }}
-                        <button type="button" @click="removeTag('profession', p)" class="hover:text-error-500">✕</button>
+                        <button type="button" @mousedown.prevent="removeTag('profession', p)" class="hover:text-error-500">✕</button>
                       </span>
+                      <input
+                        ref="profesiInputRef"
+                        v-model="professionInput"
+                        type="text"
+                        placeholder="Cari..."
+                        autocomplete="off"
+                        @focus="showProfessionDropdown = true"
+                        @blur="onProfessionBlur"
+                        class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                      />
                     </div>
-
-                    <!-- Pill toggle -->
-                    <div class="flex flex-wrap gap-1.5">
-                      <button
-                        v-for="p in professionOptions" :key="p"
-                        type="button"
-                        @click="toggleProfession(p)"
-                        :class="filter.profession.includes(p)
-                          ? 'bg-brand-500 text-white border-brand-500'
-                          : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                        class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                    <div class="relative">
+                      <div
+                        v-if="showProfessionDropdown && filteredProfessions.length"
+                        @mousedown.prevent
+                        class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                       >
-                        <svg v-if="filter.profession.includes(p)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                        </svg>
-                        {{ p }}
+                        <button
+                          v-for="p in filteredProfessions" :key="p"
+                          type="button"
+                          @mousedown.prevent="selectProfession(p)"
+                          class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                        >
+                          {{ p }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Wilayah -->
+                  <div>
+                    <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah</label>
+                    <div
+                      class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                      @click="$refs.wilayahInputRef.focus()"
+                    >
+                      <span
+                        v-for="id in filter.region_id" :key="id"
+                        class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
+                      >
+                        {{ getRegionName(id) }}
+                        <button type="button" @mousedown.prevent="removeTag('region_id', id)" class="hover:text-error-500">✕</button>
+                      </span>
+                      <input
+                        ref="wilayahInputRef"
+                        v-model="regionInput"
+                        type="text"
+                        placeholder="Cari..."
+                        autocomplete="off"
+                        @focus="showRegionDropdown = true"
+                        @blur="onRegionBlur"
+                        class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                      />
+                    </div>
+                    <div
+                      v-if="showRegionDropdown && filteredRegions.length"
+                      @mousedown.prevent
+                      class="mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                    >
+                      <button
+                        v-for="r in filteredRegions" :key="r.id"
+                        type="button"
+                        @mousedown.prevent="selectRegion(r)"
+                        class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                      >
+                        {{ r.name }}
                       </button>
                     </div>
                   </div>
 
                 </div>
 
-                <!-- Footer -->
-                <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex justify-end">
-                  <button
-                    @click="fetchRecap(); showFilter = false"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition"
-                  >
-                    Terapkan
-                  </button>
-                </div>
               </div>
             </Transition>
           </div>
@@ -372,7 +438,7 @@ const showRowPanel    = ref(false)
                 <th class="sticky left-0 z-10 bg-white dark:bg-gray-900 w-24 px-3 py-2.5 text-left font-medium text-gray-500 dark:text-gray-400 border-b border-r border-gray-200 dark:border-gray-700">
                   Jam
                 </th>
-                <th 
+                <th
                   v-for="day in visibleDays" :key="day"
                   class="px-3 py-2.5 text-center font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 min-w-[90px]"
                 >
@@ -382,29 +448,22 @@ const showRowPanel    = ref(false)
             </thead>
             <tbody>
               <tr v-for="slot in visibleSlots" :key="slot" class="border-b border-gray-100 dark:border-gray-800">
-
-                <!-- Jam -->
-                <td class="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 font-medium 
-                          text-gray-600 dark:text-gray-400 border-r border-gray-200 
-                          dark:border-gray-700 whitespace-nowrap">
+                <td class="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 font-medium text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 whitespace-nowrap">
                   {{ formatSlotRange(slot) }}
                 </td>
-
-                <!-- Cell -->
                 <td
                   v-for="day in visibleDays" :key="day"
                   class="px-2 py-2 text-center transition"
-                  :class="cellBgClass(recap[day]?.[slot]?.status)"
-                  @click="openPopup(day, slot, recap[day]?.[slot])"
+                  :class="cellBgClass(caregiver[day]?.[slot]?.status)"
+                  @click="openPopup(day, slot, caregiver[day]?.[slot])"
                 >
-                  <div v-if="recap[day]?.[slot]">
-                    <span :class="['font-semibold text-xs', countClass(recap[day][slot].status)]">
-                      {{ recap[day][slot].count }}
+                  <div v-if="caregiver[day]?.[slot]">
+                    <span :class="['font-semibold text-xs', countClass(caregiver[day][slot].status)]">
+                      {{ caregiver[day][slot].count }}
                     </span>
                   </div>
                   <span v-else class="text-gray-300">—</span>
                 </td>
-
               </tr>
 
               <tr v-if="!visibleSlots.length">
@@ -426,11 +485,11 @@ const showRowPanel    = ref(false)
         <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white shadow-xl dark:bg-gray-900 flex flex-col max-h-[80vh]">
 
           <!-- Header -->
-          <div class="px-6 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <div class="px-6 pt-5 pb-4 shrink-0">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Ketersediaan Jadwal</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                <h3 class="text-xl font-bold text-gray-800 dark:text-white/90">Ketersediaan Jadwal</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   {{ DAY_LABELS[popup.day] }} : {{ formatSlotRange(popup.data?.slot) }}
                 </p>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -449,13 +508,13 @@ const showRowPanel    = ref(false)
           </div>
 
           <!-- Tabel -->
-          <div class="overflow-y-auto flex-1">
-            <table class="min-w-full">
-              <thead class="sticky top-0 z-10">
-                <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Nama Pengguna</th>
-                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Profesi</th>
-                  <th class="px-5 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">Kecamatan</th>
+          <div class="overflow-y-auto flex-1 px-6">
+            <table class="min-w-full border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden text-sm">
+              <thead>
+                <tr class="bg-gray-50 dark:bg-gray-800">
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 border-b border-r border-gray-200 dark:border-gray-700">Nama Pengguna</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 border-b border-r border-gray-200 dark:border-gray-700">Profesi</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">Kecamatan</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -464,21 +523,19 @@ const showRowPanel    = ref(false)
                   @click="router.push(`/jadwal-caregiver/${c.id}`); closePopup()"
                   class="hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition"
                 >
-                  <td class="px-5 py-3 text-sm text-gray-800 dark:text-white/90">{{ c.name }}</td>
-                  <td class="px-5 py-3 text-sm text-gray-500 dark:text-gray-400">{{ c.profession || '—' }}</td>
-                  <td class="px-5 py-3 text-sm text-gray-500 dark:text-gray-400">{{ c.region || '—' }}</td>
+                  <td class="px-4 py-3 text-sm text-gray-800 dark:text-white/90 border-r border-gray-200 dark:border-gray-700">{{ c.name }}</td>
+                  <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700">{{ c.profession || '—' }}</td>
+                  <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{{ c.region || '—' }}</td>
                 </tr>
                 <tr v-if="popupPaginated.length === 0">
-                  <td colspan="3" class="px-5 py-8 text-center text-sm text-gray-400">Tidak ada data.</td>
+                  <td colspan="3" class="px-4 py-8 text-center text-sm text-gray-400">Tidak ada data.</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <!-- Pagination -->
-          <div v-if="popupTotalPages > 1" class="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-center gap-1 shrink-0">
-
-            <!-- Prev -->
+          <div class="px-6 py-4 flex items-center justify-center gap-1 shrink-0">
             <button
               @click="popupPage--"
               :disabled="popupPage === 1"
@@ -489,14 +546,13 @@ const showRowPanel    = ref(false)
               </svg>
             </button>
 
-            <!-- Page numbers -->
             <template v-for="p in popupVisiblePages" :key="p">
               <span v-if="p === '...'" class="inline-flex items-center justify-center w-8 h-8 text-sm text-gray-400">...</span>
               <button
                 v-else
                 @click="popupPage = p"
                 :class="popupPage === p
-                  ? 'bg-brand-500 text-white border-brand-500'
+                  ? 'bg-brand-50 text-brand-600 border-brand-300 dark:bg-brand-500/10 dark:border-brand-600 dark:text-brand-400'
                   : 'border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400'"
                 class="inline-flex items-center justify-center w-8 h-8 rounded-lg border text-sm transition"
               >
@@ -504,7 +560,6 @@ const showRowPanel    = ref(false)
               </button>
             </template>
 
-            <!-- Next -->
             <button
               @click="popupPage++"
               :disabled="popupPage === popupTotalPages"
@@ -514,7 +569,6 @@ const showRowPanel    = ref(false)
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
             </button>
-
           </div>
 
         </div>

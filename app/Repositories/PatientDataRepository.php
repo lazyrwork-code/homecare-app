@@ -22,6 +22,14 @@ class PatientDataRepository implements PatientDataRepositoryInterface
             ->first();
     }
 
+    public function isDuplicateNama(int $userId, string $nama, ?int $excludeId = null): bool
+    {
+        return PatientData::where('user_id', $userId)
+            ->whereRaw('LOWER(nama) = ?', [strtolower($nama)])
+            ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+            ->exists();
+    }
+
     public function create(int $userId, array $data): PatientData
     {
         return PatientData::create([

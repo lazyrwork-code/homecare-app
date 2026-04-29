@@ -29,9 +29,9 @@ class CaregiverScheduleRepository implements CaregiverScheduleRepositoryInterfac
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        // Filter nama caregiver (single select)
+        // Filter nama caregiver (multi select)
         if ($request->filled('user_id')) {
-            $query->where('id', $request->user_id);
+            $query->whereIn('id', (array) $request->user_id);
         }
 
         // Filter profesi (multiple select)

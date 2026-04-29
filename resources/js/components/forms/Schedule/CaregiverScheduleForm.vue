@@ -101,6 +101,25 @@ const submit = async () => {
   errors.value   = {}
   submitting.value = true
 
+  // ── Validasi frontend ──────────────────────────────────
+  if (!isEdit.value && !form.value.days.length) {
+    errors.value.day = ['Hari wajib dipilih.']
+  }
+  if (!form.value.start_time) {
+    errors.value.start_time = ['Waktu mulai wajib diisi.']
+  }
+  if (!form.value.end_time) {
+    errors.value.end_time = ['Waktu selesai wajib diisi.']
+  }
+  if (form.value.start_time && form.value.end_time && form.value.start_time >= form.value.end_time) {
+    errors.value.end_time = ['Waktu selesai harus lebih dari waktu mulai.']
+  }
+
+  if (Object.keys(errors.value).length) {
+    submitting.value = false
+    return
+  }
+  
   try {
     if (isEdit.value) {
       // Ubah shift

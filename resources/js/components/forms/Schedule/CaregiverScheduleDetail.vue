@@ -401,9 +401,12 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
               {{ caregiver?.is_active ? 'Nonaktifkan' : 'Aktifkan' }} Semua Jadwal
             </h3>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Semua shift caregiver
+              Apakah Anda yakin ingin 
+              {{ caregiver?.is_active ? 'menonaktifkan' : 'mengaktifkan' }}.
               <span class="font-medium text-gray-700 dark:text-gray-300">{{ caregiver?.name }}</span>
-              akan {{ caregiver?.is_active ? 'dinonaktifkan' : 'diaktifkan' }}.
+              ? Semua jadwal 
+              {{ caregiver?.is_active ? 'tidak akan' : 'akan' }} 
+              tersedia untuk pemesanan
             </p>
           </div>
           <div v-if="toggleCaregiverModal.error" class="mt-3 rounded-lg bg-error-50 px-3 py-2 text-xs text-error-600 dark:bg-error-500/10 dark:text-error-400">
@@ -450,10 +453,13 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
           </div>
           <div class="text-center">
             <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">
-              {{ toggleDayModal.day?.is_active ? 'Nonaktifkan' : 'Aktifkan' }} Jadwal {{ toggleDayModal.day?.day_label }}
+              {{ toggleDayModal.day?.is_active ? 'Nonaktifkan' : 'Aktifkan' }} Hari 
+              <!-- Jadwal {{ toggleDayModal.day?.day_label }} -->
             </h3>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Apakah Anda yakin ingin {{ toggleDayModal.day?.is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} jadwal pada hari 
+              Apakah Anda yakin ingin  
+              {{ toggleDayModal.day?.is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }}
+              shift pada 
               <span class="font-medium text-gray-700 dark:text-gray-300">
                 {{ toggleDayModal.day?.day_label }}</span>? {{ toggleDayModal.day?.is_active ? 'Semua shift pada hari ini tidak akan tersedia untuk pemesanan.' : ' Shift pada hari ini dapat kembali digunakan.' }}
             </p>
@@ -505,13 +511,16 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
               {{ toggleShiftModal.shift?.is_active ? 'Nonaktifkan' : 'Aktifkan' }} Shift
             </h3>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Shift
+              Apakah Anda yakin ingin  
+              {{ toggleShiftModal.shift?.is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }}. 
+              shift pada 
+              <span class="font-medium text-gray-700 dark:text-gray-300">{{ toggleShiftModal.day?.day_label }}, </span>
               <span class="font-medium text-gray-700 dark:text-gray-300">
                 {{ formatTime(toggleShiftModal.shift?.start_time) }} – {{ formatTime(toggleShiftModal.shift?.end_time) }}
               </span>
-              hari
-              <span class="font-medium text-gray-700 dark:text-gray-300">{{ toggleShiftModal.day?.day_label }}</span>
-              akan {{ toggleShiftModal.shift?.is_active ? 'dinonaktifkan' : 'diaktifkan' }}.
+              Shift ini  
+              {{ toggleShiftModal.shift?.is_active ? 'tidak akan' : 'akan' }} tersedia untuk pemesanan. 
+              shift pada 
             </p>
           </div>
           <div v-if="toggleShiftModal.error" class="mt-3 rounded-lg bg-error-50 px-3 py-2 text-xs text-error-600 dark:bg-error-500/10 dark:text-error-400">
@@ -559,13 +568,12 @@ const formatTime = (t) => t?.slice(0, 5) ?? '—'
           <div class="text-center">
             <h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Hapus Shift</h3>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Shift
+              Apakah Anda yakin ingin menghapus shift pada
+              <span class="font-medium text-gray-700 dark:text-gray-300">{{ deleteShiftModal.day?.day_label }}, </span>
               <span class="font-medium text-gray-700 dark:text-gray-300">
                 {{ formatTime(deleteShiftModal.shift?.start_time) }} – {{ formatTime(deleteShiftModal.shift?.end_time) }}
               </span>
-              hari
-              <span class="font-medium text-gray-700 dark:text-gray-300">{{ deleteShiftModal.day?.day_label }}</span>
-              akan dihapus permanen.
+              ? Shift yang dihapus tidak dapat dikembalikan
             </p>
           </div>
           <div v-if="deleteShiftModal.error" class="mt-3 rounded-lg bg-error-50 px-3 py-2 text-xs text-error-600 dark:bg-error-500/10 dark:text-error-400">

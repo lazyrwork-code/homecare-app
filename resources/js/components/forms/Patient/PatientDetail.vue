@@ -35,9 +35,12 @@ const confirmToggleStatus = async () => {
   toggleLoading.value = true
   toggleError.value   = ''
   try {
-    const res = await axios.patch(`/admin/patient-data/${patient.value.id}`, { status: selectedStatus.value })
-    const updated = res.data.data || res.data
-    patient.value = { ...patient.value, ...updated }
+    const endpoint = selectedStatus.value === 'active'
+      ? `/admin/patient-data/${patient.value.id}/activate`
+      : `/admin/patient-data/${patient.value.id}/deactivate`
+
+    await axios.patch(endpoint)
+    patient.value = { ...patient.value, status: selectedStatus.value }
     showToggleModal.value = false
   } catch (err) {
     toggleError.value = err.response?.data?.message || 'Gagal mengubah status.'
@@ -70,8 +73,9 @@ const formatDate = (date) => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      pageTitle="Detail Pasien"
-      :breadcrumbs="[{ label: 'Pasien', to: '/patient' }]"
+      pageTitle="Pasien"
+      parent="Pasien"
+      currentPageTitle="Detail Pasien"
     />
 
     <div class="space-y-5 sm:space-y-6">
@@ -191,7 +195,16 @@ const formatDate = (date) => {
                       :alt="user.name"
                       class="w-6 h-6 rounded-full object-cover"
                     /> -->
-                    <p class="text-sm text-gray-800 dark:text-white/90">{{ user.name }}</p>
+                    <div v-if="user">
+                      <div class="flex items-center gap-2">
+                        <button
+                          @click="router.push(`/pengguna/${patient?.user_id}`)"
+                          class="text-sm text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400 transition"
+                        >
+                          {{ user.name }}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

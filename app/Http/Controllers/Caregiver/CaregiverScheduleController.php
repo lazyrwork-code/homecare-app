@@ -37,13 +37,25 @@ class CaregiverScheduleController extends Controller
 
         $result = $this->repository->storeForCaregiver($userId, $data);
 
-        $message = count($result['skipped'])
+        $created = $result['created'];
+        $skipped = $result['skipped'];
+
+        // Semua bentrok, tidak ada yang berhasil dibuat
+        if (empty($created)) {
+            return $this->error(
+                'Semua shift bentrok dengan jadwal yang sudah ada.',
+                status: 422
+            );
+        }
+
+        // Sebagian bentrok
+        $message = count($skipped)
             ? 'Beberapa shift tidak dapat ditambahkan karena bentrok.'
             : 'Shift berhasil ditambahkan.';
 
         return $this->success($message, [
-            'created' => CaregiverScheduleResource::collection(collect($result['created'])),
-            'skipped' => $result['skipped'],
+            'created' => CaregiverScheduleResource::collection(collect($created)),
+            'skipped' => $skipped,
         ], 201);
     }
 

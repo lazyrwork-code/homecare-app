@@ -67,7 +67,7 @@ onMounted(async () => {
 // ───── Validators ─────
 const validateNama = () => {
   if (!form.value.nama) errors.value.nama = 'Nama pasien wajib diisi.'
-  else if (form.value.nama.length > 255) errors.value.nama = 'Nama maksimal 255 karakter.'
+  else if (form.value.nama.length > 60) errors.value.nama = 'Nama maksimal 60 karakter.'
   else delete errors.value.nama
 }
 
@@ -114,6 +114,12 @@ const handleSubmit = async () => {
   } finally {
     submitLoading.value = false
   }
+}
+
+const getError = (field) => {
+  const err = errors.value[field]
+  if (!err) return ''
+  return Array.isArray(err) ? err[0] : err
 }
 </script>
 
@@ -228,7 +234,7 @@ const handleSubmit = async () => {
                       :class="errors.nama ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700'"
                       class="mt-1 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
                     />
-                    <p v-if="errors.nama" class="mt-1 text-xs text-error-500">{{ errors.nama }}</p>
+                    <p v-if="errors.nama" class="mt-1 text-xs text-error-500">{{ getError('nama') }}</p>
                   </div>
 
                   <!-- Tanggal Lahir -->
@@ -251,7 +257,7 @@ const handleSubmit = async () => {
                         </svg>
                       </span>
                     </div>
-                    <p v-if="errors.tanggal_lahir" class="mt-1 text-xs text-error-500">{{ errors.tanggal_lahir }}</p>
+                    <p v-if="errors.tanggal_lahir" class="mt-1 text-xs text-error-500">{{ getError('tanggal_lahir') }}</p>
                   </div>
 
                   <!-- Jenis Kelamin -->
@@ -279,7 +285,7 @@ const handleSubmit = async () => {
                         </svg>
                       </span>
                     </div>
-                    <p v-if="errors.jenis_kelamin" class="mt-1 text-xs text-error-500">{{ errors.jenis_kelamin }}</p>
+                    <p v-if="errors.jenis_kelamin" class="mt-1 text-xs text-error-500">{{ getError('jenis_kelamin') }}</p>
                   </div>
 
                   <!-- Hubungan Pasien -->
@@ -313,7 +319,7 @@ const handleSubmit = async () => {
                         </svg>
                       </span>
                     </div>
-                    <p v-if="errors.hubungan_pasien" class="mt-1 text-xs text-error-500">{{ errors.hubungan_pasien }}</p>
+                    <p v-if="errors.hubungan_pasien" class="mt-1 text-xs text-error-500">{{ getError('hubungan_pasien') }}</p>
                   </div>
 
                   <!-- Catatan Umum -->
@@ -331,7 +337,7 @@ const handleSubmit = async () => {
                       class="mt-1 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 resize-none"
                     />
                     <div class="flex justify-between mt-1">
-                      <p v-if="errors.catatan_umum" class="text-xs text-error-500">{{ errors.catatan_umum }}</p>
+                      <p v-if="errors.catatan_umum" class="text-xs text-error-500">{{ getError('catatan_umum') }}</p>
                       <p :class="(form.catatan_umum?.length ?? 0) >= 1000 ? 'text-error-500' : 'text-gray-400'" class="text-xs ml-auto">{{ form.catatan_umum?.length ?? 0 }}/1000</p>
                     </div>
                   </div>

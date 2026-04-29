@@ -6,13 +6,16 @@
     ]"
   >
     <!-- Card Header -->
-    <div class="px-6 py-5">
-      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-        {{ title }}
-      </h3>
-      <p v-if="desc" class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        {{ desc }}
-      </p>
+    <div class="px-6 py-5 flex items-center justify-between gap-4">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+          {{ title }}
+        </h3>
+        <p v-if="desc" class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {{ desc }}
+        </p>
+      </div>
+      <slot name="headerExtra" />
     </div>
 
     <!-- Card Body -->
