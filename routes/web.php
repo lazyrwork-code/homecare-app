@@ -166,6 +166,8 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::put('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
     Route::patch('/patient-data/{patientData}', [AdminPatientDataController::class, 'update']);
     Route::delete('/patient-data/{patientData}', [AdminPatientDataController::class, 'destroy']);
+    Route::patch('/patient-data/{patientData}/activate',   [AdminPatientDataController::class, 'activate']);
+    Route::patch('/patient-data/{patientData}/deactivate', [AdminPatientDataController::class, 'deactivate']);
 
     // Services
     Route::get('/layanan', [ServiceController::class, 'index']);

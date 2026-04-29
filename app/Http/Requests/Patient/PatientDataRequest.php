@@ -18,16 +18,16 @@ class PatientDataRequest extends FormRequest
    public function rules(): array
     {
         $isUpdate      = $this->isMethod('PUT') || $this->isMethod('PATCH');
-        $userId        = $this->attributes->get('user_id')  // dari user biasa (middleware)
-                            ?? $this->route('userId')        // dari admin store (route param)
-                            ?? $this->route('patientData')?->user_id; // dari admin update (model binding)
+        $userId        = $this->attributes->get('user_id') 
+                            ?? $this->route('userId')   
+                            ?? $this->route('patientData')?->user_id;
         $patientDataId = $this->route('patientData')?->id;
 
         return [
             'nama' => [
                 $isUpdate ? 'sometimes' : 'required',
                 'string',
-                'max:255',
+                'max:60',
                 Rule::unique('patient_data')->where(fn($q) =>
                     $q->where('user_id', $userId)
                     ->whereRaw('LOWER(nama) = ?', [strtolower($this->nama ?? '')])
@@ -44,7 +44,7 @@ class PatientDataRequest extends FormRequest
     {
         return [
             'nama.required'             => 'Nama pasien harus diisi.',
-            'nama.max'                  => 'Nama pasien terlalu panjang. Maksimal 255 karakter.',
+            'nama.max'                  => 'Nama pasien terlalu panjang. Maksimal 60 karakter.',
             'nama.unique'               => 'Nama pasien sudah terdaftar pada akun Anda.',
             'tanggal_lahir.required'    => 'Tanggal lahir harus diisi.',
             'tanggal_lahir.date_format' => 'Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.',

@@ -29,32 +29,21 @@ const STATUS_OPTIONS = [
 ]
 
 // ── State ─────────────────────────────────────────────────
-const items       = ref([])
+const allItems    = ref([])
 const loading     = ref(false)
 const currentPage = ref(1)
 const perPage     = ref(15)
-const total       = ref(0)
-const totalPages  = ref(1)
-const lastPage    = ref(1)
 
 // ── Search ────────────────────────────────────────────────
 const search = ref('')
-let searchDebounce = null
-const onSearchInput = () => {
-  clearTimeout(searchDebounce)
-  searchDebounce = setTimeout(() => {
-    currentPage.value = 1
-    fetchData()
-  }, 350)
-}
 
 // ── Filter ────────────────────────────────────────────────
-const showFilter  = ref(false)
-const filterRef   = ref(null)
+const showFilter = ref(false)
+const filterRef  = ref(null)
 
 const filter = ref({
-  user_id:      null,
-  user_name:    '',
+  user_ids:     [],
+  user_names:   [],
   profession:   [],
   day:          [],
   availability: [],
@@ -62,7 +51,7 @@ const filter = ref({
 })
 
 const hasActiveFilter = computed(() =>
-  filter.value.user_id ||
+  filter.value.user_ids.length ||
   filter.value.profession.length ||
   filter.value.day.length ||
   filter.value.availability.length ||
@@ -71,44 +60,42 @@ const hasActiveFilter = computed(() =>
 
 const activeFilterCount = computed(() => {
   let c = 0
-  if (filter.value.user_id)             c++
-  if (filter.value.profession.length)   c++
-  if (filter.value.day.length)          c++
-  if (filter.value.availability.length) c++
-  if (filter.value.region_id.length)    c++
+  if (filter.value.user_ids.length)        c++
+  if (filter.value.profession.length)      c++
+  if (filter.value.day.length)             c++
+  if (filter.value.availability.length)    c++
+  if (filter.value.region_id.length)       c++
   return c
 })
 
 const resetFilter = () => {
-  filter.value = { user_id: null, user_name: '', profession: [], day: [], availability: [], region_id: [] }
-  caregiverSearch.value = ''
-  regionInput.value     = ''
-}
-
-const toggleTag = (key, val) => {
-  const arr = filter.value[key]
-  const idx = arr.indexOf(val)
-  if (idx === -1) arr.push(val)
-  else arr.splice(idx, 1)
+  filter.value = { user_ids: [], user_names: [], profession: [], day: [], availability: [], region_id: [] }
+  caregiverSearch.value  = ''
+  regionInput.value      = ''
+  professionInput.value  = ''
+  dayInput.value         = ''
+  statusInput.value      = ''
 }
 
 const removeTag = (key, val) => {
   filter.value[key] = filter.value[key].filter(v => v !== val)
 }
 
-// ── Filter: Nama Caregiver (autocomplete) ─────────────────
+// ── Filter: Nama Caregiver (autocomplete multi-select) ────
 const caregiverSearch       = ref('')
 const caregiverOptions      = ref([])
 const caregiverLoading      = ref(false)
 const showCaregiverDropdown = ref(false)
-let caregiverDebounce       = null
+let   caregiverDebounce     = null
 
 const fetchCaregivers = async (q = '') => {
   caregiverLoading.value = true
   try {
-    const res = await axios.get('/admin/users/search', { params: { search: q, role: 'caregiver', limit: 10 } })
-    caregiverOptions.value = res.data?.users ?? []
-  } catch {
+    const res = await axios.get('/admin/caregivers', {
+      params: { search: q, limit: 10 }
+    })
+    caregiverOptions.value = res.data?.data ?? []
+  } catch (e) {
     caregiverOptions.value = []
   } finally {
     caregiverLoading.value = false
@@ -131,23 +118,90 @@ const onCaregiverBlur = () => {
 }
 
 const selectCaregiver = (u) => {
-  filter.value.user_id   = u.id
-  filter.value.user_name = u.name
-  caregiverSearch.value        = ''
-  showCaregiverDropdown.value  = false
+  const key = u.user_id ?? u.id
+  if (!filter.value.user_ids.includes(key)) {
+    filter.value.user_ids.push(key)
+    filter.value.user_names.push(u.name)
+  }
+  caregiverSearch.value = ''
 }
 
-const clearCaregiver = () => {
-  filter.value.user_id   = null
-  filter.value.user_name = ''
+const removeCaregiver = (id) => {
+  const idx = filter.value.user_ids.indexOf(id)
+  if (idx !== -1) {
+    filter.value.user_ids.splice(idx, 1)
+    filter.value.user_names.splice(idx, 1)
+  }
 }
 
 // ── Filter: Profesi ───────────────────────────────────────
 const professionOptions = [
-  'Perawat', 'Bidan', 'Fisioterapis', 'Terapis', 'Pendamping Lansia',
+  'Caregiver', 'Dokter', 'Perawat', 'Bidan', 'Fisioterapis', 'Terapis', 'Pendamping Lansia',
 ]
 
-// ── Filter: Kecamatan (autocomplete) ──────────────────────
+const professionInput        = ref('')
+const showProfessionDropdown = ref(false)
+
+const filteredProfessions = computed(() => {
+  const q = professionInput.value.toLowerCase()
+  return professionOptions.filter(p =>
+    p.toLowerCase().includes(q) && !filter.value.profession.includes(p)
+  )
+})
+
+const onProfessionBlur = () => {
+  setTimeout(() => { showProfessionDropdown.value = false }, 200)
+}
+
+const selectProfession = (p) => {
+  filter.value.profession.push(p)
+  professionInput.value        = ''
+  showProfessionDropdown.value = true
+}
+
+// ── Filter: Hari Aktif ────────────────────────────────────
+const dayInput        = ref('')
+const showDayDropdown = ref(false)
+
+const filteredDays = computed(() => {
+  const q = dayInput.value.toLowerCase()
+  return DAY_OPTIONS.filter(d =>
+    d.label.toLowerCase().includes(q) && !filter.value.day.includes(d.value)
+  )
+})
+
+const onDayBlur = () => {
+  setTimeout(() => { showDayDropdown.value = false }, 200)
+}
+
+const selectDay = (d) => {
+  filter.value.day.push(d.value)
+  dayInput.value        = ''
+  showDayDropdown.value = true
+}
+
+// ── Filter: Status ────────────────────────────────────────
+const statusInput        = ref('')
+const showStatusDropdown = ref(false)
+
+const filteredStatus = computed(() => {
+  const q = statusInput.value.toLowerCase()
+  return STATUS_OPTIONS.filter(s =>
+    s.label.toLowerCase().includes(q) && !filter.value.availability.includes(s.value)
+  )
+})
+
+const onStatusBlur = () => {
+  setTimeout(() => { showStatusDropdown.value = false }, 200)
+}
+
+const selectStatus = (s) => {
+  filter.value.availability.push(s.value)
+  statusInput.value        = ''
+  showStatusDropdown.value = true
+}
+
+// ── Filter: Wilayah ───────────────────────────────────────
 const regionInput        = ref('')
 const regionOptions      = ref([])
 const showRegionDropdown = ref(false)
@@ -180,28 +234,15 @@ const selectRegion = (r) => {
 
 const getRegionName = (id) => regionOptions.value.find(r => r.id === id)?.name ?? id
 
-// ── Fetch utama ───────────────────────────────────────────
+// ── Fetch semua data ──────────────────────────────────────
 const fetchData = async () => {
   loading.value = true
   try {
-    const params = {
-      page:     currentPage.value,
-      per_page: perPage.value,
-    }
-    if (search.value)                   params.search       = search.value
-    if (filter.value.user_id)           params.user_id      = filter.value.user_id
-    if (filter.value.profession.length) params.profession   = filter.value.profession
-    if (filter.value.day.length === 1)  params.day          = filter.value.day[0]
-    if (filter.value.availability.length === 1) params.availability = filter.value.availability[0]
-    if (filter.value.region_id.length)  params.region_id    = filter.value.region_id
-
-    const res = await axios.get('/admin/caregiver-schedules', { params })
-    const d   = res.data?.data ?? {}
-
-    items.value      = d.data        ?? []
-    total.value      = d.meta?.total ?? d.total ?? 0
-    lastPage.value   = d.meta?.last_page ?? d.last_page ?? 1
-    totalPages.value = lastPage.value
+    const res = await axios.get('/admin/caregiver-schedules', {
+      params: { per_page: 9999 }
+    })
+    const d = res.data?.data ?? {}
+    allItems.value = d.data ?? []
   } catch (e) {
     console.error('Gagal memuat jadwal caregiver', e)
   } finally {
@@ -209,16 +250,66 @@ const fetchData = async () => {
   }
 }
 
-const applyFilter = () => {
-  currentPage.value = 1
-  fetchData()
-  showFilter.value = false
-}
+// ── Filtered items (client-side) ──────────────────────────
+const today = (() => {
+  const days = ['minggu','senin','selasa','rabu','kamis','jumat','sabtu']
+  return days[new Date().getDay()]
+})()
 
-// ── Computed pagination helpers ───────────────────────────
-const rangeStart    = computed(() => total.value === 0 ? 0 : (currentPage.value - 1) * perPage.value + 1)
-const rangeEnd      = computed(() => Math.min(currentPage.value * perPage.value, total.value))
-const visiblePages  = computed(() => {
+const filteredItems = computed(() => {
+
+  return allItems.value.filter(item => {
+    
+    // Filter caregiver
+    if (filter.value.user_ids.length && !filter.value.user_ids.includes(item.id))
+    return false
+  
+    // Search
+    if (search.value) {
+      const q = search.value.toLowerCase()
+      if (!item.name?.toLowerCase().includes(q)) return false
+    }
+
+    // Filter profesi
+    if (filter.value.profession.length && !filter.value.profession.includes(item.profession))
+      return false
+
+    // Filter hari aktif
+    if (filter.value.day.length) {
+      const hasDay = filter.value.day.some(d => item.active_days?.includes(d))
+      if (!hasDay) return false
+    }
+
+    // Filter availability
+    if (filter.value.availability.length === 1) {
+      const isAvailable = item.is_available
+      if (filter.value.availability[0] === 'available' && !isAvailable) return false
+      if (filter.value.availability[0] === 'unavailable' && isAvailable) return false
+    }
+
+    // Filter wilayah
+    if (filter.value.region_id.length) {
+      const itemRegions = item.regions?.map(r => r.id) ?? []
+      const hasRegion = filter.value.region_id.some(id => itemRegions.includes(id))
+      if (!hasRegion) return false
+    }
+
+    return true
+  })
+})
+
+// ── Pagination client-side ────────────────────────────────
+const total      = computed(() => filteredItems.value.length)
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
+const rangeStart = computed(() => total.value === 0 ? 0 : (currentPage.value - 1) * perPage.value + 1)
+const rangeEnd   = computed(() => Math.min(currentPage.value * perPage.value, total.value))
+
+const paginatedItems = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredItems.value.slice(start, start + perPage.value)
+})
+
+const visiblePages = computed(() => {
   const pages = []
   const delta = 2
   for (let i = Math.max(1, currentPage.value - delta); i <= Math.min(totalPages.value, currentPage.value + delta); i++) {
@@ -226,6 +317,8 @@ const visiblePages  = computed(() => {
   }
   return pages
 })
+
+watch([search, filter], () => { currentPage.value = 1 }, { deep: true })
 
 // ── Helpers ───────────────────────────────────────────────
 const formatShifts = (shifts) => {
@@ -240,7 +333,13 @@ const formatActiveDays = (days) => {
 
 // ── Click outside ─────────────────────────────────────────
 const onClickOutside = (e) => {
-  if (filterRef.value && !filterRef.value.contains(e.target)) showFilter.value = false
+  if (filterRef.value && !filterRef.value.contains(e.target)) {
+    const dropdowns = document.querySelectorAll('[data-filter-dropdown]')
+    for (const el of dropdowns) {
+      if (el.contains(e.target)) return
+    }
+    showFilter.value = false
+  }
 }
 
 // ── Lifecycle ─────────────────────────────────────────────
@@ -253,8 +352,6 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('mousedown', onClickOutside)
 })
-
-watch(() => filter.value.day, () => {}, { deep: true })
 </script>
 
 <template>
@@ -266,7 +363,7 @@ watch(() => filter.value.day, () => {}, { deep: true })
       <span>Tampilkan</span>
       <select
         :value="perPage"
-        @change="perPage = Number($event.target.value); currentPage = 1; fetchData()"
+        @change="perPage = Number($event.target.value); currentPage = 1"
         class="h-7 rounded-lg border border-gray-300 bg-transparent px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
       >
         <option :value="10">10</option>
@@ -289,7 +386,6 @@ watch(() => filter.value.day, () => {}, { deep: true })
         </span>
         <input
           v-model="search"
-          @input="onSearchInput"
           type="text"
           placeholder="Cari nama caregiver..."
           class="h-7 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
@@ -326,7 +422,6 @@ watch(() => filter.value.day, () => {}, { deep: true })
             v-if="showFilter"
             class="absolute right-0 top-full z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
           >
-            <!-- Header -->
             <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
               <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
               <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
@@ -337,30 +432,34 @@ watch(() => filter.value.day, () => {}, { deep: true })
               <!-- Nama Caregiver -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Nama Caregiver</label>
-
-                <!-- Tag terpilih -->
-                <div v-if="filter.user_name" class="flex flex-wrap gap-1 mb-1.5">
-                  <span class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                    {{ filter.user_name }}
-                    <button type="button" @click="clearCaregiver" class="hover:text-error-500">✕</button>
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.caregiverInputRef.focus()"
+                >
+                  <span
+                    v-for="(id, i) in filter.user_ids" :key="id"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
+                  >
+                    {{ filter.user_names[i] }}
+                    <button type="button" @mousedown.prevent="removeCaregiver(id)" class="hover:text-error-500">✕</button>
                   </span>
-                </div>
-
-                <div class="relative">
                   <input
+                    ref="caregiverInputRef"
                     v-model="caregiverSearch"
                     type="text"
                     placeholder="Cari nama caregiver..."
                     autocomplete="off"
-                    :disabled="!!filter.user_id"
                     @input="onCaregiverInput"
                     @focus="onCaregiverFocus"
                     @blur="onCaregiverBlur"
-                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
+                </div>
+                <div class="relative">
                   <div
                     v-if="showCaregiverDropdown && (caregiverOptions.length || caregiverLoading)"
                     @mousedown.prevent
+                    data-filter-dropdown
                     class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
                     <div v-if="caregiverLoading" class="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs text-gray-400">
@@ -375,14 +474,16 @@ watch(() => filter.value.day, () => {}, { deep: true })
                         v-for="u in caregiverOptions" :key="u.id"
                         type="button"
                         @mousedown.prevent="selectCaregiver(u)"
-                        :class="filter.user_id === u.id ? 'bg-brand-50 dark:bg-brand-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800'"
+                        :class="filter.user_ids.includes(u.id)
+                          ? 'bg-brand-50 dark:bg-brand-500/10'
+                          : 'hover:bg-gray-50 dark:hover:bg-gray-800'"
                         class="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 dark:text-gray-300"
                       >
                         <div class="w-5 h-5 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 font-semibold text-[10px] shrink-0">
                           {{ u.name?.charAt(0).toUpperCase() }}
                         </div>
                         <span class="flex-1 truncate text-left">{{ u.name }}</span>
-                        <svg v-if="filter.user_id === u.id" class="h-3.5 w-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg v-if="filter.user_ids.includes(u.id)" class="h-3.5 w-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                         </svg>
                       </button>
@@ -394,118 +495,165 @@ watch(() => filter.value.day, () => {}, { deep: true })
               <!-- Profesi -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
-                <div v-if="filter.profession.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.profesiInputRef.focus()"
+                >
                   <span
                     v-for="p in filter.profession" :key="p"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ p }}
-                    <button type="button" @click="removeTag('profession', p)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('profession', p)" class="hover:text-error-500">✕</button>
                   </span>
+                  <input
+                    ref="profesiInputRef"
+                    v-model="professionInput"
+                    type="text"
+                    placeholder="Cari..."
+                    autocomplete="off"
+                    @focus="showProfessionDropdown = true"
+                    @blur="onProfessionBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                  />
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="p in professionOptions" :key="p"
-                    type="button"
-                    @click="toggleTag('profession', p)"
-                    :class="filter.profession.includes(p)
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                <div class="relative">
+                  <div
+                    v-if="showProfessionDropdown && filteredProfessions.length"
+                    @mousedown.prevent
+                    data-filter-dropdown
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
-                    <svg v-if="filter.profession.includes(p)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    {{ p }}
-                  </button>
+                    <button
+                      v-for="p in filteredProfessions" :key="p"
+                      type="button"
+                      @mousedown.prevent="selectProfession(p)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ p }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <!-- Hari Aktif -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Hari Aktif</label>
-                <div v-if="filter.day.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.hariInputRef.focus()"
+                >
                   <span
                     v-for="d in filter.day" :key="d"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ DAY_LABEL[d] }}
-                    <button type="button" @click="removeTag('day', d)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('day', d)" class="hover:text-error-500">✕</button>
                   </span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="d in DAY_OPTIONS" :key="d.value"
-                    type="button"
-                    @click="toggleTag('day', d.value)"
-                    :class="filter.day.includes(d.value)
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
-                  >
-                    <svg v-if="filter.day.includes(d.value)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    {{ d.label }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- Status Ketersediaan -->
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status Saat Ini</label>
-                <div v-if="filter.availability.length" class="flex flex-wrap gap-1 mb-1.5">
-                  <span
-                    v-for="s in filter.availability" :key="s"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
-                  >
-                    {{ STATUS_OPTIONS.find(o => o.value === s)?.label }}
-                    <button type="button" @click="removeTag('availability', s)" class="hover:text-error-500">✕</button>
-                  </span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="s in STATUS_OPTIONS" :key="s.value"
-                    type="button"
-                    @click="toggleTag('availability', s.value)"
-                    :class="filter.availability.includes(s.value)
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
-                  >
-                    <svg v-if="filter.availability.includes(s.value)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    {{ s.label }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- Kecamatan -->
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Kecamatan</label>
-                <div v-if="filter.region_id.length" class="flex flex-wrap gap-1 mb-1.5">
-                  <span
-                    v-for="id in filter.region_id" :key="id"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
-                  >
-                    {{ getRegionName(id) }}
-                    <button type="button" @click="removeTag('region_id', id)" class="hover:text-error-500">✕</button>
-                  </span>
+                  <input
+                    ref="hariInputRef"
+                    v-model="dayInput"
+                    type="text"
+                    placeholder="Cari..."
+                    autocomplete="off"
+                    @focus="showDayDropdown = true"
+                    @blur="onDayBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                  />
                 </div>
                 <div class="relative">
+                  <div
+                    v-if="showDayDropdown && filteredDays.length"
+                    @mousedown.prevent
+                    data-filter-dropdown
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                  >
+                    <button
+                      v-for="d in filteredDays" :key="d.value"
+                      type="button"
+                      @mousedown.prevent="selectDay(d)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ d.label }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status Saat Ini -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status Saat Ini</label>
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.statusInputRef.focus()"
+                >
+                  <span
+                    v-for="s in filter.availability" :key="s"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
+                  >
+                    {{ STATUS_OPTIONS.find(o => o.value === s)?.label }}
+                    <button type="button" @mousedown.prevent="removeTag('availability', s)" class="hover:text-error-500">✕</button>
+                  </span>
                   <input
+                    ref="statusInputRef"
+                    v-model="statusInput"
+                    type="text"
+                    placeholder="Cari..."
+                    autocomplete="off"
+                    @focus="showStatusDropdown = true"
+                    @blur="onStatusBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                  />
+                </div>
+                <div class="relative">
+                  <div
+                    v-if="showStatusDropdown && filteredStatus.length"
+                    @mousedown.prevent
+                    data-filter-dropdown
+                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                  >
+                    <button
+                      v-for="s in filteredStatus" :key="s.value"
+                      type="button"
+                      @mousedown.prevent="selectStatus(s)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ s.label }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Wilayah -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah</label>
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.wilayahInputRef.focus()"
+                >
+                  <span
+                    v-for="id in filter.region_id" :key="id"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
+                  >
+                    {{ getRegionName(id) }}
+                    <button type="button" @mousedown.prevent="removeTag('region_id', id)" class="hover:text-error-500">✕</button>
+                  </span>
+                  <input
+                    ref="wilayahInputRef"
                     v-model="regionInput"
                     type="text"
-                    placeholder="Cari kecamatan..."
+                    placeholder="Cari wilayah..."
                     autocomplete="off"
                     @focus="showRegionDropdown = true"
                     @blur="onRegionBlur"
-                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
+                </div>
+                <div class="relative">
                   <div
                     v-if="showRegionDropdown && filteredRegions.length"
                     @mousedown.prevent
+                    data-filter-dropdown
                     class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
                     <button
@@ -520,16 +668,6 @@ watch(() => filter.value.day, () => {}, { deep: true })
                 </div>
               </div>
 
-            </div>
-
-            <!-- Footer -->
-            <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex justify-end">
-              <button
-                @click="applyFilter"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition"
-              >
-                Terapkan
-              </button>
             </div>
           </div>
         </Transition>
@@ -587,7 +725,7 @@ watch(() => filter.value.day, () => {}, { deep: true })
 
           <template v-else>
             <tr
-              v-for="(item, idx) in items"
+              v-for="(item, idx) in paginatedItems"
               :key="item.id ?? idx"
               class="border-t border-gray-100 dark:border-gray-800"
             >
@@ -621,7 +759,7 @@ watch(() => filter.value.day, () => {}, { deep: true })
                 <span v-else class="text-gray-400">—</span>
               </td>
 
-              <!-- Shift Hari Ini / Shift Hari Filter -->
+              <!-- Shift -->
               <td class="px-5 py-4 sm:px-6">
                 <template v-if="item.shifts_for_day?.length">
                   <span class="text-gray-700 dark:text-gray-300 text-theme-sm">
@@ -652,9 +790,7 @@ watch(() => filter.value.day, () => {}, { deep: true })
 
               <!-- Kecamatan -->
               <td class="px-5 py-4 sm:px-6">
-                <span class="text-gray-500 text-theme-sm dark:text-gray-400">
-                  {{ item.district ?? '—' }}
-                </span>
+                <span class="text-gray-500 text-theme-sm dark:text-gray-400">{{ item.district ?? '—' }}</span>
               </td>
 
               <!-- Aksi -->
@@ -673,7 +809,7 @@ watch(() => filter.value.day, () => {}, { deep: true })
             </tr>
 
             <!-- Empty state -->
-            <tr v-if="!items.length">
+            <tr v-if="!paginatedItems.length">
               <td colspan="7" class="px-5 py-10 text-center text-gray-400 text-theme-sm">
                 {{ search || hasActiveFilter ? 'Tidak ada hasil yang cocok.' : 'Belum ada data jadwal caregiver.' }}
               </td>
@@ -692,8 +828,8 @@ watch(() => filter.value.day, () => {}, { deep: true })
       :range-end="rangeEnd"
       :total="total"
       :visible-pages="visiblePages"
-      @go="currentPage = $event; fetchData()"
-      @update:per-page="perPage = $event; currentPage = 1; fetchData()"
+      @go="currentPage = $event"
+      @update:per-page="perPage = $event; currentPage = 1"
     />
   </div>
 </template>

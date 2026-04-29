@@ -7,6 +7,7 @@ import 'flatpickr/dist/flatpickr.css'
 import { Indonesian } from 'flatpickr/dist/l10n/id.js'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
+import PatientTableUser from '@/components/forms/Pengguna/PatientTableUser.vue'
 
 const route  = useRoute()
 const router = useRouter()
@@ -445,8 +446,17 @@ const genderLabel = (val) => val === 'male' ? 'Laki-laki' : val === 'female' ? '
 
         </div>
 
+        <!-- Di bawah card profil, sebelum </template> -->
+        <div class="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+          <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800/50">
+            <h3 class="text-base font-semibold text-gray-700 dark:text-gray-200">Daftar Pasien</h3>
+          </div>
+          <PatientTableUser :user-id="user.id" />
+        </div>
+        
       </template>
     </div>
+
 
     <!-- ════════════════════════════════════════════════════
          Modal — Ubah Informasi Personal

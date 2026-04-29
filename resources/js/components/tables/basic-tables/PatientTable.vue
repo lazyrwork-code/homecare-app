@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -10,6 +10,7 @@ const emit = defineEmits(['add', 'view', 'edit'])
 // ── Role ──────────────────────────────────────────────────
 const currentUser  = JSON.parse(localStorage.getItem('user') || '{}')
 const isSuperadmin = computed(() => currentUser?.role_id === 1)
+const userInputRef = ref(null)
 
 // ── Wilayah ───────────────────────────────────────────────
 const wilayahList = ref([])
@@ -22,7 +23,43 @@ const fetchWilayah = async () => {
   }
 }
 
-// ── Data utama ────────────────────────────────────────────
+// ── Jenis Kelamin ───────────────────────────────────────────────
+const jenisKelaminInput        = ref('')
+const showJenisKelaminDropdown = ref(false)
+const jenisKelaminOptions      = ['Laki-laki', 'Perempuan']
+const filteredJenisKelamin = computed(() => {
+  const q = jenisKelaminInput.value.toLowerCase()
+  return jenisKelaminOptions.filter(jk =>
+    jk.toLowerCase().includes(q) && !filter.value.jenis_kelamin.includes(jk)
+  )
+})
+const onJenisKelaminBlur = () => {
+  setTimeout(() => { showJenisKelaminDropdown.value = false }, 200)
+}
+const selectJenisKelamin = (jk) => {
+  toggleTag('jenis_kelamin', jk)
+  jenisKelaminInput.value        = ''
+  showJenisKelaminDropdown.value = true
+}
+
+// ── Status ───────────────────────────────────────────────
+const statusInput        = ref('')
+const showStatusDropdown = ref(false)
+const filteredStatus = computed(() => {
+  const q = statusInput.value.toLowerCase()
+  return statusOptions.filter(s =>
+    s.label.toLowerCase().includes(q) && !filter.value.status.includes(s.value)
+  )
+})
+const onStatusBlur = () => {
+  setTimeout(() => { showStatusDropdown.value = false }, 200)
+}
+const selectStatus = (s) => {
+  toggleTag('status', s.value)
+  statusInput.value        = ''
+  showStatusDropdown.value = true
+}
+
 const allItems = ref([])
 const loading  = ref(false)
 const fetchPasien = async () => {
@@ -43,11 +80,11 @@ onMounted(() => {
   if (!isSuperadmin.value && currentUser?.wilayah_id) {
     filter.value.wilayah_id = [currentUser.wilayah_id]
   }
-  document.addEventListener('mousedown', onClickOutside)
+  document.addEventListener('click', onClickOutside)
 })
 
 onUnmounted(() => {
-  document.removeEventListener('mousedown', onClickOutside)
+  document.removeEventListener('click', onClickOutside)
 })
 
 // ── Filter state ──────────────────────────────────────────
@@ -110,19 +147,20 @@ const onUserInput = () => {
   userDebounce = setTimeout(() => fetchUsers(userSearch.value), 300)
 }
 
-const onUserBlur = () => {
-  setTimeout(() => { showUserDropdown.value = false }, 200)
-}
-
 const selectUser = (user) => {
   if (!filter.value.nama_pengguna.includes(user.name)) {
     filter.value.nama_pengguna.push(user.name)
   }
-  userSearch.value       = ''
-  showUserDropdown.value = false
+  userSearch.value = ''
   fetchUsers('')
+  nextTick(() => {
+    if (userInputRef.value) userInputRef.value.focus()
+  })
 }
 
+const onUserBlur = () => {
+  setTimeout(() => { showUserDropdown.value = false }, 200)
+}
 const removeUser = (name) => {
   filter.value.nama_pengguna = filter.value.nama_pengguna.filter(n => n !== name)
 }
@@ -143,7 +181,7 @@ const hubunganInput        = ref('')
 const showHubunganDropdown = ref(false)
 const hubunganOptions = [
   'Diri Sendiri', 'Ayah', 'Ibu', 'Anak',
-  'Saudara kandung', 'Kakek', 'Nenek',
+  'Saudara Kandung', 'Kakek', 'Nenek',
   'Cucu', 'Paman', 'Bibi', 'Lainnya',
 ]
 const filteredHubungan = computed(() => {
@@ -189,6 +227,7 @@ const getWilayahName = (id) => wilayahList.value.find(w => w.id === id)?.name ??
 // ── Click outside ─────────────────────────────────────────
 const onClickOutside = (e) => {
   if (filterRef.value && !filterRef.value.contains(e.target)) {
+    console.log('outside click target:', e.target)
     showFilter.value = false
   }
 }
@@ -230,22 +269,55 @@ const deleteModal = ref({
   loading: false, error: '',
 })
 
+// Modal Aktifkan
+const activateModal = ref({
+  show: false, pasien: null, loading: false, error: '',
+})
+
+const openActivateModal = (p) => {
+  activateModal.value = { show: true, pasien: p, loading: false, error: '' }
+}
+
+const closeActivateModal = () => {
+  if (activateModal.value.loading) return
+  activateModal.value.show = false
+}
+
+const confirmActivate = async () => {
+  activateModal.value.loading = true
+  activateModal.value.error   = ''
+  try {
+    await axios.patch(`/admin/pasien/${activateModal.value.pasien.id}/activate`)
+    const idx = allItems.value.findIndex(x => x.id === activateModal.value.pasien.id)
+    if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], status: 'active' }
+    activateModal.value.show = false
+  } catch (err) {
+    activateModal.value.error = err.response?.data?.message || 'Gagal mengaktifkan pasien, coba lagi.'
+  } finally {
+    activateModal.value.loading = false
+  }
+}
+
+// openDeleteModal tetap sama, tapi hapus cek hasOrderHistory sementara
+// confirmDelete sudah handle soft delete & hard delete
+
 const openDeleteModal = async (p) => {
   deleteModal.value = {
-    show: true, pasien: p, checking: true,
+    show: true, pasien: p, checking: false,
     hasActiveOrder: false, hasOrderHistory: false,
     loading: false, error: '',
   }
-  try {
-    const res = await axios.get(`/admin/pasien/${p.id}/order-check`)
-    deleteModal.value.hasActiveOrder  = res.data?.has_active_order  ?? false
-    deleteModal.value.hasOrderHistory = res.data?.has_order_history ?? false
-  } catch {
-    deleteModal.value.hasActiveOrder  = false
-    deleteModal.value.hasOrderHistory = false
-  } finally {
-    deleteModal.value.checking = false
-  }
+  // TODO: uncomment kalau endpoint order-check sudah ada
+  // try {
+  //   const res = await axios.get(`/admin/patient-data/${p.id}/order-check`)
+  //   deleteModal.value.hasActiveOrder  = res.data?.has_active_order  ?? false
+  //   deleteModal.value.hasOrderHistory = res.data?.has_order_history ?? false
+  // } catch {
+  //   deleteModal.value.hasActiveOrder  = false
+  //   deleteModal.value.hasOrderHistory = false
+  // } finally {
+  //   deleteModal.value.checking = false
+  // }
 }
 
 const closeDeleteModal = () => {
@@ -257,16 +329,19 @@ const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''
   try {
-    await axios.delete(`/admin/pasien/${deleteModal.value.pasien.id}`)
     if (deleteModal.value.hasOrderHistory) {
+      // Soft delete → nonaktifkan
+      await axios.patch(`/admin/patient-data/${deleteModal.value.pasien.id}/deactivate`)
       const idx = allItems.value.findIndex(x => x.id === deleteModal.value.pasien.id)
       if (idx !== -1) allItems.value[idx] = { ...allItems.value[idx], status: 'inactive' }
     } else {
+      // Hard delete → hapus permanen
+      await axios.delete(`/admin/patient-data/${deleteModal.value.pasien.id}`)
       allItems.value = allItems.value.filter(x => x.id !== deleteModal.value.pasien.id)
     }
     deleteModal.value.show = false
   } catch (err) {
-    deleteModal.value.error = err.response?.data?.message || 'Gagal menghapus pasien, coba lagi.'
+    deleteModal.value.error = err.response?.data?.message || 'Gagal memproses data pasien, coba lagi.'
   } finally {
     deleteModal.value.loading = false
   }
@@ -313,6 +388,7 @@ const formatDate = (date) => {
         <input
           v-model="search"
           type="text"
+          maxlength="250"
           placeholder="Cari nama pasien / pengguna..."
           class="h-7 w-full rounded-lg border border-gray-300 bg-transparent pl-9 pr-4 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         />
@@ -359,34 +435,34 @@ const formatDate = (date) => {
               <!-- ── Nama Pengguna ── -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Nama Pengguna</label>
-
-                <!-- Tags terpilih -->
-                <div v-if="filter.nama_pengguna.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.userInputRef.focus()"
+                >
                   <span
                     v-for="name in filter.nama_pengguna" :key="name"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ name }}
-                    <button type="button" @click="removeUser(name)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeUser(name)" class="hover:text-error-500">✕</button>
                   </span>
-                </div>
-
-                <!-- Input + Dropdown -->
-                <div class="relative">
                   <input
+                    ref="userInputRef"
                     v-model="userSearch"
                     type="text"
-                    placeholder="Cari nama pengguna..."
+                    placeholder="Cari..."
                     autocomplete="off"
                     @input="onUserInput"
                     @focus="onUserFocus"
                     @blur="onUserBlur"
-                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
+                </div>
+                <div class="relative">
                   <div
                     v-if="showUserDropdown && (userOptions.length > 0 || userLoading)"
                     @mousedown.prevent
-                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
                     <div v-if="userLoading" class="px-3 py-2.5 text-xs text-gray-400 text-center">
                       <div class="flex items-center justify-center gap-1.5">
@@ -407,10 +483,7 @@ const formatDate = (date) => {
                           : 'hover:bg-gray-50 dark:hover:bg-gray-800'"
                         class="flex w-full items-center gap-2 px-3 py-2 text-xs text-gray-700 dark:text-gray-300"
                       >
-                        <img
-                          :src="u.profile_photo_url || '/images/user/default.png'"
-                          class="w-5 h-5 rounded-full object-cover shrink-0"
-                        />
+                        <img :src="u.profile_photo_url || '/images/user/default.png'" class="w-5 h-5 rounded-full object-cover shrink-0" />
                         <span class="flex-1 truncate text-left">{{ u.name }}</span>
                         <span class="text-gray-400 shrink-0 text-[10px]">{{ u.phone }}</span>
                         <svg v-if="filter.nama_pengguna.includes(u.name)" class="h-3.5 w-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -425,67 +498,76 @@ const formatDate = (date) => {
               <!-- ── Jenis Kelamin ── -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Jenis Kelamin</label>
-
-                <!-- Tags terpilih -->
-                <div v-if="filter.jenis_kelamin.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.jenisKelaminInputRef.focus()"
+                >
                   <span
                     v-for="jk in filter.jenis_kelamin" :key="jk"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ jk }}
-                    <button type="button" @click="removeTag('jenis_kelamin', jk)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('jenis_kelamin', jk)" class="hover:text-error-500">✕</button>
                   </span>
+                  <input
+                    ref="jenisKelaminInputRef"
+                    v-model="jenisKelaminInput"
+                    type="text"
+                    placeholder="Cari..."
+                    autocomplete="off"
+                    @focus="showJenisKelaminDropdown = true"
+                    @blur="onJenisKelaminBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                  />
                 </div>
-
-                <!-- Pill toggle -->
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="jk in ['Laki-laki', 'Perempuan']" :key="jk"
-                    type="button"
-                    @click="toggleTag('jenis_kelamin', jk)"
-                    :class="filter.jenis_kelamin.includes(jk)
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                <div class="relative">
+                  <div
+                    v-if="showJenisKelaminDropdown && filteredJenisKelamin.length"
+                    @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
-                    <svg v-if="filter.jenis_kelamin.includes(jk)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                    </svg>
-                    {{ jk }}
-                  </button>
+                    <button
+                      v-for="jk in filteredJenisKelamin" :key="jk"
+                      type="button"
+                      @mousedown.prevent="selectJenisKelamin(jk)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ jk }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <!-- ── Hubungan ── -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Hubungan dengan Pasien</label>
-
-                <!-- Tags terpilih -->
-                <div v-if="filter.hubungan.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.hubunganInputRef.focus()"
+                >
                   <span
                     v-for="h in filter.hubungan" :key="h"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ h }}
-                    <button type="button" @click="removeTag('hubungan', h)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('hubungan', h)" class="hover:text-error-500">✕</button>
                   </span>
-                </div>
-
-                <!-- Input + Dropdown -->
-                <div class="relative">
                   <input
+                    ref="hubunganInputRef"
                     v-model="hubunganInput"
                     type="text"
-                    placeholder="Cari hubungan..."
+                    placeholder="Cari..."
                     autocomplete="off"
                     @focus="showHubunganDropdown = true"
                     @blur="onHubunganBlur"
-                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
+                </div>
+                <div>
                   <div
                     v-if="showHubunganDropdown && filteredHubungan.length"
                     @mousedown.prevent
-                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                    class="mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
                     <button
                       v-for="h in filteredHubungan" :key="h"
@@ -502,90 +584,93 @@ const formatDate = (date) => {
               <!-- ── Status ── -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status</label>
-
-                <!-- Tags terpilih -->
-                <div v-if="filter.status.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.statusInputRef.focus()"
+                >
                   <span
                     v-for="s in filter.status" :key="s"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ statusOptions.find(o => o.value === s)?.label }}
-                    <button type="button" @click="removeTag('status', s)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('status', s)" class="hover:text-error-500">✕</button>
                   </span>
+                  <input
+                    ref="statusInputRef"
+                    v-model="statusInput"
+                    type="text"
+                    placeholder="Cari..."
+                    autocomplete="off"
+                    @focus="showStatusDropdown = true"
+                    @blur="onStatusBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                  />
                 </div>
-
-                <!-- Pill toggle -->
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="s in statusOptions" :key="s.value"
-                    type="button"
-                    @click="toggleTag('status', s.value)"
-                    :class="filter.status.includes(s.value)
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
-                    class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition"
+                <div class="relative">
+                  <div
+                    v-if="showStatusDropdown && filteredStatus.length"
+                    @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
                   >
-                    <svg v-if="filter.status.includes(s.value)" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                    </svg>
-                    {{ s.label }}
-                  </button>
+                    <button
+                      v-for="s in filteredStatus" :key="s.value"
+                      type="button"
+                      @mousedown.prevent="selectStatus(s)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      {{ s.label }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <!-- ── Wilayah ── -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah Kerja</label>
-
-                <!-- Tags terpilih -->
-                <div v-if="filter.wilayah_id.length" class="flex flex-wrap gap-1 mb-1.5">
+                <div
+                  class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="$refs.wilayahInputRef.focus()"
+                >
                   <span
                     v-for="id in filter.wilayah_id" :key="id"
-                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                   >
                     {{ getWilayahName(id) }}
-                    <button type="button" @click="removeTag('wilayah_id', id)" class="hover:text-error-500">✕</button>
+                    <button type="button" @mousedown.prevent="removeTag('wilayah_id', id)" class="hover:text-error-500">✕</button>
                   </span>
-                </div>
-
-                <!-- Input + Dropdown -->
-                <div class="relative">
                   <input
+                    ref="wilayahInputRef"
                     v-model="wilayahInput"
                     type="text"
-                    placeholder="Cari wilayah..."
+                    placeholder="Cari..."
                     autocomplete="off"
                     @focus="showWilayahDropdown = true"
                     @blur="onWilayahBlur"
-                    class="h-8 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
-                  <div
-                    v-if="showWilayahDropdown && filteredWilayah.length"
-                    @mousedown.prevent
-                    class="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                </div>
+                <div
+                  v-if="showWilayahDropdown && filteredWilayah.length"
+                  @mousedown.prevent
+                  class="mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                >
+                  <button
+                    v-for="w in filteredWilayah" :key="w.id"
+                    type="button"
+                    @mousedown.prevent="selectWilayah(w)"
+                    class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                   >
-                    <button
-                      v-for="w in filteredWilayah" :key="w.id"
-                      type="button"
-                      @mousedown.prevent="selectWilayah(w)"
-                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                    >
-                      {{ w.name }}
-                    </button>
-                  </div>
+                    {{ w.name }}
+                  </button>
                 </div>
               </div>
 
             </div>
 
             <!-- Footer -->
-            <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex justify-end">
-              <button
-                @click="showFilter = false"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-600 transition"
-              >
-                Terapkan
-              </button>
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <span class="text-xs text-gray-400">{{ activeFilterCount }} filter aktif</span>
+              <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset semua</button>
             </div>
           </div>
         </Transition>
@@ -719,6 +804,8 @@ const formatDate = (date) => {
               <!-- Aksi -->
               <td class="px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-2">
+
+                  <!-- Lihat -->
                   <button
                     @click="$emit('view', p)"
                     class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
@@ -730,19 +817,35 @@ const formatDate = (date) => {
                     </svg>
                   </button>
 
-                  <template v-if="p.status !== 'inactive'">
+                  <!-- Ubah -->
+                  <button
+                    @click="$emit('edit', p)"
+                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                    title="Ubah"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+
+                  <!-- Aktifkan -->
+                  <template v-if="p.status === 'inactive'">
                     <button
-                      @click="$emit('edit', p)"
-                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
-                      title="Edit"
+                      @click="openActivateModal(p)"
+                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 dark:bg-green-500/10 dark:text-green-400 transition"
+                      title="Aktifkan"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </button>
+                  </template>
+
+                  <!-- Hapus / Nonaktifkan -->
+                  <template v-else>
                     <button
                       @click="openDeleteModal(p)"
-                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
+                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-500/10 dark:text-gray-400 transition"
                       title="Hapus"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -750,6 +853,7 @@ const formatDate = (date) => {
                       </svg>
                     </button>
                   </template>
+
                 </div>
               </td>
             </tr>
@@ -779,102 +883,171 @@ const formatDate = (date) => {
     />
   </div>
 
-  <!-- Modal Hapus -->
-  <Teleport to="body">
-    <div v-if="deleteModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
-      <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
-      <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+<Teleport to="body">
 
-        <div class="mb-4 flex items-center justify-center">
-          <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
-            <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-            </svg>
-          </div>
+  <!-- ── Modal Hapus ── -->
+  <div v-if="deleteModal.show && !deleteModal.hasOrderHistory" class="fixed inset-0 z-[99999] flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
+    <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
+      <div class="mb-4 flex items-center justify-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 dark:bg-red-500/10">
+          <svg class="h-7 w-7 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
         </div>
-
-        <template v-if="deleteModal.checking">
-          <div class="text-center">
-            <div class="flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-              <svg class="animate-spin h-4 w-4 text-brand-400" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-              </svg>
-              Memeriksa data pasien...
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="deleteModal.hasActiveOrder">
-          <div class="text-center">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Tidak Dapat Dihapus</h3>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Pasien <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.pasien?.nama }}</span>
-              sedang memiliki order aktif dan tidak dapat dihapus.
-            </p>
-          </div>
-          <div class="mt-6">
-            <button
-              type="button"
-              @click="closeDeleteModal"
-              class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
-            >
-              Tutup
-            </button>
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="text-center">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Pasien</h3>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Apakah Anda yakin ingin menghapus pasien
-              <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.pasien?.nama }}</span>?
-              <template v-if="deleteModal.hasOrderHistory">
-                <br />
-                <span class="text-warning-500 dark:text-warning-400">
-                  Pasien memiliki riwayat order. Data akan dinonaktifkan (soft delete).
-                </span>
-              </template>
-              <template v-else>
-                <br />Data akan dihapus permanen.
-              </template>
-            </p>
-          </div>
-
-          <div v-if="deleteModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-            {{ deleteModal.error }}
-          </div>
-
-          <div class="mt-6 flex gap-3">
-            <button
-              type="button"
-              @click="closeDeleteModal"
-              :disabled="deleteModal.loading"
-              class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              @click="confirmDelete"
-              :disabled="deleteModal.loading"
-              class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
-            >
-              <span v-if="deleteModal.loading" class="flex items-center justify-center gap-2">
-                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-                Menghapus...
-              </span>
-              <span v-else>{{ deleteModal.hasOrderHistory ? 'Nonaktifkan' : 'Hapus Permanen' }}</span>
-            </button>
-          </div>
-        </template>
-
       </div>
+
+      <div class="text-center">
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Pasien</h3>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Apakah Anda yakin ingin menghapus pasien
+          <span class="font-semibold text-gray-700 dark:text-gray-300">{{ deleteModal.pasien?.nama }}</span>?
+          <br />Data akan dihapus permanen.
+        </p>
+      </div>
+
+      <div v-if="deleteModal.error" class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+        {{ deleteModal.error }}
+      </div>
+
+      <div class="mt-6 flex gap-3">
+        <button
+          type="button"
+          @click="closeDeleteModal"
+          :disabled="deleteModal.loading"
+          class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          @click="confirmDelete"
+          :disabled="deleteModal.loading"
+          class="flex-1 rounded-lg bg-red-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50 transition"
+        >
+          <span v-if="deleteModal.loading" class="flex items-center justify-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            </svg>
+            Menghapus...
+          </span>
+          <span v-else>Hapus Permanen</span>
+        </button>
+      </div>
+
     </div>
-  </Teleport>
+  </div>
+
+  <!-- ── Modal Nonaktifkan ── -->
+  <div v-if="deleteModal.show && deleteModal.hasOrderHistory" class="fixed inset-0 z-[99999] flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
+    <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
+      <div class="mb-4 flex items-center justify-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-yellow-50 dark:bg-yellow-500/10">
+          <svg class="h-7 w-7 text-yellow-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Nonaktifkan Pasien</h3>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Apakah Anda yakin ingin menonaktifkan pasien ini?
+          <br />Pasien tidak dapat melakukan pemesanan layanan selama akun dinonaktifkan.
+        </p>
+      </div>
+
+      <div v-if="deleteModal.error" class="mt-4 rounded-lg bg-yellow-50 px-4 py-3 text-sm text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-400">
+        {{ deleteModal.error }}
+      </div>
+
+      <div class="mt-6 flex gap-3">
+        <button
+          type="button"
+          @click="closeDeleteModal"
+          :disabled="deleteModal.loading"
+          class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          @click="confirmDelete"
+          :disabled="deleteModal.loading"
+          class="flex-1 rounded-lg bg-yellow-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-yellow-600 disabled:opacity-50 transition"
+        >
+          <span v-if="deleteModal.loading" class="flex items-center justify-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            </svg>
+            Menonaktifkan...
+          </span>
+          <span v-else>Nonaktifkan</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Modal Aktifkan ── -->
+  <div v-if="activateModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeActivateModal" />
+    <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+
+      <div class="mb-4 flex items-center justify-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-green-50 dark:bg-green-500/10">
+          <svg class="h-7 w-7 text-green-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Aktifkan Pasien</h3>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Apakah Anda yakin ingin mengaktifkan kembali pasien ini?
+          <br />Pasien dapat kembali menggunakan layanan seperti biasa.
+        </p>
+      </div>
+
+      <div v-if="activateModal.error" class="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-600 dark:bg-green-500/10 dark:text-green-400">
+        {{ activateModal.error }}
+      </div>
+
+      <div class="mt-6 flex gap-3">
+        <button
+          type="button"
+          @click="closeActivateModal"
+          :disabled="activateModal.loading"
+          class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          @click="confirmActivate"
+          :disabled="activateModal.loading"
+          class="flex-1 rounded-lg bg-green-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-600 disabled:opacity-50 transition"
+        >
+          <span v-if="activateModal.loading" class="flex items-center justify-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            </svg>
+            Mengaktifkan...
+          </span>
+          <span v-else>Aktifkan</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</Teleport>
 
 </template>

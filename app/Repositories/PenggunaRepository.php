@@ -33,19 +33,24 @@ class PenggunaRepository implements PenggunaRepositoryInterface
             ->each(fn($user) => $user->append('role_name'));
     }
 
-    public function restore(int $id): ?User
-    {
-        $user = User::onlyTrashed()->find($id);
+public function restore(int $id): ?User
+{
+    $user = User::onlyTrashed()->find($id);
 
-        if (!$user) return null;
+    if (!$user) return null;
 
-        $user->status = 'inactive'; // atau 'active', sesuai kebutuhan
-        $user->save();
+    $user->status = 'inactive';
+    $user->save();
 
-        $user->restore();
+    $user->restore();
 
-        return $user->fresh();
+    if ($user->caregiverProfile) {
+        $user->caregiverProfile->status = 'inactive';
+        $user->caregiverProfile->save();
     }
+
+    return $user->fresh();
+}
 
     public function forceDelete(int $id): bool
     {
