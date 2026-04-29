@@ -18,6 +18,12 @@ if [ -n "127.0.0.1" ]; then
   fi
 fi
 
+# Optimizing laravel
+echo "Optimizing Laravel for Production..."
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
 # Ensure APP_KEY exists
 if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "base64:" ]; then
   echo "Generating APP_KEY..."
