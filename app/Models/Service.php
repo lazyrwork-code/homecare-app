@@ -8,20 +8,20 @@ class Service extends Model
 {
     protected $fillable = [
         'name',
+        'type',          // tambah
         'description',
         'price',
-        'is_status_active',
-        'photo',
+        'order',         // tambah
         'is_active',
+        'photo',
+        // is_status_active → dihapus
     ];
 
-    // 1 layanan punya banyak opsi
     public function serviceOptions()
     {
         return $this->hasMany(ServiceOption::class);
     }
 
-    // 1 layanan bisa dipilih banyak caregiver
     public function caregivers()
     {
         return $this->belongsToMany(User::class, 'caregiver_services', 'service_id', 'caregiver_id')

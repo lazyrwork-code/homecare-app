@@ -654,20 +654,18 @@ const validateNik = () => {
   else if (v.length !== 16) errors.value.nik = 'Harus 16 digit.'
   else delete errors.value.nik
 }
+
 const validateNoStr = () => {
   const v = form.value.no_str
   if (!v) {
     errors.value.no_str = 'Nomor STR wajib diisi.'
-  } else if (!/^\d+$/.test(v)) {
-    errors.value.no_str = 'Nomor STR hanya boleh berisi angka.'
-  } else if (v.length < 7) {
-    errors.value.no_str = 'Nomor STR minimal 7 digit.'
-  } else if (v.length > 20) {
-    errors.value.no_str = 'Nomor STR maksimal 20 digit.'
+  } else if (v.length !== 25) {
+    errors.value.no_str = 'Nomor STR harus tepat 25 karakter.'
   } else {
     delete errors.value.no_str
   }
 }
+
 const validateName = () => {
   const v = form.value.name
   if (!v) errors.value.name = 'Nama wajib diisi.'
@@ -991,7 +989,8 @@ const closePreview = () => {
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     No. STR <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.no_str" type="text" placeholder="Nomor STR"
+                  <input v-model="form.no_str" type="text" placeholder="Nomor STR (25 karakter)"
+                    maxlength="25"
                     @input="validateNoStr" @blur="validateNoStr" :class="inputCls('no_str')" />
                   <p v-if="errors.no_str" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.no_str) ? errors.no_str[0] : errors.no_str }}</p>
                 </div>
@@ -1000,7 +999,7 @@ const closePreview = () => {
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <!-- Bidang Keahlian -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian<span class="text-red-500">*</span></label>
                   <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
                     <span v-for="k in form.bidang_keahlian" :key="k"
                       class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
@@ -1027,7 +1026,7 @@ const closePreview = () => {
 
                 <!-- Deskripsi -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi</label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Deskripsi<span class="text-red-500">*</span></label>
                   <textarea v-model="form.description" placeholder="Deskripsi singkat (opsional)" rows="3"
                     class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"></textarea>
                 </div>
