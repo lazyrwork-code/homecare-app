@@ -562,29 +562,137 @@ watch(sameAsHome, (val) => {
 const openEditAlamat = async () => {
   const ha = caregiver.value.home_address || {}
   const wa = caregiver.value.work_address || {}
+
   editAlamatForm.value = {
-    home_province:       ha.province      || '',
-    home_city:           ha.city          || '',
-    home_district:       ha.district      || '',
-    home_sub_district:   ha.sub_district  || '',
-    home_postal_code:    ha.postal_code   || '',
+    home_province:       ha.province       || '',
+    home_city:           ha.city           || '',
+    home_district:       ha.district       || '',
+    home_sub_district:   ha.sub_district   || '',
+    home_postal_code:    ha.postal_code    || '',
     home_street_address: ha.street_address || '',
-    work_province:       wa.province      || '',
-    work_city:           wa.city          || '',
-    work_district:       wa.district      || '',
-    work_sub_district:   wa.sub_district  || '',
-    work_postal_code:    wa.postal_code   || '',
+    work_province:       wa.province       || '',
+    work_city:           wa.city           || '',
+    work_district:       wa.district       || '',
+    work_sub_district:   wa.sub_district   || '',
+    work_postal_code:    wa.postal_code    || '',
     work_street_address: wa.street_address || '',
   }
-  homeCodes.value  = { province: '', city: '', district: '' }
-  workCodes.value  = { province: '', city: '', district: '' }
-  sameAsHome.value = false
-  selectedFasyankes.value = null; fasyankesManual.value = true
-  editAlamatError.value = ''; editAlamatErrors.value = {}
-  if (homeOptions.value.provinces.length === 0) await loadHomeProvinces()
-  if (workOptions.value.provinces.length === 0) await loadWorkProvinces()
+
+  homeCodes.value   = { province: '', city: '', district: '' }
+  workCodes.value   = { province: '', city: '', district: '' }
+  homeOptions.value = { provinces: [], cities: [], districts: [], villages: [] }
+  workOptions.value = { provinces: [], cities: [], districts: [], villages: [] }
+  sameAsHome.value        = false
+  selectedFasyankes.value = null
+  fasyankesManual.value   = true
+  editAlamatError.value   = ''
+  editAlamatErrors.value  = {}
+
+  // Load semua provinsi dulu
+  await Promise.all([loadHomeProvinces(), loadWorkProvinces()])
+
+  // ── Restore Home Cascade ──────────────────────────────
+  if (ha.province) {
+    const hp = homeOptions.value.provinces.find(p => p.name === ha.province)
+    if (hp) {
+      homeCodes.value.province = hp.code
+      homeLoadings.value.cities = true
+      try {
+        const res = await axios.get(`/api/wilayah/kabupaten/${hp.code}`)
+        homeOptions.value.cities = res.data?.data ?? []
+      } catch {
+        homeOptions.value.cities = []
+      } finally {
+        homeLoadings.value.cities = false
+      }
+    }
+  }
+
+  if (ha.city && homeOptions.value.cities.length) {
+    const hc = homeOptions.value.cities.find(c => c.name === ha.city)
+    if (hc) {
+      homeCodes.value.city = hc.code
+      homeLoadings.value.districts = true
+      try {
+        const res = await axios.get(`/api/wilayah/kecamatan/${hc.code}`)
+        homeOptions.value.districts = res.data?.data ?? []
+      } catch {
+        homeOptions.value.districts = []
+      } finally {
+        homeLoadings.value.districts = false
+      }
+    }
+  }
+
+  if (ha.district && homeOptions.value.districts.length) {
+    const hd = homeOptions.value.districts.find(d => d.name === ha.district)
+    if (hd) {
+      homeCodes.value.district = hd.code
+      homeLoadings.value.villages = true
+      try {
+        const res = await axios.get(`/api/wilayah/kelurahan/${hd.code}`)
+        homeOptions.value.villages = res.data?.data ?? []
+      } catch {
+        homeOptions.value.villages = []
+      } finally {
+        homeLoadings.value.villages = false
+      }
+    }
+  }
+
+  // ── Restore Work Cascade ──────────────────────────────
+  if (wa.province) {
+    const wp = workOptions.value.provinces.find(p => p.name === wa.province)
+    if (wp) {
+      workCodes.value.province = wp.code
+      workLoadings.value.cities = true
+      try {
+        const res = await axios.get(`/api/wilayah/kabupaten/${wp.code}`)
+        workOptions.value.cities = res.data?.data ?? []
+      } catch {
+        workOptions.value.cities = []
+      } finally {
+        workLoadings.value.cities = false
+      }
+    }
+  }
+
+  if (wa.city && workOptions.value.cities.length) {
+    const wc = workOptions.value.cities.find(c => c.name === wa.city)
+    if (wc) {
+      workCodes.value.city = wc.code
+      workLoadings.value.districts = true
+      try {
+        const res = await axios.get(`/api/wilayah/kecamatan/${wc.code}`)
+        workOptions.value.districts = res.data?.data ?? []
+      } catch {
+        workOptions.value.districts = []
+      } finally {
+        workLoadings.value.districts = false
+      }
+    }
+  }
+
+  if (wa.district && workOptions.value.districts.length) {
+    const wd = workOptions.value.districts.find(d => d.name === wa.district)
+    if (wd) {
+      workCodes.value.district = wd.code
+      workLoadings.value.villages = true
+      try {
+        const res = await axios.get(`/api/wilayah/kelurahan/${wd.code}`)
+        workOptions.value.villages = res.data?.data ?? []
+      } catch {
+        workOptions.value.villages = []
+      } finally {
+        workLoadings.value.villages = false
+      }
+    }
+  }
+  console.log('ha:', caregiver.value.home_address)
+console.log('provinces sample:', homeOptions.value.provinces.slice(0, 3))
   showEditAlamatModal.value = true
 }
+
 const confirmEditAlamat = async () => {
   editAlamatErrors.value = {}
   const f = editAlamatForm.value

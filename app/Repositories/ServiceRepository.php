@@ -10,12 +10,13 @@ class ServiceRepository
 {
     public function all(): Collection
     {
-        return Service::orderBy('name')->get();
+        // eager load caregivers supaya kolom Petugas terisi
+        return Service::with('caregivers')->orderBy('order')->get();
     }
 
     public function find(int $id): ?Service
     {
-        return Service::find($id);
+        return Service::with('caregivers')->find($id);
     }
 
     public function store(array $validated, ?object $photo = null): Service
@@ -38,7 +39,7 @@ class ServiceRepository
 
         $service->update($validated);
 
-        return $service->fresh();
+        return $service->fresh(['caregivers']);
     }
 
     public function destroy(Service $service): void

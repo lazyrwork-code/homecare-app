@@ -35,27 +35,21 @@ class CaregiverScheduleController extends Controller
         $data   = $request->validated();
         $userId = $this->caregiverId();
 
-        $result = $this->repository->storeForCaregiver($userId, $data);
-
-        $created = $result['created'];
-        $skipped = $result['skipped'];
-
-        // Semua bentrok, tidak ada yang berhasil dibuat
-        if (empty($created)) {
-            return $this->error(
-                'Semua shift bentrok dengan jadwal yang sudah ada.',
-                status: 422
-            );
+        $days = $data['days'] ?? [$data['day']];
+        foreach ($days as $day) {
+            if ($this->repository->hasOverlap($userId, $day, $data['start_time'], $data['end_time'])) {
+                return $this->error(
+                    'Terdapat shift yang sama atau bertumpuk pada waktu terpilih. Silakan periksa dan ubah shift terlebih dahulu.',
+                    status: 422
+                );
+            }
         }
 
-        // Sebagian bentrok
-        $message = count($skipped)
-            ? 'Beberapa shift tidak dapat ditambahkan karena bentrok.'
-            : 'Shift berhasil ditambahkan.';
+        $result = $this->repository->storeForCaregiver($userId, $data);
 
-        return $this->success($message, [
-            'created' => CaregiverScheduleResource::collection(collect($created)),
-            'skipped' => $skipped,
+        return $this->success('Shift berhasil ditambahkan.', [
+            'created' => CaregiverScheduleResource::collection(collect($result['created'])),
+            'skipped' => $result['skipped'],
         ], 201);
     }
 

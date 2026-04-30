@@ -30,7 +30,7 @@ export const setupAxiosInterceptor = () => {
           sessionStorage.setItem('logout_reason', 'Kamu otomatis keluar karena tidak aktif.')
         } else {
           // toastStore.showToast('error', 'Sesi Berakhir', 'Sesi anda telah berakhir, silakan login kembali.')
-          sessionStorage.setItem('logout_reason', 'Sesi anda telah berakhir, silakan login kembali.')
+          sessionStorage.setItem('logout_reason', 'Sesi Anda telah berakhir. Silakan login kembali.')
         }
 
         // Delay redirect biar toast sempat tampil

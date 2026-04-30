@@ -17,11 +17,27 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = User::where('username', $request->username)
+        $user = User::withTrashed()
+                    ->where('username', $request->username)
                     ->with('regions')
                     ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Username atau password salah',
+            ], 401);
+        }
+
+        if ($user->trashed()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun tidak ditemukan.',
+                'reason'  => 'account_deleted',
+            ], 403);
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Username atau password salah',

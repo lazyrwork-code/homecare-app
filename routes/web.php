@@ -35,6 +35,14 @@ use App\Http\Controllers\Caregiver\CaregiverScheduleController as CaregiverSched
 
 use App\Models\Kabupaten;
 
+Route::get('debug-timezone', function () {
+    return [
+        'app_timezone' => config('app.timezone'),
+        'now' => now()->toDateTimeString(),
+        'now_utc' => now('UTC')->toDateTimeString(),
+        'now_jakarta' => now('Asia/Jakarta')->toDateTimeString(),
+    ];
+});
 
 Route::post('/api/login', [AuthController::class, 'login']);
 Route::post('/api/logout', [AuthController::class, 'logout']);

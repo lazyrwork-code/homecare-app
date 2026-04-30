@@ -122,8 +122,12 @@ const validateGender = () => {
 
 const validateBirthPlace = () => {
   const v = form.value.birth_place.trim()
-  if (!v) errors.value.birth_place = 'Tempat lahir wajib diisi.'
-  else    delete errors.value.birth_place
+  if (!v)
+    errors.value.birth_place = 'Tempat lahir wajib diisi.'
+  else if (!/^[\p{L}\s\-\.]+$/u.test(v))
+    errors.value.birth_place = 'Tempat lahir hanya boleh mengandung huruf.'
+  else
+    delete errors.value.birth_place
 }
 
 const validateBirthDate = () => {

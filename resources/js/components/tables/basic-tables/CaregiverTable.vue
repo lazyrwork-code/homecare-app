@@ -113,13 +113,13 @@
             <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ c.profession || '-' }}</p></td>
             <td class="px-5 py-4 sm:px-6">
               <span :class="[
-                'rounded-full px-2 py-0.5 text-theme-xs font-medium',
-                c.status === 'active'         ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400'
-                : c.status === 'inactive'     ? 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400'
-                : c.status === 'suspended'    ? 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
-                : c.status === 'pending'      ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium whitespace-nowrap',
+                c.status === 'active'           ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400'
+                : c.status === 'inactive'       ? 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400'
+                : c.status === 'suspended'      ? 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400'
+                : c.status === 'pending'        ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
                 : c.status === 'request_delete' ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
-                : c.status === 'deleted'      ? 'bg-red-50 text-red-600 dark:bg-gray-700 dark:text-gray-300'
+                : c.status === 'deleted'        ? 'bg-red-50 text-red-600 dark:bg-gray-700 dark:text-gray-300'
                 : 'bg-gray-100 text-gray-600'
               ]">
                 {{ c.status === 'active' ? 'Aktif' : c.status === 'inactive' ? 'Nonaktif' : c.status === 'suspended' ? 'Suspended' : c.status === 'pending' ? 'Pending' : c.status === 'request_delete' ? 'Request Delete' : c.status === 'deleted' ? 'Dihapus' : c.status }}

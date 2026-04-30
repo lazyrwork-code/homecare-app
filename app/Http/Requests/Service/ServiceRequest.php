@@ -14,12 +14,13 @@ class ServiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'             => 'required|string|max:255',
-            'description'      => 'nullable|string',
-            'price'            => 'nullable|numeric|min:0',
-            'is_status_active' => 'boolean',
-            'is_active'        => 'boolean',
-            'photo'            => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'name'        => 'required|string|max:255',
+            'type'        => 'nullable|string|max:100',
+            'description' => 'nullable|string',
+            'price'       => 'nullable|numeric|min:0',
+            'order'       => 'nullable|integer|min:0',
+            'is_active'   => 'boolean',
+            'photo'       => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ];
     }
 

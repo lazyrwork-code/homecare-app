@@ -26,11 +26,13 @@ class AdminResource extends JsonResource
             'role'                => $this->role,
             'role_id'             => $this->role_id,
             'status'              => $this->status,
-            'profile_photo_url'   => $this->profile_photo_path
-                                        ? (str_starts_with($this->profile_photo_path, 'images/')
-                                            ? asset($this->profile_photo_path)
-                                            : asset('storage/' . $this->profile_photo_path))
-                                        : null,
+            'profile_photo_url' => $this->profile_photo_path
+            ? (str_starts_with($this->profile_photo_path, 'http://') || str_starts_with($this->profile_photo_path, 'https://')
+                ? $this->profile_photo_path
+                : (str_starts_with($this->profile_photo_path, 'images/')
+                    ? asset($this->profile_photo_path)
+                    : asset('storage/' . $this->profile_photo_path)))
+            : null,
             'password_changed_at' => $this->updated_at?->toISOString(),
             'created_at'          => $this->created_at?->toDateTimeString(),
 
