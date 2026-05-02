@@ -33,7 +33,14 @@ class CaregiverAuthController extends Controller
             return $this->error($result['error'], null, $result['status']);
         }
 
-        return $this->success('Login caregiver berhasil.', $result);
+        $message = match ($result['caregiver']->status ?? null) {
+            'pending'        => 'Akun Anda sedang menunggu aktivasi. Anda dapat melengkapi profil terlebih dahulu sebelum mulai menerima orderan.',
+            'suspended'      => 'Akun Anda sedang diblokir sementara. Anda dapat login namun tidak dapat menggunakan fitur sistem.',
+            'request_delete' => 'Permintaan penghapusan akun Anda sedang menunggu persetujuan admin. Anda dapat login namun tidak dapat menggunakan fitur sistem.',
+            default          => 'Login berhasil.',
+        };
+
+        return $this->success($message, $result);
     }
 
     // -------------------------------------------------------
