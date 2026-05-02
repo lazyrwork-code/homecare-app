@@ -10,14 +10,6 @@ use App\Models\CaregiverSession;
 
 class AuthenticateAny
 {
-    /**
-     * Handle an incoming request.
-     * 
-     * Authenticate untuk kedua role (User atau Caregiver)
-     * Bisa digunakan untuk endpoint generic yang accessible oleh semua role
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $authorization = $request->header('Authorization');
@@ -45,7 +37,6 @@ class AuthenticateAny
                     'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
                 ], 403);
             }
-            // Store session info di request untuk digunakan controller
             $request->merge(['_authenticated_user' => $userSession->user, '_session' => $userSession]);
             return $next($request);
         }
@@ -57,8 +48,11 @@ class AuthenticateAny
             ->first();
 
         if ($caregiverSession && $caregiverSession->user) {
+            $allowedStatuses = ['active', 'pending', 'request_delete'];
+
             $profile = \App\Models\CaregiverProfile::where('user_id', $caregiverSession->user_id)->first();
-            if (($caregiverSession->user->status && $caregiverSession->user->status !== 'active') || ($profile && $profile->status !== 'active')) {
+            if (($caregiverSession->user->status && !in_array($caregiverSession->user->status, $allowedStatuses)) ||
+                ($profile && !in_array($profile->status, $allowedStatuses))) {
                 CaregiverSession::where('user_id', $caregiverSession->user_id)
                     ->whereNull('revoked_at')
                     ->update(['revoked_at' => now()]);
@@ -66,7 +60,6 @@ class AuthenticateAny
                     'message' => 'Akunmu belum aktif atau sedang dinonaktifkan.',
                 ], 403);
             }
-            // Store session info di request untuk digunakan controller
             $request->merge(['_authenticated_caregiver' => $profile, '_session' => $caregiverSession]);
             return $next($request);
         }

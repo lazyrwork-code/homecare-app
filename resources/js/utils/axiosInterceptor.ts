@@ -27,7 +27,7 @@ export const setupAxiosInterceptor = () => {
 
         if (reason === 'idle_timeout') {
           // toastStore.showToast('warning', 'Sesi Berakhir', 'Kamu otomatis keluar karena tidak aktif.')
-          sessionStorage.setItem('logout_reason', 'Kamu otomatis keluar karena tidak aktif.')
+          sessionStorage.setItem('logout_reason', 'Sesi Anda telah berakhir, Silahkan masuk kembali untuk melanjutkan.')
         } else {
           // toastStore.showToast('error', 'Sesi Berakhir', 'Sesi anda telah berakhir, silakan login kembali.')
           sessionStorage.setItem('logout_reason', 'Sesi Anda telah berakhir. Silakan login kembali.')

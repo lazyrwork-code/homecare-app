@@ -31,8 +31,11 @@ class AuthenticateCaregiver
             ], 401);
         }
 
+        $allowedStatuses = ['active', 'pending', 'request_delete'];
+
         $profile = \App\Models\CaregiverProfile::where('user_id', $session->user_id)->first();
-        if (($session->user->status && $session->user->status !== 'active') || ($profile && $profile->status !== 'active')) {
+        if (($session->user->status && !in_array($session->user->status, $allowedStatuses)) ||
+            ($profile && !in_array($profile->status, $allowedStatuses))) {
             \App\Models\CaregiverSession::where('user_id', $session->user_id)
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => now()]);
