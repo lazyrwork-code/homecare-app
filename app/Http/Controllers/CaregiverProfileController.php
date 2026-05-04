@@ -148,7 +148,7 @@ class CaregiverProfileController extends Controller
 
         // Save sekali di akhir
         $profile->save();
-
+        Cache::forget('caregiver_profile_' . $user->id); 
         $session->updateQuietly(['last_used_at' => now()]);
 
         return $this->success('Profil perawat berhasil diperbarui.', new CaregiverResource($profile->fresh(['user.region', 'documents', 'homeAddress', 'workAddress'])));
@@ -195,72 +195,17 @@ class CaregiverProfileController extends Controller
 
             $profile->profile_photo_path = $path;
             $profile->save();
+            
 
         } catch (\Exception $e) {
             return $this->error('Gagal mengupload foto: ' . $e->getMessage(), null, 500);
         }
 
+        Cache::forget('caregiver_profile_' . $user->id); 
         $session->updateQuietly(['last_used_at' => now()]);
 
         return $this->success('Foto profil perawat berhasil diperbarui.', new CaregiverResource($profile));
     }
-
-    // public function updatePhoto(CaregiverPhotoUpdateRequest $request): JsonResponse
-    // {
-    //     $user    = $request->attributes->get('caregiver_user');
-    //     $session = $request->attributes->get('caregiver_session');
-
-    //     // Use select() to fetch only what's needed instead of full model
-    //     $profile = CaregiverProfile::select(['id', 'user_id', 'profile_photo_path'])
-    //         ->where('user_id', $user->id)
-    //         ->firstOrFail();
-
-    //     try {
-    //         $oldPath  = $profile->profile_photo_path;
-    //         $filename = 'nurse-photos/' . $user->id . '_' . time() . '.jpg';
-
-    //         if (!$request->hasFile('photo_profile') && $request->input('photo_profile')) {
-    //             // base64 path
-    //             $base64  = preg_replace('#^data:image/\w+;base64,#i', '', $request->input('photo_profile'));
-    //             $decoded = base64_decode($base64, true); // strict mode = faster + safer
-
-    //             if (!$decoded) {
-    //                 return $this->error('Format foto tidak valid.', null, 422);
-    //             }
-
-    //             Storage::disk('public')->put($filename, $decoded);
-    //             $path = $filename;
-
-    //         } elseif ($request->hasFile('photo_profile')) {
-    //             $path = $request->file('photo_profile')->store('nurse-photos', 'public');
-
-    //         } else {
-    //             return $this->error('Foto tidak ditemukan.', null, 422);
-    //         }
-
-    //         // Single atomic DB update — skip model overhead with direct query
-    //         CaregiverProfile::where('id', $profile->id)
-    //             ->update(['profile_photo_path' => $path]);
-
-    //         // Delete old photo AFTER responding — push to queue
-    //         if ($oldPath) {
-    //             Storage::disk('public')->delete($profile->profile_photo_path);
-    //         }
-
-    //         // Fire-and-forget session update — no need to wait for this
-    //         \DB::table('caregiver_sessions')
-    //             ->where('id', $session->id)
-    //             ->update(['last_used_at' => now()]);
-
-    //     } catch (\Exception $e) {
-    //         return $this->error('Gagal mengupload foto: ' . $e->getMessage(), null, 500);
-    //     }
-
-    //     // Reload only what CaregiverResource needs
-    //     $profile->refresh();
-
-    //     return $this->success('Foto profil perawat berhasil diperbarui.', new CaregiverResource($profile));
-    // }
     
     // -------------------------------------------------------
     // Change Password
