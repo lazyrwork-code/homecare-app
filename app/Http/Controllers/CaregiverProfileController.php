@@ -242,6 +242,7 @@ class CaregiverProfileController extends Controller
             return $this->error($result['error'], null, $result['status']);
         }
 
+        Cache::forget('caregiver_profile_' . $user->id);
         return $this->success($result['message']);
     }
 

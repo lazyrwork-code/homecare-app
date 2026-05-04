@@ -245,9 +245,9 @@ class CaregiverRepository
             $profile->user->update(['status' => 'request_delete']);
             $profile->update(['status' => 'request_delete']);
 
-            CaregiverSession::where('user_id', $profile->user_id)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
+            // CaregiverSession::where('user_id', $profile->user_id)
+            //     ->whereNull('revoked_at')
+            //     ->update(['revoked_at' => now()]);
         });
 
         return ['message' => 'Pengajuan hapus akun berhasil dikirim. Akun Anda sedang menunggu konfirmasi admin.'];
