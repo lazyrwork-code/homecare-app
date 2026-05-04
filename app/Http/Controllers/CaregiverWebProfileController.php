@@ -56,7 +56,7 @@ class CaregiverWebProfileController extends Controller
             return $this->error('Caregiver tidak ditemukan.', status: 404);
         }
 
-        $files = collect(['photo_profile', 'ktp']) // hapus 'document'
+        $files = collect(['photo_profile', 'ktp'])
             ->filter(fn($key) => $request->hasFile($key))
             ->mapWithKeys(fn($key) => [$key => $request->file($key)])
             ->all();
@@ -79,7 +79,7 @@ class CaregiverWebProfileController extends Controller
         $this->repository->destroy($profile);
 
         Cache::forget('caregiver_profile_' . $id);
-        
+
         return $this->success('Caregiver berhasil dihapus.');
     }
 

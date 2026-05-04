@@ -41,7 +41,6 @@ Route::middleware('api.key')->group(function () {
     // Public Information (no user auth required)
     // ------------------------------------------
     Route::prefix('information')->group(function () {
-        Route::get('layanan', [InformationController::class, 'services']);
         Route::get('berita', [InformationController::class, 'articles']);
         Route::get('kebijakan-privasi', [InformationController::class, 'privacyPolicy']);
         Route::get('faq', [InformationController::class, 'faqs']);
@@ -107,6 +106,9 @@ Route::middleware('api.key')->group(function () {
 
             // Rating
             Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeUserToCaregiver']);
+
+            Route::get('layanan', [InformationController::class, 'services']);
+            Route::get('layanan/{id}', [InformationController::class, 'serviceDetail']);
         });
     });
 
@@ -149,6 +151,9 @@ Route::middleware('api.key')->group(function () {
                 Route::patch('/shifts/{scheduleId}', [CaregiverScheduleController::class, 'toggleShift']);
                 Route::patch('/days/{day}',          [CaregiverScheduleController::class, 'toggleDay']);
             });
+            
+            Route::get('layanan', [InformationController::class, 'services']);
+            Route::get('layanan/{id}', [InformationController::class, 'serviceDetail']);
 
         });
 
