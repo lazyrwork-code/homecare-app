@@ -44,11 +44,11 @@ class CaregiverLoginAction
         }
 
         // Status yang tidak boleh login sama sekali
-        if (in_array($profile->status, ['nonactive', 'deleted'])) {
+        if (in_array($profile->status, ['inactive', 'nonactive', 'deleted'])) {
             return [
-                'error'  => match ($profile->status) {
-                    'nonactive' => 'Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.',
-                    'deleted'   => 'Akun ini tidak dapat digunakan.',
+                'error' => match ($profile->status) {
+                    'inactive', 'nonactive' => 'Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.',
+                    'deleted'               => 'Akun ini tidak dapat digunakan.',
                 },
                 'status' => 403,
             ];
@@ -68,34 +68,9 @@ class CaregiverLoginAction
             'last_used_at' => now(),
         ]);
 
-        // Kirim info status ke Flutter supaya bisa ditangani di sisi client
-        $statusInfo = match ($profile->status) {
-            'pending'        => [
-                'code'    => 'pending',
-                'message' => 'Akun Anda sedang menunggu aktivasi. Anda dapat melengkapi profil terlebih dahulu sebelum mulai menerima orderan.',
-            ],
-            'active'         => [
-                'code'    => 'active',
-                'message' => 'Login berhasil.',
-            ],
-            'suspended'      => [
-                'code'    => 'suspended',
-                'message' => 'Akun Anda sedang diblokir sementara. Anda dapat login namun tidak dapat menggunakan fitur sistem. Hubungi admin untuk informasi lebih lanjut.',
-            ],
-            'request_delete' => [
-                'code'    => 'request_delete',
-                'message' => 'Permintaan penghapusan akun Anda sedang menunggu persetujuan admin. Anda dapat login namun tidak dapat menggunakan fitur sistem.',
-            ],
-            default          => [
-                'code'    => $profile->status,
-                'message' => 'Status akun tidak dikenali.',
-            ],
-        };
-
         return [
             'token'      => $token,
             'expires_at' => now()->addMinutes(120)->toIso8601String(),
-            'status'     => $statusInfo,
             'caregiver'  => new CaregiverResource($profile),
         ];
     }
