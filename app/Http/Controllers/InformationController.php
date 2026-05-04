@@ -19,37 +19,56 @@ use Illuminate\Http\Request;
  */
 class InformationController extends Controller
 {
-    /**
-     * @OA\Get(
-     *     path="/api/information/layanan",
-     *     tags={"Information"},
-     *     summary="Ambil daftar layanan homecare",
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
     public function services(Request $request): JsonResponse
     {
-        $services = Service::with('serviceOptions')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $services = Service::where('is_active', true)
+            ->orderBy('order')
+            ->get(['id', 'name', 'thumbnail', 'type', 'order']);
 
         return response()->json([
             'success' => true,
-            'data' => $services
+            'data'    => $services,
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/information/berita",
-     *     tags={"Information"},
-     *     summary="Ambil daftar berita",
-     *     @OA\Parameter(name="category", in="query", @OA\Schema(type="string"), description="Filter by category"),
-     *     @OA\Parameter(name="limit", in="query", @OA\Schema(type="integer"), description="Limit number of results"),
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
+    public function serviceDetail(Request $request, $id): JsonResponse
+    {
+        $service = Service::where('is_active', true)
+            ->when($request->type !== 'Layanan Paket', function ($q) {
+                // Layanan Langsung — tidak perlu load packages
+            })
+            ->find($id);
+
+        if (!$service) {
+            return response()->json(['success' => false, 'message' => 'Layanan tidak ditemukan.'], 404);
+        }
+
+        $data = $service->only([
+            'id', 'name', 'type', 'thumbnail',
+            'description', 'special_requirements',
+            'caregivers',
+        ]);
+
+        if ($service->type === 'Layanan Langsung') {
+            $data['duration']      = $service->duration;
+            $data['duration_unit'] = $service->duration_unit;
+            $data['price']         = $service->price;
+            $data['price_unit']    = $service->price_unit;
+        }
+
+        if ($service->type === 'Layanan Paket') {
+            $data['packages'] = $service->packages()
+                ->where('is_active', true)
+                ->get(['id', 'name', 'description', 'duration', 'duration_unit', 'price', 'price_unit'])
+                ->values();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => $data,
+        ]);
+    }
+
     public function articles(Request $request): JsonResponse
     {
         $limit = $request->input('limit', 10);
@@ -68,14 +87,6 @@ class InformationController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/information/kebijakan-privasi",
-     *     tags={"Information"},
-     *     summary="Ambil kebijakan privasi",
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
     public function privacyPolicy(): JsonResponse
     {
         $privacy = PrivacyPolicy::active()
@@ -96,15 +107,6 @@ class InformationController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/information/faq",
-     *     tags={"Information"},
-     *     summary="Ambil daftar FAQ",
-     *     @OA\Parameter(name="category", in="query", @OA\Schema(type="string"), description="Filter by category"),
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
     public function faqs(Request $request): JsonResponse
     {
         $faqs = Faq::active()
@@ -119,14 +121,6 @@ class InformationController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/information/metode-pembayaran",
-     *     tags={"Information"},
-     *     summary="Ambil metode pembayaran",
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
     public function paymentMethods(): JsonResponse
     {
         $methods = PaymentMethod::active()->get();
@@ -137,14 +131,6 @@ class InformationController extends Controller
         ]);
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/information/syarat-ketentuan",
-     *     tags={"Information"},
-     *     summary="Ambil syarat dan ketentuan",
-     *     @OA\Response(response=200, description="Success")
-     * )
-     */
     public function termsConditions(): JsonResponse
     {
         $terms = TermsCondition::active()

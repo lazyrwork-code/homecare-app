@@ -31,7 +31,7 @@ class AuthenticateCaregiver
             ], 401);
         }
 
-        $allowedStatuses = ['active', 'pending', 'request_delete'];
+        $allowedStatuses = ['active', 'pending', 'request_delete', 'suspended'];
 
         $profile = \App\Models\CaregiverProfile::where('user_id', $session->user_id)->first();
         if (($session->user->status && !in_array($session->user->status, $allowedStatuses)) ||
