@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Service;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -10,13 +11,14 @@ class ServiceRepository
 {
     public function all(): Collection
     {
-        // eager load caregivers supaya kolom Petugas terisi
-        return Service::with('caregivers')->orderBy('order')->get();
+        return Service::with(['caregivers', 'serviceOptions'])
+            ->orderBy('order')
+            ->get();
     }
 
     public function find(int $id): ?Service
     {
-        return Service::with('caregivers')->find($id);
+        return Service::with(['caregivers', 'serviceOptions'])->find($id);
     }
 
     public function store(array $validated, ?object $photo = null): Service
@@ -25,7 +27,24 @@ class ServiceRepository
             $validated['photo'] = $photo->store('services', 'public');
         }
 
-        return Service::create($validated);
+        // Pisahkan data relasi dari data utama
+        $caregiverNames = $validated['caregivers'] ?? [];
+        $options        = $validated['options']    ?? [];
+
+        $data = collect($validated)
+            ->except(['caregivers', 'options'])
+            ->toArray();
+
+        $service = Service::create($data);
+
+        $this->syncCaregivers($service, $caregiverNames);
+
+        // Simpan options kalau tipe Layanan Paket
+        if (!empty($options)) {
+            $this->syncOptions($service, $options);
+        }
+
+        return $service->load(['caregivers', 'serviceOptions']);
     }
 
     public function update(Service $service, array $validated, ?object $photo = null): Service
@@ -37,9 +56,25 @@ class ServiceRepository
             $validated['photo'] = $photo->store('services', 'public');
         }
 
-        $service->update($validated);
+        $caregiverNames = $validated['caregivers'] ?? [];
+        $options        = $validated['options']    ?? [];
 
-        return $service->fresh(['caregivers']);
+        $data = collect($validated)
+            ->except(['caregivers', 'options'])
+            ->toArray();
+
+        $service->update($data);
+
+        $this->syncCaregivers($service, $caregiverNames);
+
+        if ($validated['type'] === 'Layanan Paket') {
+            $this->syncOptions($service, $options);
+        } else {
+            // Kalau ganti ke Layanan Langsung, hapus semua options
+            $service->serviceOptions()->delete();
+        }
+
+        return $service->fresh(['caregivers', 'serviceOptions']);
     }
 
     public function destroy(Service $service): void
@@ -48,6 +83,43 @@ class ServiceRepository
             Storage::disk('public')->delete($service->photo);
         }
 
+        $service->serviceOptions()->delete();
+        $service->caregivers()->detach();
         $service->delete();
+    }
+
+    // ── Private Helpers ───────────────────────────────────
+
+    private function syncCaregivers(Service $service, array $caregiverNames): void
+    {
+        if (empty($caregiverNames)) {
+            $service->caregivers()->detach();
+            return;
+        }
+
+        // Cari user_id dari caregiver_profiles berdasarkan profession
+        $userIds = \App\Models\CaregiverProfile::whereIn('profession', $caregiverNames)
+            ->pluck('user_id');
+
+        $service->caregivers()->sync($userIds);
+    }
+
+    private function syncOptions(Service $service, array $options): void
+    {
+        // Hapus options lama, replace dengan yang baru
+        $service->serviceOptions()->delete();
+
+        foreach ($options as $option) {
+            $service->serviceOptions()->create([
+                'option_name'   => $option['option_name'],
+                'type'          => $option['type'] ?? 'Layanan Paket',
+                'duration'      => $option['duration'],
+                'duration_unit' => $option['duration_unit'],
+                'base_price'    => $option['base_price'],
+                'price_unit'    => $option['price_unit'],
+                'description'   => $option['description'] ?? null,
+                'is_active'     => $option['is_active'] ?? true,
+            ]);
+        }
     }
 }

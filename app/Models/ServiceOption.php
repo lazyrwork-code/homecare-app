@@ -13,16 +13,22 @@ class ServiceOption extends Model
         'duration',
         'duration_unit',
         'base_price',
+        'price_unit',
+        'description',
         'is_active',
     ];
 
-    // Opsi ini milik layanan mana
+    protected $casts = [
+        'is_active'  => 'boolean',
+        'base_price' => 'float',
+        'duration'   => 'string',
+    ];
+
     public function service()
     {
         return $this->belongsTo(Service::class);
     }
 
-    // Opsi ini punya banyak harga khusus per caregiver
     public function caregiverPrices()
     {
         return $this->hasMany(CaregiverServicePrice::class);

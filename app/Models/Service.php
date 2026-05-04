@@ -8,13 +8,21 @@ class Service extends Model
 {
     protected $fillable = [
         'name',
-        'type',          // tambah
+        'type',
         'description',
-        'price',
-        'order',         // tambah
+        'special_requirements',
+        'duration',
+        'duration_unit',
+        'base_price',
+        'price_unit',
+        'order',
         'is_active',
         'photo',
-        // is_status_active → dihapus
+    ];
+
+    protected $casts = [
+        'is_active'  => 'boolean',
+        'base_price' => 'float',
     ];
 
     public function serviceOptions()
@@ -24,8 +32,11 @@ class Service extends Model
 
     public function caregivers()
     {
-        return $this->belongsToMany(User::class, 'caregiver_services', 'service_id', 'caregiver_id')
-                    ->withPivot('is_active')
-                    ->withTimestamps();
+        return $this->belongsToMany(
+            User::class,
+            'caregiver_services',
+            'service_id',
+            'caregiver_id'
+        )->withPivot('is_active')->withTimestamps();
     }
 }

@@ -17,6 +17,8 @@ class ServiceOptionResource extends JsonResource
             'duration'      => $this->duration,
             'duration_unit' => $this->duration_unit,
             'base_price'    => $this->base_price,
+            'price_unit'    => $this->price_unit,
+            'description'   => $this->description,
             'is_active'     => $this->is_active,
             'created_at'    => $this->created_at?->toDateTimeString(),
             'updated_at'    => $this->updated_at?->toDateTimeString(),
