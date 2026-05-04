@@ -10,6 +10,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
 
 class CaregiverWebProfileController extends Controller
 {
@@ -62,6 +63,8 @@ class CaregiverWebProfileController extends Controller
 
         $updated = $this->repository->update($profile, $request->validated(), $files);
 
+        Cache::forget('caregiver_profile_' . $id);
+
         return $this->success('Caregiver berhasil diperbarui.', new CaregiverResource($updated));
     }
 
@@ -75,6 +78,8 @@ class CaregiverWebProfileController extends Controller
 
         $this->repository->destroy($profile);
 
+        Cache::forget('caregiver_profile_' . $id);
+        
         return $this->success('Caregiver berhasil dihapus.');
     }
 
