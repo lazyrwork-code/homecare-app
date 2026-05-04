@@ -27,6 +27,7 @@ class ServiceController extends Controller
 
     public function show(Service $service): JsonResponse
     {
+        $service->load(['caregivers', 'serviceOptions']);
         return $this->success('Detail layanan berhasil diambil.', new ServiceResource($service));
     }
 
