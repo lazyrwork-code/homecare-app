@@ -15,6 +15,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerServiceController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\KeahlianController;
 use App\Http\Controllers\Caregiver\CaregiverServiceController;
 use App\Http\Controllers\Caregiver\CaregiverScheduleController;
@@ -107,8 +108,8 @@ Route::middleware('api.key')->group(function () {
             // Rating
             Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeUserToCaregiver']);
 
-            Route::get('layanan', [InformationController::class, 'services']);
-            Route::get('layanan/{id}', [InformationController::class, 'serviceDetail']);
+            Route::get('layanan', [ServiceController::class, 'publicIndex']);
+            Route::get('layanan/{service}', [ServiceController::class, 'publicShow']);
         });
     });
 
@@ -152,8 +153,8 @@ Route::middleware('api.key')->group(function () {
                 Route::patch('/days/{day}',          [CaregiverScheduleController::class, 'toggleDay']);
             });
             
-            Route::get('layanan', [InformationController::class, 'services']);
-            Route::get('layanan/{id}', [InformationController::class, 'serviceDetail']);
+            Route::get('layanan', [ServiceController::class, 'publicIndex']);
+            Route::get('layanan/{service}', [ServiceController::class, 'publicShow']);
 
         });
 
