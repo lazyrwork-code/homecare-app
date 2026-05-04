@@ -25,6 +25,41 @@ class ServiceController extends Controller
         return $this->success('Daftar layanan berhasil diambil.', ServiceResource::collection($services));
     }
 
+    public function publicIndex(): JsonResponse
+    {
+        $services = Service::where('is_active', true)
+            ->orderBy('order')
+            ->get(['id', 'name', 'photo', 'type', 'order']);
+
+        $data = $services->map(fn($s) => [
+            'id'    => $s->id,
+            'name'  => $s->name,
+            'type'  => $s->type,
+            'order' => $s->order,
+            'photo' => $s->photo ? asset('storage/' . $s->photo) : null,
+        ]);
+
+        return $this->success('Daftar layanan berhasil diambil.', $data);
+    }
+
+    public function publicShow(Service $service): JsonResponse
+    {
+        if (!$service->is_active) {
+            return $this->error('Layanan tidak ditemukan.');
+        }
+
+        $service->load('caregivers');
+
+        if ($service->type === 'Layanan Paket') {
+            $service->load([
+                'serviceOptions' => fn($q) => $q->where('is_active', true)
+                    ->select(['id', 'service_id', 'option_name', 'duration', 'duration_unit', 'base_price', 'price_unit', 'description']),
+            ]);
+        }
+
+        return $this->success('Detail layanan berhasil diambil.', new ServiceResource($service));
+    }
+
     public function show(Service $service): JsonResponse
     {
         $service->load(['caregivers', 'serviceOptions']);
