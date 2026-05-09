@@ -10,7 +10,8 @@
         "darkaonline/l5-swagger": "^8.6",
         "guzzlehttp/guzzle": "^7.0.1",
         "laravel/framework": "^10.0",
-        "laravel/tinker": "^2.8"
+        "laravel/tinker": "^2.8",
+        "pusher/pusher-php-server": "^7.2"
     },
     "require-dev": {
         "spatie/laravel-ignition": "^2.0",

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Caregiver;
 
+use App\Events\DataUpdated; 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CaregiverScheduleRequest;
 use App\Http\Resources\Admin\CaregiverScheduleDetailResource;
