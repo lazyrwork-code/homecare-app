@@ -60,6 +60,28 @@ Route::get('/test-config', function () {
         'cluster' => config('broadcasting.connections.pusher.options.cluster'),
     ]);
 });
+
+Route::get('/test-pusher-direct', function () {
+    try {
+        $pusher = new \Pusher\Pusher(
+            config('broadcasting.connections.pusher.key'),
+            config('broadcasting.connections.pusher.secret'),
+            config('broadcasting.connections.pusher.app_id'),
+            [
+                'cluster' => config('broadcasting.connections.pusher.options.cluster'),
+                'useTLS'  => true,
+            ]
+        );
+
+        $result = $pusher->trigger('homecare-channel', 'data.updated', [
+            'test' => 'hello dari staging!'
+        ]);
+
+        return response()->json(['result' => $result]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+});
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
