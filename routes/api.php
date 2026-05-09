@@ -51,6 +51,15 @@ Route::get('/test-broadcast', function () {
     }
 });
 
+Route::get('/test-config', function () {
+    return response()->json([
+        'driver'  => config('broadcasting.default'),
+        'app_id'  => config('broadcasting.connections.pusher.app_id'),
+        'key'     => config('broadcasting.connections.pusher.key'),
+        'secret'  => substr(config('broadcasting.connections.pusher.secret'), 0, 5).'*****',
+        'cluster' => config('broadcasting.connections.pusher.options.cluster'),
+    ]);
+});
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
