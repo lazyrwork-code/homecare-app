@@ -33,6 +33,24 @@ Route::prefix('wilayah')->group(function () {
     Route::get('/fasyankes', [SatuSehatController::class, 'fasyankes']);
 });
 
+// TEMPORARY - hapus setelah test
+Route::get('/test-broadcast', function () {
+    try {
+        broadcast(new \App\Events\DataUpdated([
+            'type' => 'schedule.created',
+            'user_id' => 1,
+            'data' => ['test' => 'hello dari staging!'],
+        ]));
+
+        return response()->json([
+            'message' => 'broadcast fired!',
+            'driver'  => config('broadcasting.default'),
+        ]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+});
+
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
