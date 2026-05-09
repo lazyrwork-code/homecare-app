@@ -41,14 +41,43 @@ Route::get('/test-broadcast', function () {
             'user_id' => 1,
             'data' => ['test' => 'hello dari staging!'],
         ]));
-
-        return response()->json([
-            'message' => 'broadcast fired!',
-            'driver'  => config('broadcasting.default'),
-        ]);
+        $broadcastResult = 'ok';
     } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
+        $broadcastResult = $e->getMessage();
     }
+
+    try {
+        $pusher = new \Pusher\Pusher(
+            config('broadcasting.connections.pusher.key'),
+            config('broadcasting.connections.pusher.secret'),
+            config('broadcasting.connections.pusher.app_id'),
+            [
+                'cluster' => config('broadcasting.connections.pusher.options.cluster'),
+                'useTLS'  => true,
+            ]
+        );
+        $directResult = $pusher->trigger('homecare-channel', 'data.updated', ['test' => 'direct dari staging!']);
+    } catch (\Exception $e) {
+        $directResult = $e->getMessage();
+    }
+
+    try {
+        $ping = \Illuminate\Support\Facades\Http::get('https://api.pusherapp.com')->status();
+    } catch (\Exception $e) {
+        $ping = $e->getMessage();
+    }
+
+    return response()->json([
+        'driver'           => config('broadcasting.default'),
+        'app_id'           => config('broadcasting.connections.pusher.app_id'),
+        'key'              => config('broadcasting.connections.pusher.key'),
+        'secret'           => substr(config('broadcasting.connections.pusher.secret'), 0, 5).'*****',
+        'cluster'          => config('broadcasting.connections.pusher.options.cluster'),
+        'pusher_version'   => \Pusher\Pusher::VERSION,
+        'ping_pusher'      => $ping,
+        'broadcast_result' => $broadcastResult,
+        'direct_result'    => $directResult,
+    ]);
 });
 
 Route::get('/test-config', function () {
