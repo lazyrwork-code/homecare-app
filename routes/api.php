@@ -82,6 +82,18 @@ Route::get('/test-pusher-direct', function () {
         return response()->json(['error' => $e->getMessage()]);
     }
 });
+
+Route::get('/test-ping-pusher', function () {
+    try {
+        $response = \Illuminate\Support\Facades\Http::get('https://api.pusherapp.com');
+        return response()->json([
+            'status' => $response->status(),
+            'ok'     => $response->ok(),
+        ]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+});
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
