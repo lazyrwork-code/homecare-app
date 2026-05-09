@@ -70,6 +70,7 @@ Route::get('/test-pusher-direct', function () {
             [
                 'cluster' => config('broadcasting.connections.pusher.options.cluster'),
                 'useTLS'  => true,
+                'debug'   => true,
             ]
         );
 
@@ -77,9 +78,17 @@ Route::get('/test-pusher-direct', function () {
             'test' => 'hello dari staging!'
         ]);
 
-        return response()->json(['result' => $result]);
+        return response()->json([
+            'result' => $result,
+            'app_id' => config('broadcasting.connections.pusher.app_id'),
+            'key'    => config('broadcasting.connections.pusher.key'),
+            'cluster'=> config('broadcasting.connections.pusher.options.cluster'),
+        ]);
     } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
+        return response()->json([
+            'error'   => $e->getMessage(),
+            'class'   => get_class($e),
+        ]);
     }
 });
 
