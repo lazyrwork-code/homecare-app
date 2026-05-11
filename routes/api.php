@@ -37,9 +37,9 @@ Route::prefix('wilayah')->group(function () {
 Route::get('/test-broadcast', function () {
     try {
         broadcast(new \App\Events\DataUpdated([
-            'type' => 'schedule.created',
+            'type'    => 'schedule.created',
             'user_id' => 1,
-            'data' => ['test' => 'hello dari staging!'],
+            'data'    => ['test' => 'hello dari staging!'],
         ]));
         $broadcastResult = 'ok';
     } catch (\Exception $e) {
@@ -102,60 +102,51 @@ Route::get('/test-pusher-direct', function () {
                 'debug'   => true,
             ]
         );
-
-        $result = $pusher->trigger('homecare-channel', 'data.updated', [
-            'test' => 'hello dari staging!'
-        ]);
-
+        $result = $pusher->trigger('homecare-channel', 'data.updated', ['test' => 'hello dari staging!']);
         return response()->json([
-            'result' => $result,
-            'app_id' => config('broadcasting.connections.pusher.app_id'),
-            'key'    => config('broadcasting.connections.pusher.key'),
-            'cluster'=> config('broadcasting.connections.pusher.options.cluster'),
+            'result'  => $result,
+            'app_id'  => config('broadcasting.connections.pusher.app_id'),
+            'key'     => config('broadcasting.connections.pusher.key'),
+            'cluster' => config('broadcasting.connections.pusher.options.cluster'),
         ]);
     } catch (\Exception $e) {
-        return response()->json([
-            'error'   => $e->getMessage(),
-            'class'   => get_class($e),
-        ]);
+        return response()->json(['error' => $e->getMessage(), 'class' => get_class($e)]);
     }
 });
 
 Route::get('/test-ping-pusher', function () {
     try {
         $response = \Illuminate\Support\Facades\Http::get('https://api.pusherapp.com');
-        return response()->json([
-            'status' => $response->status(),
-            'ok'     => $response->ok(),
-        ]);
+        return response()->json(['status' => $response->status(), 'ok' => $response->ok()]);
     } catch (\Exception $e) {
         return response()->json(['error' => $e->getMessage()]);
     }
 });
+
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
 Route::middleware('api.key')->group(function () {
 
     // ------------------------------------------
-    // Public Information (no user auth required)
+    // Public Information
     // ------------------------------------------
     Route::prefix('information')->group(function () {
-        Route::get('berita', [InformationController::class, 'articles']);
-        Route::get('kebijakan-privasi', [InformationController::class, 'privacyPolicy']);
-        Route::get('faq', [InformationController::class, 'faqs']);
-        Route::get('metode-pembayaran', [InformationController::class, 'paymentMethods']);
-        Route::get('syarat-ketentuan', [InformationController::class, 'termsConditions']);
+        Route::get('berita',              [InformationController::class, 'articles']);
+        Route::get('kebijakan-privasi',   [InformationController::class, 'privacyPolicy']);
+        Route::get('faq',                 [InformationController::class, 'faqs']);
+        Route::get('metode-pembayaran',   [InformationController::class, 'paymentMethods']);
+        Route::get('syarat-ketentuan',    [InformationController::class, 'termsConditions']);
     });
 
     // ------------------------------------------
-    // Public Customer Service (no user auth required)
+    // Public Customer Service
     // ------------------------------------------
     Route::prefix('customer-service')->group(function () {
-        Route::get('/', [CustomerServiceController::class, 'index']);
-        Route::get('/active', [CustomerServiceController::class, 'active']);
-        Route::get('/whatsapp', [CustomerServiceController::class, 'whatsappRedirect']);
-        Route::get('/{id}', [CustomerServiceController::class, 'show']);
+        Route::get('/',          [CustomerServiceController::class, 'index']);
+        Route::get('/active',    [CustomerServiceController::class, 'active']);
+        Route::get('/whatsapp',  [CustomerServiceController::class, 'whatsappRedirect']);
+        Route::get('/{id}',      [CustomerServiceController::class, 'show']);
     });
 
     // ------------------------------------------
@@ -163,52 +154,44 @@ Route::middleware('api.key')->group(function () {
     // ------------------------------------------
     Route::prefix('pengguna')->group(function () {
 
-        // Public auth endpoints
-        Route::post('register', [PenggunaAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize');
-        Route::post('request-otp', [PenggunaAuthController::class, 'requestOtp'])->middleware('throttle:10,1');
-        Route::post('verify-otp', [PenggunaAuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
-        Route::post('login', [PenggunaAuthController::class, 'login'])->middleware('throttle:10,1');
-        Route::post('login/google', [PenggunaAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
-        Route::get('terms', [PenggunaAuthController::class, 'terms']);
-        Route::post('forgot-password', [PenggunaAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-        Route::post('verify-forgot-password-otp', [PenggunaAuthController::class, 'verifyForgotPasswordOtp']);
-        Route::post('reset-password', [PenggunaAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
-        Route::get('ping', [PingController::class, 'index']);
+        Route::post('register',                     [PenggunaAuthController::class, 'register'])->middleware('throttle:5,1', 'sanitize');
+        Route::post('request-otp',                  [PenggunaAuthController::class, 'requestOtp'])->middleware('throttle:10,1');
+        Route::post('verify-otp',                   [PenggunaAuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
+        Route::post('login',                        [PenggunaAuthController::class, 'login'])->middleware('throttle:10,1');
+        Route::post('login/google',                 [PenggunaAuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1');
+        Route::get('terms',                         [PenggunaAuthController::class, 'terms']);
+        Route::post('forgot-password',              [PenggunaAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+        Route::post('verify-forgot-password-otp',   [PenggunaAuthController::class, 'verifyForgotPasswordOtp']);
+        Route::post('reset-password',               [PenggunaAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+        Route::get('ping',                          [PingController::class, 'index']);
 
-        // Protected endpoints (user must be logged in)
         Route::middleware('auth.pengguna', 'sanitize')->group(function () {
-            Route::post('logout', [PenggunaAuthController::class, 'logout']);
-            Route::get('profile', [PenggunaProfileController::class, 'show']);
-            Route::match(['PUT', 'POST'], 'profile', [PenggunaProfileController::class, 'update']);
-            Route::post('profile/photo', [PenggunaProfileController::class, 'updatePhoto']);
-            Route::delete('profile/photo', [PenggunaProfileController::class, 'deletePhoto']);
-            Route::post('account', [PenggunaProfileController::class, 'destroy']);
-            Route::post('profile/change-password', [PenggunaProfileController::class, 'changePassword']);
+            Route::post('logout',                               [PenggunaAuthController::class, 'logout']);
+            Route::get('profile',                              [PenggunaProfileController::class, 'show']);
+            Route::match(['PUT', 'POST'], 'profile',           [PenggunaProfileController::class, 'update']);
+            Route::post('profile/photo',                       [PenggunaProfileController::class, 'updatePhoto']);
+            Route::delete('profile/photo',                     [PenggunaProfileController::class, 'deletePhoto']);
+            Route::post('account',                             [PenggunaProfileController::class, 'destroy']);
+            Route::post('profile/change-password',             [PenggunaProfileController::class, 'changePassword']);
 
-            // Patient Data
-            Route::get('patient-data', [PatientDataController::class, 'index']);
-            Route::get('patient-data/relationships', [PatientDataController::class, 'relationships']);
-            Route::post('patient-data', [PatientDataController::class, 'store']);
-            Route::get('patient-data/{patientData}', [PatientDataController::class, 'show']);
+            Route::get('patient-data',                         [PatientDataController::class, 'index']);
+            Route::get('patient-data/relationships',           [PatientDataController::class, 'relationships']);
+            Route::post('patient-data',                        [PatientDataController::class, 'store']);
+            Route::get('patient-data/{patientData}',           [PatientDataController::class, 'show']);
             Route::match(['PUT', 'POST'], 'patient-data/{patientData}', [PatientDataController::class, 'update']);
-            Route::delete('patient-data/{patientData}', [PatientDataController::class, 'destroy']);
+            Route::delete('patient-data/{patientData}',        [PatientDataController::class, 'destroy']);
 
-            // Orders
-            Route::get('orders', [OrderController::class, 'index']);
-            Route::post('orders', [OrderController::class, 'store']);
-            Route::get('orders/{id}', [OrderController::class, 'show']);
-            Route::get('orders/{id}/status', [OrderController::class, 'status']);
-            Route::put('orders/{id}', [OrderController::class, 'update']);
-            Route::post('orders/{id}/cancel', [OrderController::class, 'cancel']);
+            Route::get('orders',                               [OrderController::class, 'index']);
+            Route::post('orders',                              [OrderController::class, 'store']);
+            Route::get('orders/{id}',                          [OrderController::class, 'show']);
+            Route::get('orders/{id}/status',                   [OrderController::class, 'status']);
+            Route::put('orders/{id}',                          [OrderController::class, 'update']);
+            Route::post('orders/{id}/cancel',                  [OrderController::class, 'cancel']);
+            Route::get('orders/{orderId}/visit-notes',         [VisitNoteController::class, 'getByOrder']);
+            Route::post('orders/{orderId}/ratings',            [RatingController::class, 'storeUserToCaregiver']);
 
-            // CK002 - Visit Notes untuk Pengguna
-            Route::get('orders/{orderId}/visit-notes', [VisitNoteController::class, 'getByOrder']);
-
-            // Rating
-            Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeUserToCaregiver']);
-
-            Route::get('layanan', [ServiceController::class, 'publicIndex']);
-            Route::get('layanan/{service}', [ServiceController::class, 'publicShow']);
+            Route::get('layanan',                              [ServiceController::class, 'publicIndex']);
+            Route::get('layanan/{service}',                    [ServiceController::class, 'publicShow']);
         });
     });
 
@@ -217,89 +200,78 @@ Route::middleware('api.key')->group(function () {
     // ------------------------------------------
     Route::prefix('caregiver')->group(function () {
 
-        // Public auth endpoints
-        Route::post('login', [CaregiverAuthController::class, 'login']);
-        Route::post('forgot-password', [CaregiverAuthController::class, 'forgotPassword']);
-        Route::post('reset-password', [CaregiverAuthController::class, 'resetPassword']);
-        Route::post('verify-forgot-password-otp', [CaregiverAuthController::class, 'verifyForgotPasswordOtp']);
+        Route::post('login',                        [CaregiverAuthController::class, 'login']);
+        Route::post('forgot-password',              [CaregiverAuthController::class, 'forgotPassword']);
+        Route::post('reset-password',               [CaregiverAuthController::class, 'resetPassword']);
+        Route::post('verify-forgot-password-otp',   [CaregiverAuthController::class, 'verifyForgotPasswordOtp']);
 
-        // Protected endpoints (caregiver must be logged in)
-        Route::middleware('auth.caregiver', 'sanitize')->group(function () {
-            Route::post('logout', [CaregiverAuthController::class, 'logout']);
-            Route::get('profile', [CaregiverProfileController::class, 'show']);
-            Route::match(['PUT', 'POST'], 'profile', [CaregiverProfileController::class, 'update']);
-            Route::put('profile/address', [CaregiverProfileController::class, 'updateAddress']);
-            Route::post('profile/photo', [CaregiverProfileController::class, 'updatePhoto']);
-            Route::post('profile/change-password', [CaregiverProfileController::class, 'changePassword']);
-            Route::post('account', [CaregiverProfileController::class, 'destroy']);
-
-            // CK003 - Visit Notes untuk Caregiver
-            Route::get('visit-notes', [VisitNoteController::class, 'caregiverIndex']);
-            Route::get('visit-notes/{id}', [VisitNoteController::class, 'caregiverShow']);
-            Route::post('visit-notes', [VisitNoteController::class, 'caregiverStore']);
-            Route::put('visit-notes/{id}', [VisitNoteController::class, 'caregiverUpdate']);
-
-            // Rating
-            Route::post('orders/{orderId}/ratings', [RatingController::class, 'storeCaregiverToUser']);
-
-            Route::prefix('schedules')->group(function () {
-                Route::get('/',                      [CaregiverScheduleController::class, 'index']);
-                Route::patch('/',                    [CaregiverScheduleController::class, 'toggleCaregiver']);
-                Route::post('/shifts',               [CaregiverScheduleController::class, 'store']);
-                Route::match(['PUT', 'POST'], '/shifts/{scheduleId}',   [CaregiverScheduleController::class, 'update']);
-                Route::delete('/shifts/{scheduleId}',[CaregiverScheduleController::class, 'destroy']);
-                Route::patch('/shifts/{scheduleId}', [CaregiverScheduleController::class, 'toggleShift']);
-                Route::patch('/days/{day}',          [CaregiverScheduleController::class, 'toggleDay']);
-            });
-            
-            Route::get('layanan', [ServiceController::class, 'publicIndex']);
-            Route::get('layanan/{service}', [ServiceController::class, 'publicShow']);
-
-        });
-
-        Route::get('keahlian', [KeahlianController::class, 'index']);
+        Route::get('keahlian',  [KeahlianController::class, 'index']);
         Route::post('keahlian', [KeahlianController::class, 'store']);
 
-    });
+        Route::middleware('auth.caregiver', 'sanitize')->group(function () {
+            Route::post('logout',                               [CaregiverAuthController::class, 'logout']);
+            Route::get('profile',                              [CaregiverProfileController::class, 'show']);
+            Route::match(['PUT', 'POST'], 'profile',           [CaregiverProfileController::class, 'update']);
+            Route::put('profile/address',                      [CaregiverProfileController::class, 'updateAddress']);
+            Route::post('profile/photo',                       [CaregiverProfileController::class, 'updatePhoto']);
+            Route::post('profile/change-password',             [CaregiverProfileController::class, 'changePassword']);
+            Route::post('account',                             [CaregiverProfileController::class, 'destroy']);
 
-    // ------------------------------------------
-    // Caregiver Service (layanan yang dikuasai)
-    // ------------------------------------------
-    Route::prefix('caregiver')->group(function () {
-        Route::get('layanan', [CaregiverServiceController::class, 'index']);
-        Route::put('layanan', [CaregiverServiceController::class, 'update']);
+            Route::get('visit-notes',                          [VisitNoteController::class, 'caregiverIndex']);
+            Route::get('visit-notes/{id}',                     [VisitNoteController::class, 'caregiverShow']);
+            Route::post('visit-notes',                         [VisitNoteController::class, 'caregiverStore']);
+            Route::put('visit-notes/{id}',                     [VisitNoteController::class, 'caregiverUpdate']);
+
+            Route::post('orders/{orderId}/ratings',            [RatingController::class, 'storeCaregiverToUser']);
+
+            Route::prefix('schedules')->group(function () {
+                Route::get('/',                                         [CaregiverScheduleController::class, 'index']);
+                Route::patch('/',                                       [CaregiverScheduleController::class, 'toggleCaregiver']);
+                Route::post('/shifts',                                  [CaregiverScheduleController::class, 'store']);
+                Route::match(['PUT', 'POST'], '/shifts/{scheduleId}',   [CaregiverScheduleController::class, 'update']);
+                Route::delete('/shifts/{scheduleId}',                   [CaregiverScheduleController::class, 'destroy']);
+                Route::patch('/shifts/{scheduleId}',                    [CaregiverScheduleController::class, 'toggleShift']);
+                Route::patch('/days/{day}',                             [CaregiverScheduleController::class, 'toggleDay']);
+            });
+
+            // Layanan caregiver — dipindah ke sini dari luar middleware
+            Route::prefix('layanan')->group(function () {
+                Route::get('/',           [CaregiverServiceController::class, 'index']);
+                Route::get('/{service}',  [CaregiverServiceController::class, 'show']);
+                Route::put('/{service}',  [CaregiverServiceController::class, 'update']);
+            });
+        });
     });
 
     // ------------------------------------------
     // Addresses & Chat (semua role)
     // ------------------------------------------
     Route::middleware(['auth.any', 'sanitize'])->group(function () {
-        Route::get('addresses', [AddressController::class, 'index']);
-        Route::post('addresses', [AddressController::class, 'store']);
-        Route::get('addresses/{address}', [AddressController::class, 'show']);
-        Route::put('addresses/{address}', [AddressController::class, 'update']);
+        Route::get('addresses',              [AddressController::class, 'index']);
+        Route::post('addresses',             [AddressController::class, 'store']);
+        Route::get('addresses/{address}',    [AddressController::class, 'show']);
+        Route::put('addresses/{address}',    [AddressController::class, 'update']);
         Route::delete('addresses/{address}', [AddressController::class, 'destroy']);
     });
 
     Route::middleware(['auth.any', 'sanitize'])->prefix('chat')->group(function () {
-        Route::get('orders/{orderId}/conversation', [ChatController::class, 'getConversationByOrder']);
-        Route::get('conversations/{conversation}/messages', [ChatController::class, 'listMessages']);
-        Route::post('conversations/{conversation}/messages', [ChatController::class, 'sendMessage']);
-        Route::put('messages/{message}', [ChatController::class, 'updateMessage']);
-        Route::delete('messages/{message}', [ChatController::class, 'deleteMessage']);
-        Route::post('conversations/{conversation}/clear', [ChatController::class, 'clearConversationForSelf']);
+        Route::get('orders/{orderId}/conversation',             [ChatController::class, 'getConversationByOrder']);
+        Route::get('conversations/{conversation}/messages',     [ChatController::class, 'listMessages']);
+        Route::post('conversations/{conversation}/messages',    [ChatController::class, 'sendMessage']);
+        Route::put('messages/{message}',                        [ChatController::class, 'updateMessage']);
+        Route::delete('messages/{message}',                     [ChatController::class, 'deleteMessage']);
+        Route::post('conversations/{conversation}/clear',       [ChatController::class, 'clearConversationForSelf']);
     });
 
     // ------------------------------------------
-    // CK004 - Admin Visit Notes Endpoint Admin untuk Manajemen Catatan Kunjungan
-    // Menggunakan auth.any dengan pengecekan role di dalam controller
+    // CK004 - Admin Visit Notes
     // ------------------------------------------
     Route::middleware(['auth.any', 'sanitize'])->prefix('admin')->group(function () {
-        Route::get('visit-notes', [VisitNoteController::class, 'adminIndex']);
-        Route::get('visit-notes/{id}', [VisitNoteController::class, 'adminShow']);
-        Route::post('visit-notes', [VisitNoteController::class, 'adminStore']);
-        Route::put('visit-notes/{id}', [VisitNoteController::class, 'adminUpdate']);
-        Route::delete('visit-notes/{id}', [VisitNoteController::class, 'adminDestroy']);
+        Route::get('visit-notes',        [VisitNoteController::class, 'adminIndex']);
+        Route::get('visit-notes/{id}',   [VisitNoteController::class, 'adminShow']);
+        Route::post('visit-notes',       [VisitNoteController::class, 'adminStore']);
+        Route::put('visit-notes/{id}',   [VisitNoteController::class, 'adminUpdate']);
+        Route::delete('visit-notes/{id}',[VisitNoteController::class, 'adminDestroy']);
     });
 
 });

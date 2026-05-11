@@ -16,11 +16,6 @@ class User extends Authenticatable
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
         'username',
@@ -40,21 +35,11 @@ class User extends Authenticatable
         'auth_provider',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -65,26 +50,27 @@ class User extends Authenticatable
         ];
     }
 
-    // Di User model — tambahkan relasi region
     public function region()
     {
         return $this->belongsTo(Region::class, 'region_id');
     }
 
-    /**
-     * Get all addresses for this user.
-     */
     public function addresses(): MorphMany
     {
         return $this->morphMany(Address::class, 'addressable');
     }
 
-    // Layanan yang dikuasai caregiver
+    // Layanan yang dikuasai caregiver — tambah custom_price di pivot
     public function services()
     {
-        return $this->belongsToMany(Service::class, 'caregiver_services', 'caregiver_id', 'service_id')
-                    ->withPivot('is_active')
-                    ->withTimestamps();
+        return $this->belongsToMany(
+            Service::class,
+            'caregiver_services',
+            'caregiver_id',
+            'service_id'
+        )
+        ->withPivot('is_active', 'custom_price')
+        ->withTimestamps();
     }
 
     public function caregiverProfile()
@@ -92,7 +78,6 @@ class User extends Authenticatable
         return $this->hasOne(CaregiverProfile::class, 'user_id');
     }
 
-    // Harga khusus caregiver
     public function caregiverPrices()
     {
         return $this->hasMany(CaregiverServicePrice::class, 'caregiver_id');
@@ -144,7 +129,7 @@ class User extends Authenticatable
     {
         return $query->where(function ($q) {
             $q->where(fn($q) => $q->where('role_id', 2)->where('role', 'cs'))
-            ->orWhere('role_id', 4);
+              ->orWhere('role_id', 4);
         });
     }
 

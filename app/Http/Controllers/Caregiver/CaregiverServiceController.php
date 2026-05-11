@@ -3,59 +3,100 @@
 namespace App\Http\Controllers\Caregiver;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Caregiver\UpdateCaregiverServiceRequest;
+use App\Http\Resources\Caregiver\CaregiverServiceResource;
 use App\Models\Service;
+use App\Repositories\CaregiverServiceRepository;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CaregiverServiceController extends Controller
 {
-    /**
-     * @OA\Get(
-     *     path="/api/api/caregiver/layanan",
-     *     tags={"Caregiver - Layanan"},
-     *     summary="Daftar layanan yang tersedia dan terpilih (caregiver)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(response=200, description="OK")
-     * )
-     */
-    public function index()
-    {
-        $services = Service::where('is_active', true)->get();
-        $selectedIds = Auth::user()->services()->pluck('service_id')->toArray();
+    use ApiResponse;
 
-        return response()->json([
-            'services'     => $services,
-            'selected_ids' => $selectedIds,
+    public function __construct(
+        private readonly CaregiverServiceRepository $repository
+    ) {}
+
+    /**
+     * GET /api/caregiver/layanan?filter=all|active|inactive
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+        $filter    = $request->query('filter', 'all');
+
+        $services = $this->repository->getByCaregiver($caregiver, $filter);
+        $counts   = $this->repository->getCounts($caregiver);
+
+        return $this->success('Daftar layanan berhasil diambil.', [
+            'meta' => $counts,
+            'data' => CaregiverServiceResource::collection($services),
         ]);
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/api/caregiver/layanan",
-     *     tags={"Caregiver - Layanan"},
-     *     summary="Perbarui layanan yang dipilih caregiver",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\RequestBody(
-     *         @OA\JsonContent(
-     *             @OA\Property(property="service_ids", type="array", @OA\Items(type="integer"))
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="OK")
-     * )
+     * GET /api/caregiver/layanan/{service}
      */
-    public function update(Request $request)
+    public function show(Request $request, Service $service): JsonResponse
     {
-        $request->validate([
-            'service_ids'   => 'nullable|array',
-            'service_ids.*' => 'exists:services,id',
-        ]);
+        $caregiver = $request->attributes->get('caregiver_user');
+        $found     = $this->repository->findByCaregiver($caregiver, $service->id);
 
-        $serviceIds = $request->service_ids ?? [];
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
 
-        Auth::user()->services()->sync(
-            collect($serviceIds)->mapWithKeys(fn($id) => [$id => ['is_active' => true]])
+        return $this->success(
+            'Detail layanan berhasil diambil.',
+            new CaregiverServiceResource($found)
         );
+    }
 
-        return response()->json(['message' => 'Layanan berhasil diupdate.']);
+    /**
+     * PUT /api/caregiver/layanan/{service}
+     */
+    public function update(UpdateCaregiverServiceRequest $request, Service $service): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+        $data      = $request->validated();
+
+        $found = $this->repository->findByCaregiver($caregiver, $service->id);
+
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
+
+        // Validasi harga Layanan Langsung
+        if ($service->type === 'Layanan Langsung') {
+            if ($data['custom_price'] < $service->base_price) {
+                return $this->error(
+                    'Tarif tidak boleh lebih rendah dari harga standar yang ditentukan.',
+                    422
+                );
+            }
+        }
+
+        // Validasi harga per option Layanan Paket
+        if ($service->type === 'Layanan Paket' && !empty($data['options'])) {
+            $service->load('serviceOptions');
+            foreach ($data['options'] as $optionData) {
+                $option = $service->serviceOptions->find($optionData['id']);
+                if ($option && $optionData['custom_price'] < $option->base_price) {
+                    return $this->error(
+                        "Tarif paket \"{$option->option_name}\" tidak boleh lebih rendah dari harga standar.",
+                        422
+                    );
+                }
+            }
+        }
+
+        $updated = $this->repository->update($caregiver, $service, $data);
+
+        return $this->success(
+            'Layanan berhasil diperbarui.',
+            new CaregiverServiceResource($updated)
+        );
     }
 }

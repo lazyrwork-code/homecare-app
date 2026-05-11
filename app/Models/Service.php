@@ -30,6 +30,7 @@ class Service extends Model
         return $this->hasMany(ServiceOption::class);
     }
 
+    // Tambah custom_price di pivot
     public function caregivers()
     {
         return $this->belongsToMany(
@@ -37,6 +38,8 @@ class Service extends Model
             'caregiver_services',
             'service_id',
             'caregiver_id'
-        )->withPivot('is_active')->withTimestamps();
+        )
+        ->withPivot('is_active', 'custom_price')
+        ->withTimestamps();
     }
 }
