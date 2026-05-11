@@ -236,9 +236,11 @@ Route::middleware('api.key')->group(function () {
 
             // Layanan caregiver — dipindah ke sini dari luar middleware
             Route::prefix('layanan')->group(function () {
-                Route::get('/',           [CaregiverServiceController::class, 'index']);
-                Route::get('/{service}',  [CaregiverServiceController::class, 'show']);
-                Route::put('/{service}',  [CaregiverServiceController::class, 'update']);
+                Route::get('/',                         [CaregiverServiceController::class, 'index']);
+                Route::get('/{service}',                [CaregiverServiceController::class, 'show']);
+                Route::put('/{service}/langsung',       [CaregiverServiceController::class, 'updateLangsung']);
+                Route::put('/{service}/paket',          [CaregiverServiceController::class, 'updatePaket']);
+                Route::put('/{service}/paket/{option}', [CaregiverServiceController::class, 'updatePaketOption']);
             });
         });
     });

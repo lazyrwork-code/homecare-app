@@ -229,6 +229,37 @@ const router = createRouter({
       component: () => import('../components/forms/Address/AddressEdit.vue'),
       meta: { title: 'Address Edit', requiresAuth: true },
     },
+    // Section: Rekap Layanan
+    {
+      path: '/layanan/rekap-caregiver',
+      name: 'RekapCaregiver',
+      component: () => import('../views/Tables/RekapCaregiver.vue'),
+      meta: { title: 'Rekap Caregiver', requiresAuth: true },
+    },
+    {
+      path: '/layanan/rekap-caregiver/:id',
+      name: 'RekapCaregiverDetail',
+      component: () => import('../views/Tables/RekapCaregiverDetail.vue'),
+      meta: { title: 'Detail Rekap Caregiver', requiresAuth: true },
+    },
+    {
+      path: '/layanan/rekap-layanan',
+      name: 'RekapLayanan',
+      component: () => import('../views/Tables/RekapLayanan.vue'),
+      meta: { title: 'Rekap Layanan', requiresAuth: true },
+    },
+    {
+      path: '/layanan/rekap-layanan/:id',
+      name: 'RekapLayananDetail',
+      component: () => import('../views/Tables/RekapLayananDetail.vue'),
+      meta: { title: 'Detail Rekap Layanan', requiresAuth: true },
+    },
+    {
+      path: '/layanan/rekap-layanan/:serviceId/caregiver/:caregiverId',
+      name: 'RekapLayananDetailPaket',
+      component: () => import('../views/Tables/RekapLayananDetailPaket.vue'),
+      meta: { title: 'Detail Paket Caregiver', requiresAuth: true },
+    },
     //Section: Address Management
     {
       path: '/layanan',

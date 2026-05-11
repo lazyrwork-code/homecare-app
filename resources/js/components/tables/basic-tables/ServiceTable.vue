@@ -4,8 +4,10 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 
-const emit = defineEmits(['add', 'view'])
+const emit = defineEmits(['add'])
 
 // ── Data ──────────────────────────────────────────────────
 const allItems = ref([])
@@ -525,7 +527,7 @@ const getHargaMinimum = (s) => {
               <!-- Aksi -->
               <td class="px-5 py-4 sm:px-6">
                 <button
-                  @click="$emit('view', s)"
+                  @click="router.push(`/layanan/${s.id}`)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition"
                   title="Lihat"
                 >

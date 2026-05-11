@@ -117,4 +117,41 @@ class CaregiverServiceRepository
 
         return $this->findByCaregiver($caregiver, $service->id);
     }
+
+    public function updateLangsung(User $caregiver, Service $service, array $data): Service
+    {
+        $caregiver->services()->updateExistingPivot($service->id, [
+            'is_active'    => $data['is_active'],
+            'custom_price' => $data['custom_price'],
+        ]);
+
+        return $this->findByCaregiver($caregiver, $service->id);
+    }
+
+    public function updatePaket(User $caregiver, Service $service, array $data): Service
+    {
+        // Update status di pivot level service
+        $caregiver->services()->updateExistingPivot($service->id, [
+            'is_active' => $data['is_active'],
+        ]);
+
+        // Update harga & status per option
+        foreach ($data['options'] as $optionData) {
+            CaregiverServicePrice::updateOrCreate(
+                [
+                    'caregiver_id'      => $caregiver->id,
+                    'service_option_id' => $optionData['id'],
+                ],
+                [
+                    'custom_price' => $optionData['custom_price'],
+                ]
+            );
+
+            $service->serviceOptions()
+                ->where('id', $optionData['id'])
+                ->update(['is_active' => $optionData['is_active']]);
+        }
+
+        return $this->findByCaregiver($caregiver, $service->id);
+    }
 }

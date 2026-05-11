@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Caregiver;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Caregiver\UpdateCaregiverServiceRequest;
+use App\Http\Requests\Caregiver\UpdateLangsungRequest;
+use App\Http\Requests\Caregiver\UpdatePaketRequest;
 use App\Http\Resources\Caregiver\CaregiverServiceResource;
 use App\Models\Service;
 use App\Repositories\CaregiverServiceRepository;
@@ -19,9 +21,6 @@ class CaregiverServiceController extends Controller
         private readonly CaregiverServiceRepository $repository
     ) {}
 
-    /**
-     * GET /api/caregiver/layanan?filter=all|active|inactive
-     */
     public function index(Request $request): JsonResponse
     {
         $caregiver = $request->attributes->get('caregiver_user');
@@ -36,9 +35,6 @@ class CaregiverServiceController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/caregiver/layanan/{service}
-     */
     public function show(Request $request, Service $service): JsonResponse
     {
         $caregiver = $request->attributes->get('caregiver_user');
@@ -48,55 +44,90 @@ class CaregiverServiceController extends Controller
             return $this->error('Layanan tidak ditemukan.', 404);
         }
 
-        return $this->success(
-            'Detail layanan berhasil diambil.',
-            new CaregiverServiceResource($found)
-        );
+        return $this->success('Detail layanan berhasil diambil.', new CaregiverServiceResource($found));
     }
 
-    /**
-     * PUT /api/caregiver/layanan/{service}
-     */
+    // method lama — tetap ada untuk backward compatibility
     public function update(UpdateCaregiverServiceRequest $request, Service $service): JsonResponse
     {
         $caregiver = $request->attributes->get('caregiver_user');
         $data      = $request->validated();
 
         $found = $this->repository->findByCaregiver($caregiver, $service->id);
-
         if (!$found) {
             return $this->error('Layanan tidak ditemukan.', 404);
         }
 
-        // Validasi harga Layanan Langsung
-        if ($service->type === 'Layanan Langsung') {
-            if ($data['custom_price'] < $service->base_price) {
+        if ($service->type !== 'Layanan Langsung') {
+            return $this->error('Gunakan endpoint /langsung untuk layanan ini.', 422);
+        }
+
+        if ($data['custom_price'] < $service->base_price) {
+            return $this->error('Tarif tidak boleh lebih rendah dari harga standar.', 422);
+        }
+
+        $updated = $this->repository->update($caregiver, $service, $data);
+
+        return $this->success('Layanan berhasil diperbarui.', new CaregiverServiceResource($updated));
+    }
+
+    /**
+     * PUT /api/caregiver/layanan/{service}/langsung
+     */
+    public function updateLangsung(UpdateLangsungRequest $request, Service $service): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+        $data      = $request->validated();
+
+        $found = $this->repository->findByCaregiver($caregiver, $service->id);
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
+
+        if ($service->type !== 'Layanan Langsung') {
+            return $this->error('Layanan ini bukan tipe Layanan Langsung.', 422);
+        }
+
+        if ($data['custom_price'] < $service->base_price) {
+            return $this->error('Tarif tidak boleh lebih rendah dari harga standar yang ditentukan.', 422);
+        }
+
+        $updated = $this->repository->updateLangsung($caregiver, $service, $data);
+
+        return $this->success('Layanan langsung berhasil diperbarui.', new CaregiverServiceResource($updated));
+    }
+
+    /**
+     * PUT /api/caregiver/layanan/{service}/paket
+     */
+    public function updatePaket(UpdatePaketRequest $request, Service $service): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+        $data      = $request->validated();
+
+        $found = $this->repository->findByCaregiver($caregiver, $service->id);
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
+
+        if ($service->type !== 'Layanan Paket') {
+            return $this->error('Layanan ini bukan tipe Layanan Paket.', 422);
+        }
+
+        // Validasi custom_price >= base_price per option
+        $service->load('serviceOptions');
+        foreach ($data['options'] as $optionData) {
+            $option = $service->serviceOptions->find($optionData['id']);
+            if ($option && $optionData['custom_price'] < $option->base_price) {
                 return $this->error(
-                    'Tarif tidak boleh lebih rendah dari harga standar yang ditentukan.',
+                    "Tarif paket \"{$option->option_name}\" tidak boleh lebih rendah dari harga standar.",
                     422
                 );
             }
         }
 
-        // Validasi harga per option Layanan Paket
-        if ($service->type === 'Layanan Paket' && !empty($data['options'])) {
-            $service->load('serviceOptions');
-            foreach ($data['options'] as $optionData) {
-                $option = $service->serviceOptions->find($optionData['id']);
-                if ($option && $optionData['custom_price'] < $option->base_price) {
-                    return $this->error(
-                        "Tarif paket \"{$option->option_name}\" tidak boleh lebih rendah dari harga standar.",
-                        422
-                    );
-                }
-            }
-        }
+        $updated = $this->repository->updatePaket($caregiver, $service, $data);
 
-        $updated = $this->repository->update($caregiver, $service, $data);
-
-        return $this->success(
-            'Layanan berhasil diperbarui.',
-            new CaregiverServiceResource($updated)
-        );
+        return $this->success('Layanan paket berhasil diperbarui.', new CaregiverServiceResource($updated));
     }
 }

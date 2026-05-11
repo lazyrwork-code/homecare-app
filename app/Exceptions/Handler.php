@@ -26,6 +26,10 @@ class Handler extends ExceptionHandler
         if ($exception instanceof ModelNotFoundException) {
             $model = $exception->getModel();
 
+            \Log::error('ModelNotFoundException: ' . $model . ' | ' . $exception->getMessage(), [
+                'trace' => $exception->getTraceAsString()
+            ]);
+
             $messages = [
                 \App\Models\PatientData::class => 'Data pasien tidak ditemukan.',
                 \App\Models\Address::class     => 'Alamat tidak ditemukan.',
@@ -36,6 +40,8 @@ class Handler extends ExceptionHandler
             return response()->json([
                 'success' => false,
                 'message' => $message,
+                'debug_model' => $model,
+                'debug_trace' => $exception->getTrace()[0], // ← tambah ini
             ], 404);
         }
 
