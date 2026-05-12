@@ -7,7 +7,14 @@ import RekapCaregiverDetailTable from '@/components/tables/basic-tables/RekapCar
 
 const route  = useRoute()
 const router = useRouter()
-const handleEdit = (item) => router.push(`/layanan/rekap-caregiver/${route.params.id}/edit/${item.id}`)
+
+const handleEdit = (item) => {
+  if (item.type === 'Layanan Paket') {
+    router.push(`/layanan/rekap-layanan/${item.id}/caregiver/${route.params.id}`)
+  } else {
+    router.push(`/layanan/rekap-caregiver/${route.params.id}/edit/${item.id}`)
+  }
+}
 </script>
 
 <template>

@@ -200,6 +200,8 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
         Route::get('/rekap-layanan/{serviceId}/caregiver/{caregiverId}',     [CaregiverServiceRekapController::class, 'rekapLayananDetailPaket']);
         Route::get('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit', [CaregiverServiceRekapController::class, 'rekapLayananCaregiverEdit']);
         Route::put('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit', [CaregiverServiceRekapController::class, 'updateLayananCaregiver']);
+        Route::get('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit/{optionId}', [CaregiverServiceRekapController::class, 'rekapLayananOptionEdit']);
+        Route::put('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit/{optionId}', [CaregiverServiceRekapController::class, 'updateLayananOption']);
     });
 
     Route::get('/layanan/{service}',                   [ServiceController::class, 'show']);

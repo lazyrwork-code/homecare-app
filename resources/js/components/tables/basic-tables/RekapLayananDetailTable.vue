@@ -153,7 +153,7 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
           <tr class="border-b border-gray-200 dark:border-gray-700">
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400 cursor-pointer" @click="setSort('name')">Nama</p></th>
             <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Profesi</p></th>
-            <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Detail</p></th>
+            <th v-if="!isLayananPaket" class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Detail</p></th>
             <template v-if="isLayananPaket">
               <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Paket Aktif</p></th>
               <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Paket Nonaktif</p></th>
@@ -164,7 +164,7 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
           <tr v-if="loading">
-            <td :colspan="isLayananPaket ? 7 : 5" class="px-5 py-12 text-center text-sm text-gray-400">
+            <td :colspan="isLayananPaket ? 6 : 5" class="px-5 py-12 text-center text-sm text-gray-400">
               <div class="flex items-center justify-center gap-2">
                 <svg class="animate-spin h-5 w-5 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
                 Memuat data...
@@ -175,10 +175,9 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
             <tr v-for="(item, idx) in paginatedItems" :key="item.id ?? idx" class="border-t border-gray-100 dark:border-gray-800">
               <td class="px-5 py-4 sm:px-6"><span class="font-medium text-gray-800 text-theme-sm dark:text-white/90">{{ item.name }}</span></td>
               <td class="px-5 py-4 sm:px-6"><span class="text-gray-500 text-theme-sm dark:text-gray-400">{{ item.profession ?? '—' }}</span></td>
-              <td class="px-5 py-4 sm:px-6">
+              <td v-if="!isLayananPaket" class="px-5 py-4 sm:px-6">
                 <span class="text-gray-600 text-theme-sm dark:text-gray-300">
-                  <template v-if="!isLayananPaket">{{ item.custom_price ? `${formatRupiah(item.custom_price)} ${item.price_unit ?? ''}` : '—' }}</template>
-                  <template v-else>—</template>
+                  {{ item.custom_price ? `${formatRupiah(item.custom_price)} ${item.price_unit ?? ''}` : '—' }}
                 </span>
               </td>
               <template v-if="isLayananPaket">
@@ -209,7 +208,7 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
               </td>
             </tr>
             <tr v-if="paginatedItems.length === 0">
-              <td :colspan="isLayananPaket ? 7 : 5" class="px-5 py-10 text-center text-gray-400 text-theme-sm">{{ search || hasActiveFilter ? 'Tidak ada hasil yang cocok.' : 'Belum ada data caregiver.' }}</td>
+              <td :colspan="isLayananPaket ? 6 : 5" class="px-5 py-10 text-center text-gray-400 text-theme-sm">{{ search || hasActiveFilter ? 'Tidak ada hasil yang cocok.' : 'Belum ada data caregiver.' }}</td>
             </tr>
           </template>
         </tbody>

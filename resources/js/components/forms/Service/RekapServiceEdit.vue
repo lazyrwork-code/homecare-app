@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
@@ -9,65 +9,51 @@ import ComponentCard from '@/components/common/ComponentCard.vue'
 const route  = useRoute()
 const router = useRouter()
 
-// Deteksi konteks dari route name
 const isFromCaregiver = computed(() => route.name === 'RekapCaregiverEdit')
+const isLayananPaket  = computed(() => !isFromCaregiver.value && !!route.params.optionId)
+const isLayananPaketEdit = computed(() => route.name === 'RekapLayananPaketEdit')
+
+const apiBase = computed(() => {
+  if (isFromCaregiver.value) {
+    return `/admin/layanan/rekap-caregiver/${route.params.id}/${route.params.serviceId}`
+  } else if (isLayananPaketEdit.value) {
+    return `/admin/layanan/rekap-layanan/${route.params.serviceId}/caregiver/${route.params.caregiverId}/edit/${route.params.optionId}`
+  } else {
+    return `/admin/layanan/rekap-layanan/${route.params.serviceId}/caregiver/${route.params.caregiverId}/edit`
+  }
+})
 
 const breadcrumb = computed(() => isFromCaregiver.value
   ? { parent: 'Layanan', page: 'Rekap Caregiver' }
   : { parent: 'Layanan', page: 'Rekap Layanan' }
 )
 
-const apiBase = computed(() => {
-  if (isFromCaregiver.value) {
-    return `/admin/layanan/rekap-caregiver/${route.params.id}/${route.params.serviceId}`
-  } else {
-    return `/admin/layanan/rekap-layanan/${route.params.serviceId}/caregiver/${route.params.caregiverId}/edit`
-  }
-})
-
-// ── State ──────────────────────────────────────────────────
 const loading = ref(false)
 const saving  = ref(false)
-const item    = ref(null)
+const item    = ref<any>(null)
 
 const form = ref({
-  custom_price: null,
+  custom_price: null as number | null,
   is_active:    true,
 })
 
-const isLangsung  = computed(() => item.value?.type === 'Layanan Langsung')
+const isLangsung = computed(() => !isLayananPaketEdit.value && !isFromCaregiver.value || item.value?.type === 'Layanan Langsung')
 
-// Jika semua paket nonaktif → status dianggap nonaktif (read-only info)
-const allPaketNonaktif = computed(() => {
-  if (!item.value || isLangsung.value) return false
-  const total  = item.value.total_paket        ?? 0
-  const aktif  = item.value.total_paket_aktif  ?? 0
-  return total > 0 && aktif === 0
-})
+const effectiveStatus = computed(() => form.value.is_active)
 
-// Toggle hanya bisa aktif jika tidak semua paket nonaktif
-const effectiveStatus = computed(() => {
-  if (!isLangsung.value && allPaketNonaktif.value) return false
-  return form.value.is_active
-})
-
-// ── Format ─────────────────────────────────────────────────
-const formatRupiah = (v) =>
+const formatRupiah = (v: number | null) =>
   v == null ? '—' : new Intl.NumberFormat('id-ID', {
     style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
   }).format(v)
 
-// ── Fetch ──────────────────────────────────────────────────
 const fetchData = async () => {
   loading.value = true
   try {
-    const res = await axios.get(apiBase.value)
-    item.value  = res.data?.data ?? null
+    const res  = await axios.get(apiBase.value)
+    item.value = res.data?.data ?? null
     if (item.value) {
       form.value.custom_price = item.value.custom_price ?? item.value.standard_price ?? null
-      form.value.is_active    = isLangsung.value
-        ? !!item.value.is_active
-        : !!item.value.paket_is_active
+      form.value.is_active    = !!item.value.is_active
     }
   } catch (e) {
     console.error('Gagal load data', e)
@@ -76,14 +62,15 @@ const fetchData = async () => {
   }
 }
 
-// ── Save ───────────────────────────────────────────────────
 const handleSave = async () => {
   saving.value = true
   try {
-    await axios.put(apiBase.value, {
+    const payload: any = {
       custom_price: form.value.custom_price,
-      is_active:    effectiveStatus.value,
-    })
+      is_active:    form.value.is_active,
+    }
+
+    await axios.put(apiBase.value, payload)
     router.back()
   } catch (e) {
     console.error('Gagal simpan', e)
@@ -127,9 +114,7 @@ onMounted(fetchData)
           <!-- Tipe -->
           <div>
             <p class="text-xs text-gray-400 mb-1">Tipe Layanan</p>
-            <p class="text-sm text-gray-700 dark:text-gray-300">
-              {{ isLangsung ? 'Langsung' : 'Paket' }}
-            </p>
+            <p class="text-sm text-gray-700 dark:text-gray-300">{{ isLangsung ? 'Langsung' : 'Paket' }}</p>
           </div>
 
           <!-- Durasi -->
@@ -170,17 +155,13 @@ onMounted(fetchData)
               Tarif Caregiver<span class="text-error-500">*</span>
             </label>
             <div class="flex">
-              <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                Rp
-              </span>
+              <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">Rp</span>
               <input
                 v-model.number="form.custom_price"
                 type="number" min="0"
                 class="flex-1 rounded-none border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
               />
-              <span class="inline-flex items-center px-3 rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                {{ item.price_unit ?? 'Per Jam' }}
-              </span>
+              <span class="inline-flex items-center px-3 rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">{{ item.price_unit ?? 'Per Jam' }}</span>
             </div>
           </div>
 
@@ -199,23 +180,15 @@ onMounted(fetchData)
             </span>
             <button
               type="button"
-              @click="!allPaketNonaktif && (form.is_active = !form.is_active)"
-              :disabled="allPaketNonaktif"
-              :class="[
-                effectiveStatus ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-600',
-                allPaketNonaktif ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-              ]"
-              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none"
+              @click="form.is_active = !form.is_active"
+              :class="effectiveStatus ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-600'"
+              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer"
             >
               <span
                 :class="effectiveStatus ? 'translate-x-6' : 'translate-x-1'"
                 class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
               />
             </button>
-            <!-- Info jika semua paket nonaktif -->
-            <span v-if="allPaketNonaktif" class="text-[10px] text-error-500">
-              Semua paket nonaktif
-            </span>
           </div>
 
           <!-- Actions -->

@@ -266,9 +266,17 @@ const router = createRouter({
       component: () => import('../components/forms/Service/RekapServiceEdit.vue'),
       meta: { title: 'Ubah Layanan Caregiver', requiresAuth: true },
     },
+    // Layanan Langsung edit (tidak ada optionId)
     {
       path: '/layanan/rekap-layanan/:serviceId/caregiver/:caregiverId/edit',
       name: 'RekapLayananEdit',
+      component: () => import('../components/forms/Service/RekapServiceEdit.vue'),
+      meta: { title: 'Ubah Layanan Caregiver', requiresAuth: true },
+    },
+    // Layanan Paket edit (ada optionId)
+    {
+      path: '/layanan/rekap-layanan/:serviceId/caregiver/:caregiverId/edit/:optionId',
+      name: 'RekapLayananPaketEdit',
       component: () => import('../components/forms/Service/RekapServiceEdit.vue'),
       meta: { title: 'Ubah Layanan Caregiver', requiresAuth: true },
     },

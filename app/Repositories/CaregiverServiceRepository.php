@@ -79,19 +79,14 @@ class CaregiverServiceRepository
      */
     public function update(User $caregiver, Service $service, array $data): Service
     {
-        // Validasi custom_price >= base_price (Layanan Langsung)
         if ($service->type === 'Layanan Langsung') {
-            $pivotData = [
+            $caregiver->services()->updateExistingPivot($service->id, [
                 'is_active'    => $data['is_active'],
                 'custom_price' => $data['custom_price'],
-            ];
-
-            $caregiver->services()->updateExistingPivot($service->id, $pivotData);
+            ]);
         }
 
-        // Layanan Paket — update per option
         if ($service->type === 'Layanan Paket' && !empty($data['options'])) {
-            // Update status di pivot (level service)
             $caregiver->services()->updateExistingPivot($service->id, [
                 'is_active' => $data['is_active'],
             ]);
@@ -104,14 +99,9 @@ class CaregiverServiceRepository
                     ],
                     [
                         'custom_price' => $optionData['custom_price'],
+                        'is_active'    => $optionData['is_active'],
                     ]
                 );
-
-                // Update is_active di service_options (global) — 
-                // atau bisa tambah pivot is_active per caregiver kalau butuh per-caregiver
-                $service->serviceOptions()
-                    ->where('id', $optionData['id'])
-                    ->update(['is_active' => $optionData['is_active']]);
             }
         }
 
@@ -130,12 +120,7 @@ class CaregiverServiceRepository
 
     public function updatePaket(User $caregiver, Service $service, array $data): Service
     {
-        // Update status di pivot level service
-        $caregiver->services()->updateExistingPivot($service->id, [
-            'is_active' => $data['is_active'],
-        ]);
-
-        // Update harga & status per option
+        // Update harga & status per option dulu
         foreach ($data['options'] as $optionData) {
             CaregiverServicePrice::updateOrCreate(
                 [
@@ -144,13 +129,31 @@ class CaregiverServiceRepository
                 ],
                 [
                     'custom_price' => $optionData['custom_price'],
+                    'is_active'    => $optionData['is_active'],
                 ]
             );
-
-            $service->serviceOptions()
-                ->where('id', $optionData['id'])
-                ->update(['is_active' => $optionData['is_active']]);
         }
+
+        // ── Auto-nonaktif pivot ──────────────────────────────
+        $allOptionIds = $service->serviceOptions()->pluck('id');
+
+        $aktifCount = CaregiverServicePrice::where('caregiver_id', $caregiver->id)
+            ->whereIn('service_option_id', $allOptionIds)
+            ->where('is_active', true)
+            ->count();
+
+        $sudahAdaIds = CaregiverServicePrice::where('caregiver_id', $caregiver->id)
+            ->whereIn('service_option_id', $allOptionIds)
+            ->pluck('service_option_id');
+
+        $belumAdaCount = $allOptionIds->diff($sudahAdaIds)->count();
+
+        $pivotIsActive = ($aktifCount + $belumAdaCount) > 0;
+
+        $caregiver->services()->updateExistingPivot($service->id, [
+            'is_active' => $pivotIsActive,
+        ]);
+        // ────────────────────────────────────────────────────
 
         return $this->findByCaregiver($caregiver, $service->id);
     }

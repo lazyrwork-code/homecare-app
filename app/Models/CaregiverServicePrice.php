@@ -10,15 +10,19 @@ class CaregiverServicePrice extends Model
         'caregiver_id',
         'service_option_id',
         'custom_price',
+        'is_active',
     ];
 
-    // Harga ini milik caregiver mana
+    protected $casts = [
+        'is_active'    => 'boolean',
+        'custom_price' => 'float',
+    ];
+
     public function caregiver()
     {
         return $this->belongsTo(User::class, 'caregiver_id');
     }
 
-    // Harga ini untuk opsi layanan mana
     public function serviceOption()
     {
         return $this->belongsTo(ServiceOption::class);

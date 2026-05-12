@@ -273,9 +273,17 @@ class CaregiverServiceRekapController extends Controller
             }
 
             if ($service->type === 'Layanan Paket') {
-                $totalPaket       = $service->serviceOptions->count();
-                $totalPaketAktif  = $service->serviceOptions->where('is_active', true)->count();
-                $totalPaketNonaktif = $service->serviceOptions->where('is_active', false)->count();
+                $totalPaket     = $service->serviceOptions->count();
+                
+                // Fix: hitung dari caregiver_service_prices, fallback ke service_options master
+                $totalPaketAktif = $service->serviceOptions->filter(function ($option) use ($caregiver) {
+                    $price = CaregiverServicePrice::where('caregiver_id', $caregiver->id)
+                        ->where('service_option_id', $option->id)
+                        ->first();
+                    return $price ? (bool) $price->is_active : $option->is_active;
+                })->count();
+
+                $totalPaketNonaktif = $totalPaket - $totalPaketAktif;
 
                 $data['total_paket']         = $totalPaket;
                 $data['total_paket_aktif']   = $totalPaketAktif;
@@ -322,12 +330,12 @@ class CaregiverServiceRekapController extends Controller
                 'base_price'    => $option->base_price,
                 'price_unit'    => $option->price_unit,
                 'custom_price'  => $price?->custom_price ?? $option->base_price,
-                'is_active'     => $option->is_active,
+                'is_active'     => $price ? (bool) $price->is_active : $option->is_active, // fix di sini
             ];
         });
 
         return $this->success('Detail paket caregiver berhasil diambil.', [
-            'service' => [
+            'service'   => [
                 'id'   => $service->id,
                 'name' => $service->name,
                 'type' => $service->type,
@@ -459,5 +467,108 @@ class CaregiverServiceRekapController extends Controller
         }
 
         return $this->success('Data edit layanan caregiver berhasil diambil.', $data);
+    }
+
+    /**
+     * GET /admin/layanan/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit/{optionId}
+     */
+    public function rekapLayananOptionEdit(int $serviceId, int $caregiverId, int $optionId): JsonResponse
+    {
+        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($caregiverId);
+        $option    = $service->serviceOptions()->findOrFail($optionId);
+
+        $pivot = $caregiver->services()
+            ->where('service_id', $serviceId)
+            ->withPivot('is_active', 'updated_at')
+            ->first();
+
+        if (!$pivot) {
+            return $this->error('Layanan tidak ditemukan untuk caregiver ini.', 404);
+        }
+
+        $price = CaregiverServicePrice::where('caregiver_id', $caregiverId)
+            ->where('service_option_id', $optionId)
+            ->first();
+
+        return $this->success('Data edit option berhasil diambil.', [
+            'id'                   => $service->id,
+            'name'                 => $service->name,
+            'type'                 => $service->type,
+            'duration'             => $option->duration,
+            'duration_unit'        => $option->duration_unit,
+            'standard_price'       => $option->base_price,
+            'price_unit'           => $option->price_unit,
+            'custom_price'         => $price?->custom_price ?? $option->base_price,
+            'is_active'            => $price ? (bool) $price->is_active : true,
+            'caregiver_name'       => $caregiver->name,
+            'caregiver_profession' => $caregiver->caregiverProfile?->profession ?? '—',
+            'updated_at'           => $pivot->pivot->updated_at
+                                        ? \Carbon\Carbon::parse($pivot->pivot->updated_at)->format('d M Y, H:i')
+                                        : '—',
+        ]);
+    }
+
+    /**
+     * PUT /admin/layanan/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit/{optionId}
+     */
+    public function updateLayananOption(Request $request, int $serviceId, int $caregiverId, int $optionId): JsonResponse
+    {
+        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $caregiver = User::findOrFail($caregiverId);
+        $option    = $service->serviceOptions()->findOrFail($optionId);
+
+        $request->validate([
+            'custom_price' => ['required', 'numeric', 'min:0'],
+            'is_active'    => ['required', 'boolean'],
+        ]);
+
+        if ($request->custom_price < $option->base_price) {
+            return $this->error(
+                "Tarif tidak boleh lebih rendah dari harga standar ({$option->option_name}).",
+                422
+            );
+        }
+
+        // Update option ini
+        CaregiverServicePrice::updateOrCreate(
+            [
+                'caregiver_id'      => $caregiverId,
+                'service_option_id' => $optionId,
+            ],
+            [
+                'custom_price' => $request->custom_price,
+                'is_active'    => $request->is_active,
+            ]
+        );
+
+        // ── Auto-nonaktif pivot ──────────────────────────────
+        // Ambil semua option_id milik service ini
+        $allOptionIds = $service->serviceOptions->pluck('id');
+
+        // Hitung berapa option yang aktif untuk caregiver ini
+        $aktifCount = CaregiverServicePrice::where('caregiver_id', $caregiverId)
+            ->whereIn('service_option_id', $allOptionIds)
+            ->where('is_active', true)
+            ->count();
+
+        // Option yang belum punya record di caregiver_service_prices
+        // dianggap aktif (fallback ke master), jadi hitung juga
+        $sudahAdaIds = CaregiverServicePrice::where('caregiver_id', $caregiverId)
+            ->whereIn('service_option_id', $allOptionIds)
+            ->pluck('service_option_id');
+
+        $belumAdaCount = $allOptionIds->diff($sudahAdaIds)->count();
+
+        // Pivot nonaktif hanya kalau 0 option aktif (yang sudah ada record)
+        // DAN tidak ada option yang belum ada record (fallback = aktif)
+        $pivotIsActive = ($aktifCount + $belumAdaCount) > 0;
+
+        $caregiver->services()->updateExistingPivot($serviceId, [
+            'is_active' => $pivotIsActive,
+        ]);
+        // ────────────────────────────────────────────────────
+
+        return $this->success('Tarif paket berhasil diperbarui.');
     }
 }
