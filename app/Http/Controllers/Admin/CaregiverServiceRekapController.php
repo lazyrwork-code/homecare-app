@@ -70,7 +70,7 @@ class CaregiverServiceRekapController extends Controller
             'services' => fn($q) => $q->where('services.is_active', true)
                 ->withPivot('is_active', 'custom_price')
                 ->with([
-                    'serviceOptions' => fn($q) => $q->where('is_active', true),
+                    'serviceOptions' => fn($q) => $q->where('is_active', true), 
                 ]),
         ])->findOrFail($id);
 
@@ -91,7 +91,7 @@ class CaregiverServiceRekapController extends Controller
 
             // Untuk Layanan Paket — sertakan options + harga caregiver
             if ($service->type === 'Layanan Paket') {
-                $data['options'] = $service->serviceOptions->map(function ($option) use ($caregiver) {
+                $options = $service->serviceOptions->map(function ($option) use ($caregiver) {
                     $price = CaregiverServicePrice::where('caregiver_id', $caregiver->id)
                         ->where('service_option_id', $option->id)
                         ->first();
@@ -104,15 +104,17 @@ class CaregiverServiceRekapController extends Controller
                         'base_price'    => $option->base_price,
                         'price_unit'    => $option->price_unit,
                         'custom_price'  => $price?->custom_price ?? $option->base_price,
-                        'is_active'     => $option->is_active,
+                        'is_active'     => $price ? (bool) $price->is_active : true,
                     ];
                 })->values();
 
-                $data['total_paket']        = $service->serviceOptions->count();
-                $data['total_paket_aktif']  = $service->serviceOptions->where('is_active', true)->count();
-                $data['total_paket_nonaktif'] = $service->serviceOptions->where('is_active', false)->count();
+                $totalPaketAktif = $options->filter(fn($o) => $o['is_active'])->count();
 
-                // Untuk Layanan Paket, custom_price tidak relevan — hapus
+                $data['options']              = $options;
+                $data['total_paket']          = $options->count();
+                $data['total_paket_aktif']    = $totalPaketAktif;
+                $data['total_paket_nonaktif'] = $options->count() - $totalPaketAktif;
+
                 unset($data['base_price'], $data['custom_price']);
             }
 
@@ -251,7 +253,7 @@ class CaregiverServiceRekapController extends Controller
     public function rekapLayananDetail(Request $request, int $id): JsonResponse
     {
         $service = Service::with([
-            'serviceOptions',
+            'serviceOptions' => fn($q) => $q->where('is_active', true), 
             'caregivers' => fn($q) => $q
                 ->withPivot('is_active', 'custom_price')
                 ->with('caregiverProfile:user_id,profession'),
@@ -273,21 +275,20 @@ class CaregiverServiceRekapController extends Controller
             }
 
             if ($service->type === 'Layanan Paket') {
-                $totalPaket     = $service->serviceOptions->count();
-                
-                // Fix: hitung dari caregiver_service_prices, fallback ke service_options master
+                $totalPaket = $service->serviceOptions->count(); // sudah hanya master aktif
+
                 $totalPaketAktif = $service->serviceOptions->filter(function ($option) use ($caregiver) {
                     $price = CaregiverServicePrice::where('caregiver_id', $caregiver->id)
                         ->where('service_option_id', $option->id)
                         ->first();
-                    return $price ? (bool) $price->is_active : $option->is_active;
+                    return $price ? (bool) $price->is_active : true; // fallback aktif
                 })->count();
 
                 $totalPaketNonaktif = $totalPaket - $totalPaketAktif;
 
-                $data['total_paket']         = $totalPaket;
-                $data['total_paket_aktif']   = $totalPaketAktif;
-                $data['total_paket_nonaktif']= $totalPaketNonaktif;
+                $data['total_paket']          = $totalPaket;
+                $data['total_paket_aktif']    = $totalPaketAktif;
+                $data['total_paket_nonaktif'] = $totalPaketNonaktif;
             }
 
             return $data;
@@ -314,7 +315,9 @@ class CaregiverServiceRekapController extends Controller
      */
     public function rekapLayananDetailPaket(Request $request, int $serviceId, int $caregiverId): JsonResponse
     {
-        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $service = Service::with([
+            'serviceOptions' => fn($q) => $q->where('is_active', true), 
+        ])->findOrFail($serviceId);
         $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($caregiverId);
 
         $options = $service->serviceOptions->map(function ($option) use ($caregiverId) {
@@ -330,7 +333,7 @@ class CaregiverServiceRekapController extends Controller
                 'base_price'    => $option->base_price,
                 'price_unit'    => $option->price_unit,
                 'custom_price'  => $price?->custom_price ?? $option->base_price,
-                'is_active'     => $price ? (bool) $price->is_active : $option->is_active, // fix di sini
+                'is_active'     => $price ? (bool) $price->is_active : true,
             ];
         });
 
@@ -354,7 +357,9 @@ class CaregiverServiceRekapController extends Controller
      */
     public function rekapLayananCaregiverEdit(int $serviceId, int $caregiverId): JsonResponse
     {
-        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $service = Service::with([
+            'serviceOptions' => fn($q) => $q->where('is_active', true), // tambah filter master
+        ])->findOrFail($serviceId);
         $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($caregiverId);
 
         $pivot = $caregiver->services()
@@ -384,7 +389,7 @@ class CaregiverServiceRekapController extends Controller
         ];
 
         if ($service->type === 'Layanan Paket') {
-            $data['options'] = $service->serviceOptions->map(function ($option) use ($caregiverId) {
+            $options = $service->serviceOptions->map(function ($option) use ($caregiverId) {
                 $price = CaregiverServicePrice::where('caregiver_id', $caregiverId)
                     ->where('service_option_id', $option->id)
                     ->first();
@@ -394,11 +399,14 @@ class CaregiverServiceRekapController extends Controller
                     'base_price'   => $option->base_price,
                     'price_unit'   => $option->price_unit,
                     'custom_price' => $price?->custom_price ?? $option->base_price,
-                    'is_active'    => $option->is_active,
+                    'is_active'    => $price ? (bool) $price->is_active : true, // fix fallback
                 ];
             });
-            $data['total_paket']       = $service->serviceOptions->count();
-            $data['total_paket_aktif'] = $service->serviceOptions->where('is_active', true)->count();
+
+            $data['options']           = $options;
+            $data['total_paket']       = $options->count();
+            $data['total_paket_aktif'] = $options->filter(fn($o) => $o['is_active'])->count();
+
             unset($data['standard_price'], $data['custom_price']);
         }
 
@@ -419,7 +427,9 @@ class CaregiverServiceRekapController extends Controller
     public function rekapCaregiverServiceEdit(int $id, int $serviceId): JsonResponse
     {
         $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($id);
-        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $service = Service::with([
+            'serviceOptions' => fn($q) => $q->where('is_active', true), // tambah filter master
+        ])->findOrFail($serviceId);
 
         $pivot = $caregiver->services()
             ->where('service_id', $serviceId)
@@ -448,7 +458,7 @@ class CaregiverServiceRekapController extends Controller
         ];
 
         if ($service->type === 'Layanan Paket') {
-            $data['options'] = $service->serviceOptions->map(function ($option) use ($id) {
+            $options = $service->serviceOptions->map(function ($option) use ($id) {
                 $price = CaregiverServicePrice::where('caregiver_id', $id)
                     ->where('service_option_id', $option->id)
                     ->first();
@@ -458,11 +468,14 @@ class CaregiverServiceRekapController extends Controller
                     'base_price'   => $option->base_price,
                     'price_unit'   => $option->price_unit,
                     'custom_price' => $price?->custom_price ?? $option->base_price,
-                    'is_active'    => $option->is_active,
+                    'is_active'    => $price ? (bool) $price->is_active : true, // fix fallback
                 ];
             });
-            $data['total_paket']       = $service->serviceOptions->count();
-            $data['total_paket_aktif'] = $service->serviceOptions->where('is_active', true)->count();
+
+            $data['options']           = $options;
+            $data['total_paket']       = $options->count();
+            $data['total_paket_aktif'] = $options->filter(fn($o) => $o['is_active'])->count();
+
             unset($data['standard_price'], $data['custom_price']);
         }
 
@@ -476,7 +489,7 @@ class CaregiverServiceRekapController extends Controller
     {
         $service   = Service::with('serviceOptions')->findOrFail($serviceId);
         $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($caregiverId);
-        $option    = $service->serviceOptions()->findOrFail($optionId);
+        $option = $service->serviceOptions()->where('is_active', true)->findOrFail($optionId);
 
         $pivot = $caregiver->services()
             ->where('service_id', $serviceId)
