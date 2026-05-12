@@ -260,6 +260,18 @@ const router = createRouter({
       component: () => import('../views/Tables/RekapLayananDetailPaket.vue'),
       meta: { title: 'Detail Paket Caregiver', requiresAuth: true },
     },
+    {
+      path: '/layanan/rekap-caregiver/:id/edit/:serviceId',
+      name: 'RekapCaregiverEdit',
+      component: () => import('../components/forms/Service/RekapServiceEdit.vue'),
+      meta: { title: 'Ubah Layanan Caregiver', requiresAuth: true },
+    },
+    {
+      path: '/layanan/rekap-layanan/:serviceId/caregiver/:caregiverId/edit',
+      name: 'RekapLayananEdit',
+      component: () => import('../components/forms/Service/RekapServiceEdit.vue'),
+      meta: { title: 'Ubah Layanan Caregiver', requiresAuth: true },
+    },
     //Section: Address Management
     {
       path: '/layanan',

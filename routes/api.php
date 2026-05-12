@@ -240,7 +240,6 @@ Route::middleware('api.key')->group(function () {
                 Route::get('/{service}',                [CaregiverServiceController::class, 'show']);
                 Route::put('/{service}/langsung',       [CaregiverServiceController::class, 'updateLangsung']);
                 Route::put('/{service}/paket',          [CaregiverServiceController::class, 'updatePaket']);
-                Route::put('/{service}/paket/{option}', [CaregiverServiceController::class, 'updatePaketOption']);
             });
         });
     });

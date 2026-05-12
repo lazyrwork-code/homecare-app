@@ -190,17 +190,18 @@ Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])-
     Route::get('/layanan',  [ServiceController::class, 'index']);
     Route::post('/layanan', [ServiceController::class, 'store']);
 
-    // ✅ Rekap (statis) — harus sebelum {service}
     Route::prefix('layanan')->group(function () {
         Route::get('/rekap-caregiver',                                       [CaregiverServiceRekapController::class, 'rekapCaregiver']);
         Route::get('/rekap-caregiver/{id}',                                  [CaregiverServiceRekapController::class, 'rekapCaregiverDetail']);
         Route::put('/rekap-caregiver/{id}/{serviceId}',                      [CaregiverServiceRekapController::class, 'updateCaregiverService']);
+        Route::get('/rekap-caregiver/{id}/{serviceId}',                      [CaregiverServiceRekapController::class, 'rekapCaregiverServiceEdit']);
         Route::get('/rekap-layanan',                                         [CaregiverServiceRekapController::class, 'rekapLayanan']);
         Route::get('/rekap-layanan/{id}',                                    [CaregiverServiceRekapController::class, 'rekapLayananDetail']);
         Route::get('/rekap-layanan/{serviceId}/caregiver/{caregiverId}',     [CaregiverServiceRekapController::class, 'rekapLayananDetailPaket']);
+        Route::get('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit', [CaregiverServiceRekapController::class, 'rekapLayananCaregiverEdit']);
+        Route::put('/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit', [CaregiverServiceRekapController::class, 'updateLayananCaregiver']);
     });
 
-    // ✅ Dinamis — setelah rekap
     Route::get('/layanan/{service}',                   [ServiceController::class, 'show']);
     Route::put('/layanan/{service}',                   [ServiceController::class, 'update']);
     Route::delete('/layanan/{service}',                [ServiceController::class, 'destroy']);

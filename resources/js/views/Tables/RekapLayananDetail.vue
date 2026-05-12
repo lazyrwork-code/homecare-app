@@ -8,7 +8,7 @@ import RekapLayananDetailTable from '@/components/tables/basic-tables/RekapLayan
 const route  = useRoute()
 const router = useRouter()
 
-const handleEdit = (item) => router.push(`/layanan/rekap-caregiver/${item.id}`)
+const handleEdit = (item) => router.push(`/layanan/rekap-layanan/${route.params.id}/caregiver/${item.id}/edit`)
 const handleViewPaket = (item) => router.push(`/layanan/rekap-layanan/${route.params.id}/caregiver/${item.id}`)
 </script>
 

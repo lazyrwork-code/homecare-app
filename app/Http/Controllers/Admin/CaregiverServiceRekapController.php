@@ -340,4 +340,124 @@ class CaregiverServiceRekapController extends Controller
             'options' => $options,
         ]);
     }
+
+    /**
+     * GET /admin/layanan/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit
+     */
+    public function rekapLayananCaregiverEdit(int $serviceId, int $caregiverId): JsonResponse
+    {
+        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+        $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($caregiverId);
+
+        $pivot = $caregiver->services()
+            ->where('service_id', $serviceId)
+            ->withPivot('is_active', 'custom_price', 'updated_at')
+            ->first();
+
+        if (!$pivot) {
+            return $this->error('Layanan tidak ditemukan untuk caregiver ini.', 404);
+        }
+
+        $data = [
+            'id'                   => $service->id,
+            'name'                 => $service->name,
+            'type'                 => $service->type,
+            'duration'             => $service->duration,
+            'duration_unit'        => $service->duration_unit,
+            'standard_price'       => $service->base_price,
+            'price_unit'           => $service->price_unit,
+            'custom_price'         => $pivot->pivot->custom_price ?? $service->base_price,
+            'is_active'            => (bool) $pivot->pivot->is_active,
+            'caregiver_name'       => $caregiver->name,
+            'caregiver_profession' => $caregiver->caregiverProfile?->profession ?? '—',
+            'updated_at'           => $pivot->pivot->updated_at
+                                        ? \Carbon\Carbon::parse($pivot->pivot->updated_at)->format('d M Y, H:i')
+                                        : '—',
+        ];
+
+        if ($service->type === 'Layanan Paket') {
+            $data['options'] = $service->serviceOptions->map(function ($option) use ($caregiverId) {
+                $price = CaregiverServicePrice::where('caregiver_id', $caregiverId)
+                    ->where('service_option_id', $option->id)
+                    ->first();
+                return [
+                    'id'           => $option->id,
+                    'option_name'  => $option->option_name,
+                    'base_price'   => $option->base_price,
+                    'price_unit'   => $option->price_unit,
+                    'custom_price' => $price?->custom_price ?? $option->base_price,
+                    'is_active'    => $option->is_active,
+                ];
+            });
+            $data['total_paket']       = $service->serviceOptions->count();
+            $data['total_paket_aktif'] = $service->serviceOptions->where('is_active', true)->count();
+            unset($data['standard_price'], $data['custom_price']);
+        }
+
+        return $this->success('Data edit layanan caregiver berhasil diambil.', $data);
+    }
+
+    /**
+     * PUT /admin/layanan/rekap-layanan/{serviceId}/caregiver/{caregiverId}/edit
+     */
+    public function updateLayananCaregiver(Request $request, int $serviceId, int $caregiverId): JsonResponse
+    {
+        return $this->updateCaregiverService($request, $caregiverId, $serviceId);
+    }
+
+    /**
+     * GET /admin/layanan/rekap-caregiver/{id}/{serviceId}
+     */
+    public function rekapCaregiverServiceEdit(int $id, int $serviceId): JsonResponse
+    {
+        $caregiver = User::with('caregiverProfile:user_id,profession')->findOrFail($id);
+        $service   = Service::with('serviceOptions')->findOrFail($serviceId);
+
+        $pivot = $caregiver->services()
+            ->where('service_id', $serviceId)
+            ->withPivot('is_active', 'custom_price', 'updated_at')
+            ->first();
+
+        if (!$pivot) {
+            return $this->error('Layanan tidak ditemukan untuk caregiver ini.', 404);
+        }
+
+        $data = [
+            'id'                   => $service->id,
+            'name'                 => $service->name,
+            'type'                 => $service->type,
+            'duration'             => $service->duration,
+            'duration_unit'        => $service->duration_unit,
+            'standard_price'       => $service->base_price,
+            'price_unit'           => $service->price_unit,
+            'custom_price'         => $pivot->pivot->custom_price ?? $service->base_price,
+            'is_active'            => (bool) $pivot->pivot->is_active,
+            'caregiver_name'       => $caregiver->name,
+            'caregiver_profession' => $caregiver->caregiverProfile?->profession ?? '—',
+            'updated_at'           => $pivot->pivot->updated_at
+                                        ? \Carbon\Carbon::parse($pivot->pivot->updated_at)->format('d M Y, H:i')
+                                        : '—',
+        ];
+
+        if ($service->type === 'Layanan Paket') {
+            $data['options'] = $service->serviceOptions->map(function ($option) use ($id) {
+                $price = CaregiverServicePrice::where('caregiver_id', $id)
+                    ->where('service_option_id', $option->id)
+                    ->first();
+                return [
+                    'id'           => $option->id,
+                    'option_name'  => $option->option_name,
+                    'base_price'   => $option->base_price,
+                    'price_unit'   => $option->price_unit,
+                    'custom_price' => $price?->custom_price ?? $option->base_price,
+                    'is_active'    => $option->is_active,
+                ];
+            });
+            $data['total_paket']       = $service->serviceOptions->count();
+            $data['total_paket_aktif'] = $service->serviceOptions->where('is_active', true)->count();
+            unset($data['standard_price'], $data['custom_price']);
+        }
+
+        return $this->success('Data edit layanan caregiver berhasil diambil.', $data);
+    }
 }
