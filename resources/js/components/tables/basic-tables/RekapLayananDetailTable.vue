@@ -72,18 +72,14 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
 <template>
   <!-- Info Layanan -->
   <div v-if="layanan" class="px-5 py-3 sm:px-6 border-b border-gray-100 dark:border-gray-800">
-    <p class="text-sm font-semibold text-gray-800 dark:text-white">{{ layanan.name }}</p>
-    <div class="flex items-center gap-3 mt-0.5">
-      <span class="text-xs text-gray-400">{{ layanan.type }}</span>
-      <template v-if="!isLayananPaket && layanan.duration">
-        <span class="text-xs text-gray-300 dark:text-gray-600">·</span>
-        <span class="text-xs text-gray-400">Durasi: {{ layanan.duration }} {{ layanan.duration_unit ?? '' }}</span>
-      </template>
-      <template v-if="isLayananPaket && layanan.total_paket != null">
-        <span class="text-xs text-gray-300 dark:text-gray-600">·</span>
-        <span class="text-xs text-gray-400">Jumlah: {{ layanan.total_paket }} Paket</span>
-      </template>
-    </div>
+    <p class="text-base font-semibold text-gray-800 dark:text-white">{{ layanan.name }}</p>
+    <p class="text-sm text-gray-400 mt-0.5">{{ layanan.type ?? '—' }}</p>
+    <p v-if="!isLayananPaket && layanan.duration" class="text-sm text-gray-400 mt-0.5">
+      Durasi : {{ layanan.duration }} {{ layanan.duration_unit ?? '' }}
+    </p>
+    <p v-if="isLayananPaket && layanan.total_paket != null" class="text-sm text-gray-400 mt-0.5">
+      Jumlah : {{ layanan.total_paket }} Paket
+    </p>
   </div>
 
   <!-- Toolbar -->

@@ -107,14 +107,9 @@ jobs:
             SESSION_PATH=/
             SESSION_DOMAIN=null
 
-            BROADCAST_CONNECTION=pusher
+            BROADCAST_CONNECTION=log
             FILESYSTEM_DISK=local
             QUEUE_CONNECTION=database
-
-            PUSHER_APP_ID=${{ secrets.PUSHER_APP_ID }}
-            PUSHER_APP_KEY=${{ secrets.PUSHER_APP_KEY }}
-            PUSHER_APP_SECRET=${{ secrets.PUSHER_APP_SECRET }}
-            PUSHER_APP_CLUSTER=${{ secrets.PUSHER_APP_CLUSTER }}
 
             CACHE_STORE=database
 

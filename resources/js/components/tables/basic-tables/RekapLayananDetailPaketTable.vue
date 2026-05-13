@@ -71,14 +71,9 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
 <template>
   <!-- Info Header -->
   <div v-if="layanan || caregiver" class="px-5 py-3 sm:px-6 border-b border-gray-100 dark:border-gray-800">
-    <p class="text-sm font-semibold text-gray-800 dark:text-white">{{ layanan?.name ?? '—' }}</p>
-    <div class="flex items-center gap-2 mt-0.5">
-      <span class="text-xs text-gray-400">Layanan Paket</span>
-      <span class="text-xs text-gray-300 dark:text-gray-600">·</span>
-      <span class="text-xs text-gray-400">{{ caregiver?.name ?? '—' }}</span>
-      <span v-if="caregiver?.profession" class="text-xs text-gray-300 dark:text-gray-600">·</span>
-      <span v-if="caregiver?.profession" class="text-xs text-gray-400">{{ caregiver.profession }}</span>
-    </div>
+    <p class="text-base font-semibold text-gray-800 dark:text-white">{{ caregiver?.name ?? '—' }}</p>
+    <p class="text-sm text-gray-400 mt-0.5">Profesi : {{ caregiver?.profession ?? '—' }}</p>
+    <p class="text-sm text-gray-400 mt-0.5">Layanan : {{ layanan?.name ?? '—' }}</p>
   </div>
 
   <!-- Toolbar -->

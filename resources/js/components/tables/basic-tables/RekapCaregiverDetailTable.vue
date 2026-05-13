@@ -83,8 +83,8 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
 <template>
   <!-- Info Caregiver -->
   <div v-if="caregiver" class="px-5 py-3 sm:px-6 border-b border-gray-100 dark:border-gray-800">
-    <p class="text-sm font-semibold text-gray-800 dark:text-white">{{ caregiver.name }}</p>
-    <p class="text-xs text-gray-400 mt-0.5">{{ caregiver.profession ?? '—' }}</p>
+    <p class="text-base font-semibold text-gray-800 dark:text-white">{{ caregiver.name }}</p>
+    <p class="text-sm text-gray-400 mt-0.5">Profesi : {{ caregiver.profession ?? '—' }}</p>
   </div>
 
   <!-- Toolbar -->
