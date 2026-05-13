@@ -63,14 +63,33 @@ class ServiceRepository
             ->except(['caregivers', 'options'])
             ->toArray();
 
+        $wasActive = $service->is_active;
         $service->update($data);
+        $nowActive = $service->is_active;
+
+        // ── Cascade is_active ke option & caregiver ──────────
+        if ($wasActive && !$nowActive) {
+            // Parent dinonaktifkan → nonaktifkan semua option master
+            $service->serviceOptions()->update(['is_active' => false]);
+
+            // Nonaktifkan pivot caregiver_services
+            $service->caregivers()->updateExistingPivot(
+                $service->caregivers()->pluck('users.id')->toArray(),
+                ['is_active' => false]
+            );
+
+            // Nonaktifkan caregiver_service_prices untuk semua option service ini
+            $optionIds = $service->serviceOptions()->pluck('id');
+            \App\Models\CaregiverServicePrice::whereIn('service_option_id', $optionIds)
+                ->update(['is_active' => false]);
+        }
+        // ─────────────────────────────────────────────────────
 
         $this->syncCaregivers($service, $caregiverNames);
 
         if ($validated['type'] === 'Layanan Paket') {
             $this->syncOptions($service, $options);
         } else {
-            // Kalau ganti ke Layanan Langsung, hapus semua options
             $service->serviceOptions()->delete();
         }
 
