@@ -130,4 +130,36 @@ class CaregiverServiceController extends Controller
 
         return $this->success('Layanan paket berhasil diperbarui.', new CaregiverServiceResource($updated));
     }
+
+    public function showLangsung(Request $request, Service $service): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+
+        if ($service->type !== 'Layanan Langsung') {
+            return $this->error('Layanan ini bukan tipe Layanan Langsung.', 422);
+        }
+
+        $found = $this->repository->findByCaregiver($caregiver, $service->id);
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
+
+        return $this->success('Detail layanan langsung berhasil diambil.', new CaregiverServiceResource($found));
+    }
+
+    public function showPaket(Request $request, Service $service): JsonResponse
+    {
+        $caregiver = $request->attributes->get('caregiver_user');
+
+        if ($service->type !== 'Layanan Paket') {
+            return $this->error('Layanan ini bukan tipe Layanan Paket.', 422);
+        }
+
+        $found = $this->repository->findByCaregiver($caregiver, $service->id);
+        if (!$found) {
+            return $this->error('Layanan tidak ditemukan.', 404);
+        }
+
+        return $this->success('Detail layanan paket berhasil diambil.', new CaregiverServiceResource($found));
+    }
 }

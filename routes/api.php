@@ -150,6 +150,8 @@ Route::middleware('api.key')->group(function () {
             Route::prefix('layanan')->group(function () {
                 Route::get('/',                         [CaregiverServiceController::class, 'index']);
                 Route::get('/{service}',                [CaregiverServiceController::class, 'show']);
+                Route::get('/{service}/langsung',       [CaregiverServiceController::class, 'showLangsung']);
+                Route::get('/{service}/paket',          [CaregiverServiceController::class, 'showPaket']);
                 Route::put('/{service}/langsung',       [CaregiverServiceController::class, 'updateLangsung']);
                 Route::put('/{service}/paket',          [CaregiverServiceController::class, 'updatePaket']);
             });
