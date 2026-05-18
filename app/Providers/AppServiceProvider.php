@@ -16,6 +16,9 @@ use App\Interfaces\PatientDataRepositoryInterface;
 use App\Repositories\PatientDataRepository;
 use App\Repositories\CaregiverScheduleRepository;
 use App\Interfaces\CaregiverScheduleRepositoryInterface;
+use App\Services\FCMService;
+use App\Models\User;
+use App\Observers\UserObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PenggunaRepositoryInterface::class, PenggunaRepository::class);
         $this->app->bind(PatientDataRepositoryInterface::class, PatientDataRepository::class);
         $this->app->bind(CaregiverScheduleRepositoryInterface::class, CaregiverScheduleRepository::class);
+       
+        $this->app->singleton(FCMService::class, function ($app) {
+            return new FCMService();
+        });
     }
 
     /**
@@ -36,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        User::observe(UserObserver::class);
+        
         if (app()->environment('production')) {
             URL::forceScheme('https');
         }

@@ -42,9 +42,9 @@ class CaregiverServiceResource extends JsonResource
                         ->where('caregiver_id', $caregiver->id)
                         ->first();
 
-                    // is_active per caregiver dari caregiver_service_prices
-                    // fallback ke master jika belum ada record
-                    $isActiveOption = $caregiverPrice ? (bool) $caregiverPrice->is_active : $option->is_active;
+                    $isActiveOption = $caregiverPrice
+                        ? (bool) $caregiverPrice->is_active
+                        : $option->is_active;
 
                     return [
                         'id'            => $option->id,
@@ -58,7 +58,6 @@ class CaregiverServiceResource extends JsonResource
                         'custom_price'  => $caregiverPrice?->custom_price ?? $option->base_price,
                     ];
                 })
-                ->filter(fn($opt) => $opt['is_active']) // filter setelah map, pakai is_active per caregiver
                 ->values();
         }
 

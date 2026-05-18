@@ -33,6 +33,7 @@ class User extends Authenticatable
         'email_verified_at',
         'phone_verified_at',
         'auth_provider',
+        'fcm_token',
     ];
 
     protected $hidden = [

@@ -83,6 +83,7 @@ Route::middleware('api.key')->group(function () {
             Route::delete('profile/photo',                     [PenggunaProfileController::class, 'deletePhoto']);
             Route::post('account',                             [PenggunaProfileController::class, 'destroy']);
             Route::post('profile/change-password',             [PenggunaProfileController::class, 'changePassword']);
+            Route::post('fcm-token',                           [PenggunaProfileController::class, 'updateFcmToken']);
 
             Route::get('patient-data',                         [PatientDataController::class, 'index']);
             Route::get('patient-data/relationships',           [PatientDataController::class, 'relationships']);
@@ -125,6 +126,7 @@ Route::middleware('api.key')->group(function () {
             Route::put('profile/address',                      [CaregiverProfileController::class, 'updateAddress']);
             Route::post('profile/photo',                       [CaregiverProfileController::class, 'updatePhoto']);
             Route::post('profile/change-password',             [CaregiverProfileController::class, 'changePassword']);
+            Route::post('fcm-token',                           [CaregiverProfileController::class, 'updateFcmToken']);
             Route::post('account',                             [CaregiverProfileController::class, 'destroy']);
 
             Route::get('visit-notes',                          [VisitNoteController::class, 'caregiverIndex']);

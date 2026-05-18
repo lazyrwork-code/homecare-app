@@ -225,6 +225,24 @@ class CaregiverProfileController extends Controller
     }
 
     // -------------------------------------------------------
+    // Update FCM Token
+    // -------------------------------------------------------
+    public function updateFcmToken(Request $request): JsonResponse
+    {
+        $request->validate([
+            'fcm_token' => 'required|string',
+        ]);
+
+        $user = $request->attributes->get('caregiver_user');
+
+        $user->update([
+            'fcm_token' => $request->fcm_token,
+        ]);
+
+        return $this->success('FCM token berhasil diperbarui');
+    }
+
+    // -------------------------------------------------------
     // Destroy
     // -------------------------------------------------------
     public function destroy(Request $request): JsonResponse
