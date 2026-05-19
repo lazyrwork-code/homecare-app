@@ -25,18 +25,22 @@ use App\Http\Controllers\Caregiver\CaregiverScheduleController;
 // =============================================
 Route::get('pengguna/auth/google/redirect', [PenggunaAuthController::class, 'redirectToGoogle']);
 Route::get('pengguna/auth/google/callback', [PenggunaAuthController::class, 'handleGoogleCallback']);
-Route::prefix('wilayah')->group(function () {
-    Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
-    Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
-    Route::get('/kecamatan/{kodeKabupaten}', [SatuSehatController::class, 'kecamatan']);
-    Route::get('/kelurahan/{kodeKecamatan}', [SatuSehatController::class, 'kelurahan']);
-    Route::get('/fasyankes', [SatuSehatController::class, 'fasyankes']);
-});
 
 // =============================================
 // SEMUA ROUTE — Wajib pakai API Key
 // =============================================
 Route::middleware('api.key')->group(function () {
+    
+    // ------------------------------------------
+    // Public Information
+    // ------------------------------------------
+    Route::prefix('wilayah')->group(function () {
+        Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
+        Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
+        Route::get('/kecamatan/{kodeKabupaten}', [SatuSehatController::class, 'kecamatan']);
+        Route::get('/kelurahan/{kodeKecamatan}', [SatuSehatController::class, 'kelurahan']);
+        // Route::get('/fasyankes', [SatuSehatController::class, 'fasyankes']);
+    });
 
     // ------------------------------------------
     // Public Information
