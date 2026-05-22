@@ -606,8 +606,12 @@ const validateForm = () => {
 
   if (!editForm.value.email.trim())
     editErrors.value.email = 'Email wajib diisi.'
+  else if (editForm.value.email.length > 100)
+    editErrors.value.email = 'Email tidak boleh lebih dari 100 karakter.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.value.email))
     editErrors.value.email = 'Format email tidak valid.'
+  else
+    delete editErrors.value.email
 
   const p = editForm.value.phone
   if (!p)
@@ -619,6 +623,13 @@ const validateForm = () => {
   else if (p.length < 9 || p.length > 13)
     editErrors.value.phone = 'Nomor harus 9–13 digit (tanpa +62).'
 
+  const bp = editForm.value.birth_place.trim()
+  if (bp && !/^[\p{L}\s\-\.]+$/u.test(bp))
+    editErrors.value.birth_place = 'Tempat lahir tidak boleh mengandung angka.'
+  else if (bp.length > 100)
+    editErrors.value.birth_place = 'Tempat lahir tidak boleh lebih dari 100 karakter.'
+  else
+    delete editErrors.value.birth_place
   // if (!editForm.value.gender)
     // editErrors.value.gender = 'Jenis kelamin wajib dipilih.'
 

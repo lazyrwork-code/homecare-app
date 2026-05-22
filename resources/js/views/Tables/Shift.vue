@@ -14,6 +14,7 @@ const pageError        = ref('')
 const showFormModal = ref(false)
 const formLoading   = ref(false)
 const formError     = ref('')
+const successMessage = ref('')
 const errors        = ref({})
 const isEdit        = ref(false)
 const editingId     = ref(null)
@@ -64,6 +65,7 @@ const handleAdd = () => {
   form.value       = defaultForm()
   errors.value     = {}
   formError.value  = ''
+  successMessage.value = ''
   showFormModal.value = true
 }
 
@@ -79,6 +81,7 @@ const handleEdit = (shift) => {
   }
   errors.value    = {}
   formError.value = ''
+  successMessage.value = ''
   showFormModal.value = true
 }
 
@@ -97,10 +100,13 @@ const handleSubmit = async () => {
       const res = await axios.put(`/admin/shifts/${editingId.value}`, form.value)
       const idx = shifts.value.findIndex((s) => s.id === editingId.value)
       if (idx !== -1) shifts.value[idx] = res.data.data
+      successMessage.value = 'Shift berhasil diperbarui.'   // ← tambah ini
     } else {
       const res = await axios.post('/admin/shifts', form.value)
       shifts.value.push(res.data.data)
+      successMessage.value = 'Shift berhasil ditambahkan.'  // ← tambah ini
     }
+    setTimeout(() => { successMessage.value = '' }, 4000)  // ← tambah ini
     showFormModal.value = false
   } catch (err) {
     if (err.response?.status === 422) errors.value = err.response.data.errors || {}
@@ -154,6 +160,18 @@ const confirmDelete = async () => {
 
       <!-- Table -->
       <template v-else>
+
+        <div
+          v-if="successMessage"
+          class="flex items-center gap-3 rounded-lg bg-success-50 px-4 py-3 text-sm text-success-700 dark:bg-success-500/10 dark:text-success-400"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>{{ successMessage }}</span>
+          <button @click="successMessage = ''" class="ml-auto text-success-500 hover:text-success-700">✕</button>
+        </div>
+
         <ComponentCard title="Master Data Shift">
           <ShiftTable
             :items="shifts"

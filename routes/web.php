@@ -63,6 +63,14 @@ Route::get('/test-token', function () {
 Route::prefix('admin')->middleware(['auth', 'session.timeout', 'check.status'])->group(function () {
     Route::get('me', [PenggunaWebProfileController::class, 'showMe'])->middleware('auth');
 
+    Route::prefix('wilayah')->group(function () {
+        Route::get('/provinsi', [SatuSehatController::class, 'provinsi']);
+        Route::get('/kabupaten/{kodeProvinsi}', [SatuSehatController::class, 'kabupaten']);
+        Route::get('/kecamatan/{kodeKabupaten}', [SatuSehatController::class, 'kecamatan']);
+        Route::get('/kelurahan/{kodeKecamatan}', [SatuSehatController::class, 'kelurahan']);
+        // Route::get('/fasyankes', [SatuSehatController::class, 'fasyankes']);
+    });
+
     // Wilayah Sync
     Route::post('/wilayah/sync', [WilayahSyncController::class, 'sync']);
     Route::get('/wilayah/sync/status', [WilayahSyncController::class, 'status']);

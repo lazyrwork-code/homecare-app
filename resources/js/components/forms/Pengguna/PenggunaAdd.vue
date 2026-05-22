@@ -101,9 +101,14 @@ const validateName = () => {
 
 const validateEmail = () => {
   const v = form.value.email
-  if (!v)                                           errors.value.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))  errors.value.email = 'Format email tidak valid.'
-  else                                              delete errors.value.email
+  if (!v)
+    errors.value.email = 'Email wajib diisi.'
+  else if (v.length > 100) 
+    errors.value.email = 'Email tidak boleh lebih dari 100 karakter.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
+    errors.value.email = 'Format email tidak valid.'
+  else
+    delete errors.value.email
 }
 
 const validatePhone = () => {
@@ -125,7 +130,9 @@ const validateBirthPlace = () => {
   if (!v)
     errors.value.birth_place = 'Tempat lahir wajib diisi.'
   else if (!/^[\p{L}\s\-\.]+$/u.test(v))
-    errors.value.birth_place = 'Tempat lahir hanya boleh mengandung huruf.'
+    errors.value.birth_place = 'Tempat lahir tidak boleh mengandung angka.'
+  else if (v.length > 100)                                         
+    errors.value.birth_place = 'Tempat lahir tidak boleh lebih dari 100 karakter.'
   else
     delete errors.value.birth_place
 }

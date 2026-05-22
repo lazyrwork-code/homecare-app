@@ -1,4 +1,3 @@
-<!-- PageBreadcrumb.vue -->
 <template>
   <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">
@@ -6,10 +5,11 @@
     </h2>
     <nav>
       <ol class="flex items-center gap-1.5">
-        <li>
+        <!-- Parent hanya tampil kalau ada -->
+        <li v-if="parent">
           <router-link
             class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
-            to="/"
+            :to="parentTo || '/'"
           >
             {{ parent }}
             <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none">
@@ -18,7 +18,6 @@
           </router-link>
         </li>
 
-        <!-- Breadcrumb tengah (opsional) -->
         <template v-if="breadcrumbs && breadcrumbs.length">
           <li v-for="crumb in breadcrumbs" :key="crumb.label">
             <router-link
@@ -48,7 +47,8 @@ interface Crumb {
 }
 
 interface BreadcrumbProps {
-  parent: string
+  parent?: string
+  parentTo?: string
   pageTitle: string
   currentPageTitle: string
   breadcrumbs?: Crumb[]

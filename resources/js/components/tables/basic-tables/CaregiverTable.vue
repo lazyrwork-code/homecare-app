@@ -235,7 +235,7 @@
             <!-- Nama -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
-              <input v-model="infoForm.name" type="text" placeholder="Nama lengkap" :class="inputCls(infoErrors.name)" />
+              <input v-model="infoForm.name" type="text" placeholder="Nama lengkap" maxlength="60" :class="inputCls(infoErrors.name)" />
               <p v-if="infoErrors.name" class="mt-1.5 text-xs text-error-500">{{ infoErrors.name[0] }}</p>
             </div>
             <!-- Jenis Kelamin -->
@@ -254,7 +254,7 @@
             <!-- Tempat Lahir -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
-              <input v-model="infoForm.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls(infoErrors.birth_place)" />
+              <input v-model="infoForm.birth_place" type="text" placeholder="Kota kelahiran" maxlength="50" :class="inputCls(infoErrors.birth_place)" />
               <p v-if="infoErrors.birth_place" class="mt-1.5 text-xs text-error-500">{{ infoErrors.birth_place[0] }}</p>
             </div>
             <!-- Tanggal Lahir -->
@@ -330,7 +330,7 @@
             </div>
             <!-- Bidang Keahlian -->
             <div class="mb-4">
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian</label>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian <span class="text-red-500">*</span></label>
               <div class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 flex flex-wrap gap-1.5 focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 transition">
                 <span v-for="k in tentangForm.bidang_keahlian" :key="k"
                   class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
@@ -401,7 +401,7 @@
                 </div>
                 <div class="sm:col-span-2">
                   <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                  <textarea v-model="alamatForm.home_street_address" placeholder="Jl. ..." rows="2"
+                  <textarea v-model="alamatForm.home_street_address" placeholder="Jl. ..." rows="2" maxlength="200"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', alamatErrors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
                   <p v-if="alamatErrors.home_street_address" class="mt-1 text-xs text-error-500">{{ alamatErrors.home_street_address }}</p>
                 </div>
@@ -450,7 +450,7 @@
                 </div>
                 <div class="sm:col-span-2">
                   <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">Nama & Alamat Fasyankes <span class="text-red-500">*</span></label>
-                  <textarea v-model="alamatForm.work_street_address" placeholder="Nama dan alamat fasyankes" rows="2"
+                  <textarea v-model="alamatForm.work_street_address" placeholder="Nama dan alamat fasyankes" rows="2" maxlength="200"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', alamatErrors.work_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
                   <p v-if="alamatErrors.work_street_address" class="mt-1 text-xs text-error-500">{{ alamatErrors.work_street_address }}</p>
                 </div>
@@ -629,19 +629,33 @@ const onPhotoChange = (e) => {
 const validateInfo = () => {
   const e = {}
   if (!infoForm.value.name.trim()) e.name = 'Nama wajib diisi.'
+  else if (infoForm.value.name.length < 3 || infoForm.value.name.length > 60)
+    e.name = 'Panjang nama harus antara 3-60 karakter.'
   else if (!/^[a-zA-Z\s]+$/.test(infoForm.value.name)) e.name = 'Hanya huruf.'
+
   if (!infoForm.value.gender) e.gender = 'Wajib dipilih.'
+
   if (!infoForm.value.birth_place.trim()) e.birth_place = 'Wajib diisi.'
+  else if (infoForm.value.birth_place.length < 3 || infoForm.value.birth_place.length > 50)
+    e.birth_place = 'Panjang tempat lahir harus antara 3-50 karakter.'
+  else if (!/^[a-zA-Z\s]+$/.test(infoForm.value.birth_place))
+    e.birth_place = 'Tempat lahir tidak boleh berupa angka.'
+
   if (!infoForm.value.birth_date) { e.birth_date = 'Wajib diisi.' }
+
   else {
     const today = new Date(), birth = new Date(infoForm.value.birth_date)
     let age = today.getFullYear() - birth.getFullYear()
     const m = today.getMonth() - birth.getMonth()
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    // if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
   }
+
   if (!infoForm.value.email.trim()) e.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(infoForm.value.email)) e.email = 'Format email tidak valid.'
+  else if (infoForm.value.email.length < 5 || infoForm.value.email.length > 100)
+    e.email = 'Email harus antara 5-100 karakter.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(infoForm.value.email))
+    e.email = 'Format email tidak valid.'
+
   const p = infoForm.value.phone
   if (!p) e.phone = 'Wajib diisi.'
   else if (!/^\d+$/.test(p)) e.phone = 'Hanya angka.'
@@ -763,13 +777,20 @@ const confirmEditAlamat = async () => {
   if (!f.home_district)       alamatErrors.value.home_district      = 'Wajib diisi.'
   if (!f.home_sub_district)   alamatErrors.value.home_sub_district  = 'Wajib diisi.'
   if (!f.home_postal_code)    alamatErrors.value.home_postal_code   = 'Wajib diisi.'
-  if (!f.home_street_address) alamatErrors.value.home_street_address = 'Wajib diisi.'
   if (!f.work_province)       alamatErrors.value.work_province      = 'Wajib diisi.'
   if (!f.work_city)           alamatErrors.value.work_city          = 'Wajib diisi.'
   if (!f.work_district)       alamatErrors.value.work_district      = 'Wajib diisi.'
   if (!f.work_sub_district)   alamatErrors.value.work_sub_district  = 'Wajib diisi.'
   if (!f.work_postal_code)    alamatErrors.value.work_postal_code   = 'Wajib diisi.'
-  if (!f.work_street_address) alamatErrors.value.work_street_address = 'Wajib diisi.'
+  if (!f.home_street_address)
+    alamatErrors.value.home_street_address = 'Wajib diisi.'
+  else if (f.home_street_address.length < 10 || f.home_street_address.length > 200)
+    alamatErrors.value.home_street_address = 'Panjang alamat rumah harus antara 10-200 karakter.'
+
+  if (!f.work_street_address)
+    alamatErrors.value.work_street_address = 'Wajib diisi.'
+  else if (f.work_street_address.length < 10 || f.work_street_address.length > 200)
+    alamatErrors.value.work_street_address = 'Panjang alamat kerja harus antara 10-200 karakter.'
   if (Object.keys(alamatErrors.value).length > 0) return
   alamatLoading.value = true; alamatError.value = ''
   try {

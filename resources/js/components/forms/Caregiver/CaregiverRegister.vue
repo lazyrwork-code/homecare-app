@@ -335,7 +335,7 @@ const homeManual   = ref({ province: false, city: false, district: false, sub_di
 const loadHomeProvinces = async () => {
   homeLoadings.value.provinces = true
   try {
-    const res = await axios.get('/api/wilayah/provinsi')
+    const res = await axios.get('/admin/wilayah/provinsi')
     homeOptions.value.provinces = res.data?.data ?? []
   } catch {
     homeOptions.value.provinces = []
@@ -359,7 +359,7 @@ const onHomeProvinceSelect = async (e) => {
   delete errors.value.home_province
   homeLoadings.value.cities = true
   try {
-    const res = await axios.get(`/api/wilayah/kabupaten/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kabupaten/${selected.code}`)
     homeOptions.value.cities = res.data?.data ?? []
   } catch {
     homeOptions.value.cities = []
@@ -380,7 +380,7 @@ const onHomeCitySelect = async (e) => {
   delete errors.value.home_city
   homeLoadings.value.districts = true
   try {
-    const res = await axios.get(`/api/wilayah/kecamatan/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kecamatan/${selected.code}`)
     homeOptions.value.districts = res.data?.data ?? []
   } catch {
     homeOptions.value.districts = []
@@ -398,7 +398,7 @@ const onHomeDistrictSelect = async (e) => {
   delete errors.value.home_district
   homeLoadings.value.villages = true
   try {
-    const res = await axios.get(`/api/wilayah/kelurahan/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kelurahan/${selected.code}`)
     homeOptions.value.villages = res.data?.data ?? []
   } catch {
     homeOptions.value.villages = []
@@ -439,7 +439,7 @@ const workManual   = ref({ province: false, city: false, district: false, sub_di
 const loadWorkProvinces = async () => {
   workLoadings.value.provinces = true
   try {
-    const res = await axios.get('/api/wilayah/provinsi')
+    const res = await axios.get('/admin/wilayah/provinsi')
     workOptions.value.provinces = res.data?.data ?? []
   } catch {
     workOptions.value.provinces = []
@@ -457,7 +457,7 @@ const onWorkProvinceSelect = async (e) => {
   delete errors.value.work_province
   workLoadings.value.cities = true
   try {
-    const res = await axios.get(`/api/wilayah/kabupaten/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kabupaten/${selected.code}`)
     workOptions.value.cities = res.data?.data ?? []
   } catch { workOptions.value.cities = [] } finally { workLoadings.value.cities = false }
   clearFasyankes()
@@ -471,7 +471,7 @@ const onWorkCitySelect = async (e) => {
   delete errors.value.work_city
   workLoadings.value.districts = true
   try {
-    const res = await axios.get(`/api/wilayah/kecamatan/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kecamatan/${selected.code}`)
     workOptions.value.districts = res.data?.data ?? []
   } catch { workOptions.value.districts = [] } finally { workLoadings.value.districts = false }
   clearFasyankes()
@@ -484,7 +484,7 @@ const onWorkDistrictSelect = async (e) => {
   delete errors.value.work_district
   workLoadings.value.villages = true
   try {
-    const res = await axios.get(`/api/wilayah/kelurahan/${selected.code}`)
+    const res = await axios.get(`/admin/wilayah/kelurahan/${selected.code}`)
     workOptions.value.villages = res.data?.data ?? []
   } catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
   clearFasyankes()
@@ -541,14 +541,38 @@ const handleKtpChange = (event) => {
 const finishAndRedirect = () => router.push(`/caregiver/${newCaregiverId.value}`)
 
 const handleSubmit = async () => {
+ 
+  if (keahlianInput.value.trim()) {
+    await addKeahlianFromInput()
+  }
+
   errors.value       = {}
   generalError.value = ''
 
-  if (!fasyankesManual.value && !sameAsHome.value && !form.value.work_street_address) {
-    errors.value.work_street_address = 'Tempat kerja wajib dipilih.'
-    return
-  }
+  validateName()
+  validateEmail()
+  validatePhone()
+  validateNik()
+  validateNoStr()
+  validateBirthPlace()
+  validateBirthDate()
+  validateGender()
+  validateProfession()
 
+  if (!form.value.region_id)
+    errors.value.region_id = 'Wilayah wajib dipilih.'
+
+  if (!form.value.bidang_keahlian.length)
+    errors.value.bidang_keahlian = 'Bidang keahlian wajib diisi minimal 1.'
+
+  // Validasi alamat rumah
+  if (!form.value.home_province)     errors.value.home_province     = 'Wajib diisi.'
+  if (!form.value.home_city)         errors.value.home_city         = 'Wajib diisi.'
+  if (!form.value.home_district)     errors.value.home_district     = 'Wajib diisi.'
+  if (!form.value.home_sub_district) errors.value.home_sub_district = 'Wajib diisi.'
+  if (!form.value.home_postal_code)  errors.value.home_postal_code  = 'Wajib diisi.'
+  if (!form.value.home_street_address)
+    errors
   loading.value = true
   const fd = new FormData()
   Object.entries(form.value).forEach(([key, value]) => {
@@ -584,10 +608,13 @@ const handleSubmit = async () => {
 }
 
 const validateEmail = () => {
-  if (!form.value.email) errors.value.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) errors.value.email = 'Format email tidak valid.'
-  else delete errors.value.email
+  const v = form.value.email
+  if (!v)            errors.value.email = 'Email wajib diisi.'
+  else if (v.length < 5 || v.length > 100) errors.value.email = 'Email harus antara 5-100 karakter.' 
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors.value.email = 'Format email tidak valid.'
+  else               delete errors.value.email
 }
+
 const validatePhone = () => {
   const v = form.value.phone
   if (!v) errors.value.phone = 'Nomor telepon wajib diisi.'
@@ -659,8 +686,8 @@ const validateNoStr = () => {
   const v = form.value.no_str
   if (!v) {
     errors.value.no_str = 'Nomor STR wajib diisi.'
-  } else if (v.length !== 25) {
-    errors.value.no_str = 'Nomor STR harus tepat 25 karakter.'
+  } else if (v.length < 7 || v.length > 16) {
+    errors.value.no_str = 'Nomor STR harus antara 7-16 karakter.'
   } else {
     delete errors.value.no_str
   }
@@ -669,16 +696,19 @@ const validateNoStr = () => {
 const validateName = () => {
   const v = form.value.name
   if (!v) errors.value.name = 'Nama wajib diisi.'
+  else if (v.length < 3 || v.length > 60) errors.value.name = 'Panjang nama harus antara 3-60 karakter.' 
   else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.name = 'Hanya huruf.'
-  else if (v.length > 255) errors.value.name = 'Maks 255 karakter.'
   else delete errors.value.name
 }
+
 const validateBirthPlace = () => {
   const v = form.value.birth_place
-  if (!v) errors.value.birth_place = 'Wajib diisi.'
-  else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.birth_place = 'Hanya huruf.'
-  else delete errors.value.birth_place
+  if (!v)            errors.value.birth_place = 'Wajib diisi.'
+  else if (v.length < 3 || v.length > 50) errors.value.birth_place = 'Panjang tempat lahir harus antara 3-50 karakter.'
+  else if (!/^[a-zA-Z\s]+$/.test(v)) errors.value.birth_place = 'Tempat lahir tidak boleh berupa angka.'  // ✅
+  else               delete errors.value.birth_place
 }
+
 const validateBirthDate = () => {
   const v = form.value.birth_date
   if (!v) { errors.value.birth_date = 'Wajib diisi.'; return }
@@ -739,11 +769,10 @@ const closePreview = () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      pageTitle="Manajemen Caregiver"
+      pageTitle="Tambah Caregiver"
       currentPageTitle="Tambah Caregiver"
       :breadcrumbs="[
-        { label: 'Manajemen Caregiver', to: '/caregivers' },
-        { label: 'Caregiver', to: '/caregivers' },
+        { label: 'Caregiver', to: '/caregiver' },
       ]"
     />
 
@@ -764,7 +793,7 @@ const closePreview = () => {
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Nama Lengkap <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.name" type="text" placeholder="Nama lengkap"
+                  <input v-model="form.name" type="text" placeholder="Nama lengkap"  maxlength="60"
                     @input="validateName" @blur="validateName" :class="inputCls('name')" />
                   <p v-if="errors.name" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.name) ? errors.name[0] : errors.name }}</p>
                 </div>
@@ -792,7 +821,7 @@ const closePreview = () => {
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Tempat Lahir <span class="text-red-500">*</span>
                   </label>
-                  <input v-model="form.birth_place" type="text" placeholder="Kota kelahiran"
+                  <input v-model="form.birth_place" type="text" placeholder="Kota kelahiran"  maxlength="50"
                     @input="validateBirthPlace" @blur="validateBirthPlace" :class="inputCls('birth_place')" />
                   <p v-if="errors.birth_place" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.birth_place) ? errors.birth_place[0] : errors.birth_place }}</p>
                 </div>
@@ -1022,6 +1051,7 @@ const closePreview = () => {
                     </button>
                   </div>
                   <p class="mt-1 text-xs text-gray-400">Pilih dari saran atau ketik lalu tekan Enter untuk menambahkan.</p>
+                  <p v-if="errors.bidang_keahlian" class="mt-1 text-xs text-error-500">{{ errors.bidang_keahlian }}</p>
                 </div>
 
                 <!-- Deskripsi -->
@@ -1134,7 +1164,7 @@ const closePreview = () => {
                 <!-- Alamat Lengkap -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                  <textarea v-model="form.home_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                  <textarea v-model="form.home_street_address" maxlength="200" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.home_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
                   <p v-if="errors.home_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.home_street_address) ? errors.home_street_address[0] : errors.home_street_address }}</p>
                 </div>
@@ -1252,7 +1282,7 @@ const closePreview = () => {
                 <!-- Alamat Kerja  -->
                 <div>
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jalan / Alamat Lengkap <span class="text-red-500">*</span></label>
-                  <textarea v-model="form.work_street_address" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                  <textarea v-model="form.work_street_address" maxlength="200" placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30', errors.work_street_address ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700' : 'border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700']"></textarea>
                   <p v-if="errors.work_street_address" class="mt-1.5 text-xs text-error-500">{{ Array.isArray(errors.work_street_address) ? errors.work_street_address[0] : errors.work_street_address }}</p>
                 </div>

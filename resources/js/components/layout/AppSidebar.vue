@@ -1,7 +1,7 @@
 <template>
   <aside
     :class="[
-      'fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-99999 border-r border-gray-200',
+      'fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-99999 border-r border-gray-200 overflow-y-auto',
       {
         'lg:w-[290px]': isExpanded || isMobileOpen || isHovered,
         'lg:w-[90px]': !isExpanded && !isHovered,
@@ -15,26 +15,26 @@
   >
     <div
       :class="[
-        'py-8 flex',
+        'py-4 lg:py-8 flex',
         !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-center',
       ]"
     >
       <router-link to="/" class="flex items-center gap-2">
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="block dark:hidden h-16 w-auto"
+          class="block dark:hidden h-10 lg:h-16 w-auto"
           src="/images/logo/logo.png"
           alt="Logo"
         />
         <img
           v-if="isExpanded || isHovered || isMobileOpen"
-          class="hidden dark:block h-16 w-auto"
+          class="hidden dark:block h-10 lg:h-16 w-auto"
           src="/images/logo/logo-dark.png"
           alt="Logo"
         />
         <img
           v-if="!isExpanded && !isHovered && !isMobileOpen"
-          class="h-16 w-16"
+          class="h-10 w-10 lg:h-16 lg:w-16"
           src="/images/logo/logo-icon.png"
           alt="Logo"
         />
@@ -201,7 +201,6 @@ const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar()
 const menuStore = useMenuStore()
 const { menuGroups } = storeToRefs(menuStore)
 
-// Hanya fetch jika belum pernah load
 onMounted(() => menuStore.fetchMenus())
 
 const isActive = (path) => route.path === path

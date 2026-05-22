@@ -65,8 +65,9 @@ onMounted(async () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      parent="Manajemen Profil"
-      pageTitle="Manajemen Profil"
+      parent="Dashboard"
+      parentTo="/dashboard"
+      pageTitle="Manajemen Caregiver"
       currentPageTitle="Caregiver"
     />
     <div class="space-y-5 sm:space-y-6">

@@ -178,10 +178,20 @@ const onPhotoChange = (e) => {
 const validateEditInfo = () => {
   const e = {}
   if (!editInfoForm.value.name.trim()) e.name = 'Nama wajib diisi.'
-  else if (!/^[a-zA-Z\s]+$/.test(editInfoForm.value.name)) e.name = 'Hanya huruf.'
+    else if (editInfoForm.value.name.length < 3 || editInfoForm.value.name.length > 60)
+      e.name = 'Panjang nama harus antara 3-60 karakter.'
+    else if (!/^[a-zA-Z\s]+$/.test(editInfoForm.value.name)) e.name = 'Hanya huruf.'
+
   if (!editInfoForm.value.gender) e.gender = 'Wajib dipilih.'
+
   if (!editInfoForm.value.birth_place.trim()) e.birth_place = 'Wajib diisi.'
+  else if (editInfoForm.value.birth_place.length < 3 || editInfoForm.value.birth_place.length > 50)
+    e.birth_place = 'Panjang tempat lahir harus antara 3-50 karakter.'
+  else if (!/^[a-zA-Z\s]+$/.test(editInfoForm.value.birth_place))
+    e.birth_place = 'Tempat lahir tidak boleh berupa angka.'
+
   if (!editInfoForm.value.birth_date) { e.birth_date = 'Wajib diisi.' }
+
   else {
     const today = new Date(), birth = new Date(editInfoForm.value.birth_date)
     let age = today.getFullYear() - birth.getFullYear()
@@ -189,8 +199,13 @@ const validateEditInfo = () => {
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
     // if (age < 17) e.birth_date = 'Minimal berusia 17 tahun.'
   }
+
   if (!editInfoForm.value.email.trim()) e.email = 'Email wajib diisi.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editInfoForm.value.email)) e.email = 'Format email tidak valid.'
+  else if (editInfoForm.value.email.length < 5 || editInfoForm.value.email.length > 100)
+    e.email = 'Email harus antara 5-100 karakter.'  // ✅
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editInfoForm.value.email))
+    e.email = 'Format email tidak valid.'
+
   const p = editInfoForm.value.phone
   if (!p) e.phone = 'Wajib diisi.'
   else if (!/^\d+$/.test(p)) e.phone = 'Hanya angka.'
@@ -249,7 +264,8 @@ const editTentangErrors    = ref({})
 const editTentangForm      = ref({ profession: '', region_id: '', no_str: '', bidang_keahlian: [], description: '', no_str: '' })
 
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
-const isSuperAdmin = authUser.role === 'superadmin'
+const isSuperAdmin = authUser.role_id == '1'
+
 const selectedRegion = ref(null)
 const regionSearch   = ref({ keyword: '', results: [], loading: false, showDropdown: false, debounceTimer: null })
 const onRegionInput = () => {
@@ -371,12 +387,8 @@ const validateEditTentang = () => {
   if (!editTentangForm.value.region_id) e.region_id = 'Wilayah wajib dipilih.'
   if (!editTentangForm.value.no_str) {
     e.no_str = 'Nomor STR wajib diisi.'
-  } else if (!/^\d+$/.test(editTentangForm.value.no_str)) {
-    e.no_str = 'Nomor STR hanya boleh berisi angka.'
-  } else if (editTentangForm.value.no_str.length < 7) {
-    e.no_str = 'Nomor STR minimal 7 digit.'
-  } else if (editTentangForm.value.no_str.length > 20) {
-    e.no_str = 'Nomor STR maksimal 20 digit.'
+  } else if (editTentangForm.value.no_str.length < 7 || editTentangForm.value.no_str.length > 16) {
+    e.no_str = 'Nomor STR harus antara 7-16 karakter.'
   }
   if (!editTentangForm.value.bidang_keahlian.length) {
     e.bidang_keahlian = 'Bidang keahlian wajib diisi minimal 1.'
@@ -429,7 +441,7 @@ const homeManual   = ref({ province: false, city: false, district: false, sub_di
 
 const loadHomeProvinces = async () => {
   homeLoadings.value.provinces = true
-  try { const res = await axios.get('/api/wilayah/provinsi'); homeOptions.value.provinces = res.data?.data ?? [] }
+  try { const res = await axios.get('/admin/wilayah/provinsi'); homeOptions.value.provinces = res.data?.data ?? [] }
   catch { homeOptions.value.provinces = [] } finally { homeLoadings.value.provinces = false }
 }
 const onHomeProvinceSelect = async (e) => {
@@ -440,7 +452,7 @@ const onHomeProvinceSelect = async (e) => {
   homeOptions.value.cities = []; homeOptions.value.districts = []; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_province
   homeLoadings.value.cities = true
-  try { const res = await axios.get(`/api/wilayah/kabupaten/${sel.code}`); homeOptions.value.cities = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kabupaten/${sel.code}`); homeOptions.value.cities = res.data?.data ?? [] }
   catch { homeOptions.value.cities = [] } finally { homeLoadings.value.cities = false }
 }
 const onHomeCitySelect = async (e) => {
@@ -450,7 +462,7 @@ const onHomeCitySelect = async (e) => {
   homeCodes.value.district = ''; homeOptions.value.districts = []; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_city
   homeLoadings.value.districts = true
-  try { const res = await axios.get(`/api/wilayah/kecamatan/${sel.code}`); homeOptions.value.districts = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kecamatan/${sel.code}`); homeOptions.value.districts = res.data?.data ?? [] }
   catch { homeOptions.value.districts = [] } finally { homeLoadings.value.districts = false }
 }
 const onHomeDistrictSelect = async (e) => {
@@ -459,7 +471,7 @@ const onHomeDistrictSelect = async (e) => {
   editAlamatForm.value.home_sub_district = ''; homeOptions.value.villages = []
   delete editAlamatErrors.value.home_district
   homeLoadings.value.villages = true
-  try { const res = await axios.get(`/api/wilayah/kelurahan/${sel.code}`); homeOptions.value.villages = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kelurahan/${sel.code}`); homeOptions.value.villages = res.data?.data ?? [] }
   catch { homeOptions.value.villages = [] } finally { homeLoadings.value.villages = false }
 }
 const onHomeVillageSelect = (e) => { editAlamatForm.value.home_sub_district = e.target.value; delete editAlamatErrors.value.home_sub_district }
@@ -472,7 +484,7 @@ const workManual   = ref({ province: false, city: false, district: false, sub_di
 
 const loadWorkProvinces = async () => {
   workLoadings.value.provinces = true
-  try { const res = await axios.get('/api/wilayah/provinsi'); workOptions.value.provinces = res.data?.data ?? [] }
+  try { const res = await axios.get('/admin/wilayah/provinsi'); workOptions.value.provinces = res.data?.data ?? [] }
   catch { workOptions.value.provinces = [] } finally { workLoadings.value.provinces = false }
 }
 const onWorkProvinceSelect = async (e) => {
@@ -482,7 +494,7 @@ const onWorkProvinceSelect = async (e) => {
   workCodes.value.city = ''; workCodes.value.district = ''; workOptions.value.cities = []; workOptions.value.districts = []; workOptions.value.villages = []
   delete editAlamatErrors.value.work_province
   workLoadings.value.cities = true
-  try { const res = await axios.get(`/api/wilayah/kabupaten/${sel.code}`); workOptions.value.cities = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kabupaten/${sel.code}`); workOptions.value.cities = res.data?.data ?? [] }
   catch { workOptions.value.cities = [] } finally { workLoadings.value.cities = false }
 }
 const onWorkCitySelect = async (e) => {
@@ -492,7 +504,7 @@ const onWorkCitySelect = async (e) => {
   workCodes.value.district = ''; workOptions.value.districts = []; workOptions.value.villages = []
   delete editAlamatErrors.value.work_city
   workLoadings.value.districts = true
-  try { const res = await axios.get(`/api/wilayah/kecamatan/${sel.code}`); workOptions.value.districts = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kecamatan/${sel.code}`); workOptions.value.districts = res.data?.data ?? [] }
   catch { workOptions.value.districts = [] } finally { workLoadings.value.districts = false }
 }
 const onWorkDistrictSelect = async (e) => {
@@ -501,7 +513,7 @@ const onWorkDistrictSelect = async (e) => {
   editAlamatForm.value.work_sub_district = ''; workOptions.value.villages = []
   delete editAlamatErrors.value.work_district
   workLoadings.value.villages = true
-  try { const res = await axios.get(`/api/wilayah/kelurahan/${sel.code}`); workOptions.value.villages = res.data?.data ?? [] }
+  try { const res = await axios.get(`/admin/wilayah/kelurahan/${sel.code}`); workOptions.value.villages = res.data?.data ?? [] }
   catch { workOptions.value.villages = [] } finally { workLoadings.value.villages = false }
 }
 const onWorkVillageSelect = (e) => { editAlamatForm.value.work_sub_district = e.target.value; delete editAlamatErrors.value.work_sub_district }
@@ -588,18 +600,24 @@ const openEditAlamat = async () => {
   editAlamatError.value   = ''
   editAlamatErrors.value  = {}
 
-  // Load semua provinsi dulu
   await Promise.all([loadHomeProvinces(), loadWorkProvinces()])
+
+  console.log('=== DEBUG ALAMAT ===')
+  console.log('home_address dari backend:', ha)
+  console.log('work_address dari backend:', wa)
+  console.log('sample provinces dari API:', homeOptions.value.provinces.slice(0, 3))
 
   // ── Restore Home Cascade ──────────────────────────────
   if (ha.province) {
     const hp = homeOptions.value.provinces.find(p => p.name === ha.province)
+    console.log('match home provinsi:', hp, '| cari:', ha.province)
     if (hp) {
       homeCodes.value.province = hp.code
       homeLoadings.value.cities = true
       try {
-        const res = await axios.get(`/api/wilayah/kabupaten/${hp.code}`)
+        const res = await axios.get(`/admin/wilayah/kabupaten/${hp.code}`)
         homeOptions.value.cities = res.data?.data ?? []
+        console.log('sample home cities:', homeOptions.value.cities.slice(0, 3))
       } catch {
         homeOptions.value.cities = []
       } finally {
@@ -610,12 +628,14 @@ const openEditAlamat = async () => {
 
   if (ha.city && homeOptions.value.cities.length) {
     const hc = homeOptions.value.cities.find(c => c.name === ha.city)
+    console.log('match home city:', hc, '| cari:', ha.city)
     if (hc) {
       homeCodes.value.city = hc.code
       homeLoadings.value.districts = true
       try {
-        const res = await axios.get(`/api/wilayah/kecamatan/${hc.code}`)
+        const res = await axios.get(`/admin/wilayah/kecamatan/${hc.code}`)
         homeOptions.value.districts = res.data?.data ?? []
+        console.log('sample home districts:', homeOptions.value.districts.slice(0, 3))
       } catch {
         homeOptions.value.districts = []
       } finally {
@@ -626,12 +646,14 @@ const openEditAlamat = async () => {
 
   if (ha.district && homeOptions.value.districts.length) {
     const hd = homeOptions.value.districts.find(d => d.name === ha.district)
+    console.log('match home district:', hd, '| cari:', ha.district)
     if (hd) {
       homeCodes.value.district = hd.code
       homeLoadings.value.villages = true
       try {
-        const res = await axios.get(`/api/wilayah/kelurahan/${hd.code}`)
+        const res = await axios.get(`/admin/wilayah/kelurahan/${hd.code}`)
         homeOptions.value.villages = res.data?.data ?? []
+        console.log('sample home villages:', homeOptions.value.villages.slice(0, 3))
       } catch {
         homeOptions.value.villages = []
       } finally {
@@ -640,15 +662,22 @@ const openEditAlamat = async () => {
     }
   }
 
+  if (ha.sub_district && homeOptions.value.villages.length) {
+    const hv = homeOptions.value.villages.find(v => v.name === ha.sub_district)
+    console.log('match home sub_district:', hv, '| cari:', ha.sub_district)
+  }
+
   // ── Restore Work Cascade ──────────────────────────────
   if (wa.province) {
     const wp = workOptions.value.provinces.find(p => p.name === wa.province)
+    console.log('match work provinsi:', wp, '| cari:', wa.province)
     if (wp) {
       workCodes.value.province = wp.code
       workLoadings.value.cities = true
       try {
-        const res = await axios.get(`/api/wilayah/kabupaten/${wp.code}`)
+        const res = await axios.get(`/admin/wilayah/kabupaten/${wp.code}`)
         workOptions.value.cities = res.data?.data ?? []
+        console.log('sample work cities:', workOptions.value.cities.slice(0, 3))
       } catch {
         workOptions.value.cities = []
       } finally {
@@ -659,12 +688,14 @@ const openEditAlamat = async () => {
 
   if (wa.city && workOptions.value.cities.length) {
     const wc = workOptions.value.cities.find(c => c.name === wa.city)
+    console.log('match work city:', wc, '| cari:', wa.city)
     if (wc) {
       workCodes.value.city = wc.code
       workLoadings.value.districts = true
       try {
-        const res = await axios.get(`/api/wilayah/kecamatan/${wc.code}`)
+        const res = await axios.get(`/admin/wilayah/kecamatan/${wc.code}`)
         workOptions.value.districts = res.data?.data ?? []
+        console.log('sample work districts:', workOptions.value.districts.slice(0, 3))
       } catch {
         workOptions.value.districts = []
       } finally {
@@ -675,12 +706,14 @@ const openEditAlamat = async () => {
 
   if (wa.district && workOptions.value.districts.length) {
     const wd = workOptions.value.districts.find(d => d.name === wa.district)
+    console.log('match work district:', wd, '| cari:', wa.district)
     if (wd) {
       workCodes.value.district = wd.code
       workLoadings.value.villages = true
       try {
-        const res = await axios.get(`/api/wilayah/kelurahan/${wd.code}`)
+        const res = await axios.get(`/admin/wilayah/kelurahan/${wd.code}`)
         workOptions.value.villages = res.data?.data ?? []
+        console.log('sample work villages:', workOptions.value.villages.slice(0, 3))
       } catch {
         workOptions.value.villages = []
       } finally {
@@ -688,8 +721,14 @@ const openEditAlamat = async () => {
       }
     }
   }
-  console.log('ha:', caregiver.value.home_address)
-console.log('provinces sample:', homeOptions.value.provinces.slice(0, 3))
+
+  if (wa.sub_district && workOptions.value.villages.length) {
+    const wv = workOptions.value.villages.find(v => v.name === wa.sub_district)
+    console.log('match work sub_district:', wv, '| cari:', wa.sub_district)
+  }
+
+  console.log('=== END DEBUG ===')
+
   showEditAlamatModal.value = true
 }
 
@@ -701,13 +740,21 @@ const confirmEditAlamat = async () => {
   if (!f.home_district)      editAlamatErrors.value.home_district     = 'Wajib diisi.'
   if (!f.home_sub_district)  editAlamatErrors.value.home_sub_district = 'Wajib diisi.'
   if (!f.home_postal_code)   editAlamatErrors.value.home_postal_code  = 'Wajib diisi.'
-  if (!f.home_street_address) editAlamatErrors.value.home_street_address = 'Wajib diisi.'
   if (!f.work_province)      editAlamatErrors.value.work_province     = 'Wajib diisi.'
   if (!f.work_city)          editAlamatErrors.value.work_city         = 'Wajib diisi.'
   if (!f.work_district)      editAlamatErrors.value.work_district     = 'Wajib diisi.'
   if (!f.work_sub_district)  editAlamatErrors.value.work_sub_district = 'Wajib diisi.'
   if (!f.work_postal_code)   editAlamatErrors.value.work_postal_code  = 'Wajib diisi.'
-  if (!f.work_street_address) editAlamatErrors.value.work_street_address = 'Wajib diisi.'
+  if (!f.home_street_address)
+    editAlamatErrors.value.home_street_address = 'Wajib diisi.'
+  else if (f.home_street_address.length < 10 || f.home_street_address.length > 200)
+    editAlamatErrors.value.home_street_address = 'Panjang alamat rumah harus antara 10-200 karakter.'
+
+  if (!f.work_street_address)
+    editAlamatErrors.value.work_street_address = 'Wajib diisi.'
+  else if (f.work_street_address.length < 10 || f.work_street_address.length > 200)
+    editAlamatErrors.value.work_street_address = 'Panjang alamat kerja harus antara 10-200 karakter.'
+
   if (Object.keys(editAlamatErrors.value).length > 0) return
   editAlamatLoading.value = true; editAlamatError.value = ''
   try {
@@ -738,7 +785,7 @@ const openEditBerkas = () => {
 const onKtpChange = (e) => {
   const file = e.target.files[0]; if (!file) return
   if (!['image/jpeg','image/png'].includes(file.type)) { editBerkasErrors.value.ktp = 'Harus JPG atau PNG.'; return }
-  if (file.size > 10 * 1024 * 1024) { editBerkasErrors.value.ktp = 'Maks 10MB.'; return }
+  if (file.size > 5 * 1024 * 1024) { editBerkasErrors.value.ktp = 'Maks 5MB.'; return }
   delete editBerkasErrors.value.ktp
   ktpFile.value = file; ktpPreview.value = URL.createObjectURL(file)
 }
@@ -838,8 +885,7 @@ const confirmDelete   = async () => {
 <template>
   <AdminLayout>
     <PageBreadcrumb
-      parent="Manajemen Profil"
-      pageTitle="Manajemen Profil"
+      pageTitle="Detail Caregiver"
       currentPageTitle="Detail Caregiver"
       :breadcrumbs="[
         { label: 'Caregiver', to: '/caregiver' },
@@ -1278,7 +1324,7 @@ const confirmDelete   = async () => {
             <!-- Nama -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Lengkap <span class="text-red-500">*</span></label>
-              <input v-model="editInfoForm.name" type="text" placeholder="Nama lengkap" :class="inputCls(editInfoErrors.name)" />
+              <input v-model="editInfoForm.name" type="text" placeholder="Nama lengkap" maxlength="60" :class="inputCls(editInfoErrors.name)" />
               <p v-if="editInfoErrors.name" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.name }}</p>
             </div>
             <!-- Jenis Kelamin -->
@@ -1297,7 +1343,7 @@ const confirmDelete   = async () => {
             <!-- Tempat Lahir -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tempat Lahir <span class="text-red-500">*</span></label>
-              <input v-model="editInfoForm.birth_place" type="text" placeholder="Kota kelahiran" :class="inputCls(editInfoErrors.birth_place)" />
+              <input v-model="editInfoForm.birth_place" type="text" placeholder="Kota kelahiran" maxlength="50" :class="inputCls(editInfoErrors.birth_place)" />
               <p v-if="editInfoErrors.birth_place" class="mt-1.5 text-xs text-error-500">{{ editInfoErrors.birth_place }}</p>
             </div>
             <!-- Tanggal Lahir -->
@@ -1654,7 +1700,7 @@ const confirmDelete   = async () => {
                   <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1 block">
                     Jalan / Alamat Lengkap <span class="text-red-500">*</span>
                   </label>
-                  <textarea v-model="editAlamatForm.home_street_address"
+                  <textarea v-model="editAlamatForm.home_street_address" maxlength="200"
                     placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
                       editAlamatErrors.home_street_address
@@ -1805,7 +1851,7 @@ const confirmDelete   = async () => {
                     Jalan / Alamat Lengkap <span class="text-red-500">*</span>
                   </label>
                   <textarea v-model="editAlamatForm.work_street_address"
-                    placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2"
+                    placeholder="Contoh: Jl. Mawar No. 10 RT 01/RW 02" rows="2" maxlength="200"
                     :class="['w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
                       editAlamatErrors.work_street_address
                         ? 'border-error-300 focus:border-error-300 focus:ring-error-500/10 dark:border-error-700'

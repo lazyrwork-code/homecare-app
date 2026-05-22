@@ -134,6 +134,7 @@
           <div>
             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Jabatan<span class="text-red-500">*</span></label>
             <input v-model="form.role" type="text" placeholder="Jabatan"
+              maxlength="255"
               :disabled="user?.role_id !== 1"
               @blur="user?.role_id === 1 && validate('role')"
               :class="user?.role_id !== 1
@@ -420,7 +421,9 @@ const uploadPhoto = async () => {
     if (newPath) {
       const updated = { ...user.value, profile_photo_url: newPath }
       localStorage.setItem('admin_user', JSON.stringify(updated))
-      user.value = updated
+      user.value = { ...updated }                
+      previewPhoto.value = null                  
+      selectedFile.value = null                
     }
   } catch (err) {
     throw new Error(err.response?.data?.message || 'Gagal mengupload foto.')
@@ -446,7 +449,9 @@ const validate = (field) => {
   }
 
   if (field === 'role') {
-    if (!form.value.role) errors.value.role = 'Jabatan wajib diisi.'
+    const v = form.value.role
+    if (!v)              errors.value.role = 'Jabatan wajib diisi.'
+    else if (v.length > 255) errors.value.role = 'Jabatan maksimal 255 karakter.'
     else delete errors.value.role
   }
 

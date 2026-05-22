@@ -146,7 +146,7 @@ const getRegionName = (id) => regionOptions.value.find(r => r.id === id)?.name ?
 // ── Popup ─────────────────────────────────────────────────
 const popup     = ref({ show: false, day: '', slot: '', data: null })
 const popupPage = ref(1)
-const PER_PAGE  = 10
+const PER_PAGE  = 3
 
 const popupCaregivers = computed(() => popup.value.data?.caregivers ?? [])
 const popupTotal      = computed(() => popupCaregivers.value.length)
@@ -253,169 +253,175 @@ watch(filter, () => {
 
         <!-- Legend di header (tengah) -->
         <template #headerExtra>
-          <div class="flex flex-1 items-center justify-center gap-4 text-xs text-gray-500 dark:text-gray-400">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-success-500 inline-block"></span>
-              Tersedia
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-warning-400 inline-block"></span>
-              Terbatas
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-error-400 inline-block"></span>
-              Kosong
-            </div>
-          </div>
-        </template>
+          <div class="flex flex-1 items-center justify-between gap-4">
 
-        <!-- Filter Button -->
-        <div class="flex justify-end mb-4">
-          <div class="relative" ref="filterRef">
-            <button
-              @click="showFilter = !showFilter"
-              :class="hasActiveFilter
-                ? 'bg-brand-50 border-brand-300 text-brand-600 dark:bg-brand-500/10 dark:border-brand-600 dark:text-brand-400'
-                : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-400'"
-              class="inline-flex items-center gap-1.5 h-7 rounded-lg border px-2.5 text-xs font-medium transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M7 8h10M10 12h4" />
-              </svg>
-              Filter
-              <span v-if="activeFilterCount > 0" class="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-500 text-[10px] font-bold text-white">
-                {{ activeFilterCount }}
-              </span>
-            </button>
+            <!-- Spacer kiri (sama lebar dengan filter button) -->
+            <div class="w-[72px]"></div>
 
-            <Transition
-              enter-active-class="transition ease-out duration-150"
-              enter-from-class="opacity-0 translate-y-1"
-              enter-to-class="opacity-100 translate-y-0"
-              leave-active-class="transition ease-in duration-100"
-              leave-from-class="opacity-100 translate-y-0"
-              leave-to-class="opacity-0 translate-y-1"
-            >
-              <div
-                v-if="showFilter"
-                class="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+            <!-- Legend (tengah) -->
+            <div class="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-success-500 inline-block"></span>
+                Tersedia
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-warning-400 inline-block"></span>
+                Terbatas
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-error-400 inline-block"></span>
+                Kosong
+              </div>
+            </div>
+
+            <!-- Filter Button -->
+            <div class="relative" ref="filterRef">
+              <button
+                @click="showFilter = !showFilter"
+                :class="hasActiveFilter
+                  ? 'bg-brand-50 border-brand-300 text-brand-600 dark:bg-brand-500/10 dark:border-brand-600 dark:text-brand-400'
+                  : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-400'"
+                class="inline-flex items-center gap-1.5 h-7 rounded-lg border px-2.5 text-xs font-medium transition"
               >
-                <!-- Header -->
-                <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                  <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
-                  <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
-                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M7 8h10M10 12h4" />
+                </svg>
+                Filter
+                <span v-if="activeFilterCount > 0" class="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-500 text-[10px] font-bold text-white">
+                  {{ activeFilterCount }}
+                </span>
+              </button>
 
-                <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
-
-                  <!-- Rentang Jam -->
-                  <div>
-                    <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Rentang Jam</label>
-                    <div class="flex items-center gap-2">
-                      <input
-                        v-model="filter.start_time"
-                        type="time"
-                        class="flex-1 h-8 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                      />
-                      <span class="text-xs text-gray-400">–</span>
-                      <input
-                        v-model="filter.end_time"
-                        type="time"
-                        class="flex-1 h-8 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                      />
-                    </div>
+              <Transition
+                enter-active-class="transition ease-out duration-150"
+                enter-from-class="opacity-0 translate-y-1"
+                enter-to-class="opacity-100 translate-y-0"
+                leave-active-class="transition ease-in duration-100"
+                leave-from-class="opacity-100 translate-y-0"
+                leave-to-class="opacity-0 translate-y-1"
+              >
+                <div
+                  v-if="showFilter"
+                  class="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <!-- Header -->
+                  <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
+                    <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
                   </div>
 
-                  <!-- Profesi -->
-                  <div>
-                    <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
-                    <div
-                      class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
-                      @click="$refs.profesiInputRef.focus()"
-                    >
-                      <span
-                        v-for="p in filter.profession" :key="p"
-                        class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
-                      >
-                        {{ p }}
-                        <button type="button" @mousedown.prevent="removeTag('profession', p)" class="hover:text-error-500">✕</button>
-                      </span>
-                      <input
-                        ref="profesiInputRef"
-                        v-model="professionInput"
-                        type="text"
-                        placeholder="Cari..."
-                        autocomplete="off"
-                        @focus="showProfessionDropdown = true"
-                        @blur="onProfessionBlur"
-                        class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
-                      />
+                  <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+
+                    <!-- Rentang Jam -->
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Rentang Jam</label>
+                      <div class="flex items-center gap-2">
+                        <input
+                          v-model="filter.start_time"
+                          type="time"
+                          class="flex-1 h-8 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                        />
+                        <span class="text-xs text-gray-400">–</span>
+                        <input
+                          v-model="filter.end_time"
+                          type="time"
+                          class="flex-1 h-8 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                        />
+                      </div>
                     </div>
-                    <div class="relative">
+
+                    <!-- Profesi -->
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
                       <div
-                        v-if="showProfessionDropdown && filteredProfessions.length"
-                        @mousedown.prevent
-                        class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                        class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                        @click="$refs.profesiInputRef.focus()"
                       >
-                        <button
-                          v-for="p in filteredProfessions" :key="p"
-                          type="button"
-                          @mousedown.prevent="selectProfession(p)"
-                          class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                        <span
+                          v-for="p in filter.profession" :key="p"
+                          class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
                         >
                           {{ p }}
+                          <button type="button" @mousedown.prevent="removeTag('profession', p)" class="hover:text-error-500">✕</button>
+                        </span>
+                        <input
+                          ref="profesiInputRef"
+                          v-model="professionInput"
+                          type="text"
+                          placeholder="Cari..."
+                          autocomplete="off"
+                          @focus="showProfessionDropdown = true"
+                          @blur="onProfessionBlur"
+                          class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                        />
+                      </div>
+                      <div class="relative">
+                        <div
+                          v-if="showProfessionDropdown && filteredProfessions.length"
+                          @mousedown.prevent
+                          class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                        >
+                          <button
+                            v-for="p in filteredProfessions" :key="p"
+                            type="button"
+                            @mousedown.prevent="selectProfession(p)"
+                            class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                          >
+                            {{ p }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Wilayah -->
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah</label>
+                      <div
+                        class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                        @click="$refs.wilayahInputRef.focus()"
+                      >
+                        <span
+                          v-for="id in filter.region_id" :key="id"
+                          class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
+                        >
+                          {{ getRegionName(id) }}
+                          <button type="button" @mousedown.prevent="removeTag('region_id', id)" class="hover:text-error-500">✕</button>
+                        </span>
+                        <input
+                          ref="wilayahInputRef"
+                          v-model="regionInput"
+                          type="text"
+                          placeholder="Cari..."
+                          autocomplete="off"
+                          @focus="showRegionDropdown = true"
+                          @blur="onRegionBlur"
+                          class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
+                        />
+                      </div>
+                      <div
+                        v-if="showRegionDropdown && filteredRegions.length"
+                        @mousedown.prevent
+                        class="mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
+                      >
+                        <button
+                          v-for="r in filteredRegions" :key="r.id"
+                          type="button"
+                          @mousedown.prevent="selectRegion(r)"
+                          class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                        >
+                          {{ r.name }}
                         </button>
                       </div>
                     </div>
-                  </div>
 
-                  <!-- Wilayah -->
-                  <div>
-                    <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Wilayah</label>
-                    <div
-                      class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
-                      @click="$refs.wilayahInputRef.focus()"
-                    >
-                      <span
-                        v-for="id in filter.region_id" :key="id"
-                        class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center"
-                      >
-                        {{ getRegionName(id) }}
-                        <button type="button" @mousedown.prevent="removeTag('region_id', id)" class="hover:text-error-500">✕</button>
-                      </span>
-                      <input
-                        ref="wilayahInputRef"
-                        v-model="regionInput"
-                        type="text"
-                        placeholder="Cari..."
-                        autocomplete="off"
-                        @focus="showRegionDropdown = true"
-                        @blur="onRegionBlur"
-                        class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
-                      />
-                    </div>
-                    <div
-                      v-if="showRegionDropdown && filteredRegions.length"
-                      @mousedown.prevent
-                      class="mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto"
-                    >
-                      <button
-                        v-for="r in filteredRegions" :key="r.id"
-                        type="button"
-                        @mousedown.prevent="selectRegion(r)"
-                        class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
-                      >
-                        {{ r.name }}
-                      </button>
-                    </div>
                   </div>
 
                 </div>
+              </Transition>
+            </div>
 
-              </div>
-            </Transition>
           </div>
-        </div>
+        </template>
 
         <!-- Loading -->
         <div v-if="loading" class="flex items-center justify-center py-16">
