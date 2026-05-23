@@ -13,6 +13,7 @@ class ServiceRepository
     {
         return Service::with(['caregivers', 'serviceOptions'])
             ->orderBy('order')
+            ->orderByDesc('created_at')
             ->get();
     }
 

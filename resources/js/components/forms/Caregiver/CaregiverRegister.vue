@@ -722,7 +722,7 @@ const validateGender = () => {
   else if (!['Laki-laki', 'Perempuan'].includes(form.value.gender)) errors.value.gender = 'Tidak valid.'
   else delete errors.value.gender
 }
-const profesiOptions = ['Caregiver', 'Perawat', 'Dokter', 'Bidan', 'Fisioterapis']
+const profesiOptions = ['Caregiver', 'Perawat', 'Dokter', 'Bidan', 'Fisioterapis', 'Terapis']
 const validateProfession = () => {
   if (!form.value.profession) errors.value.profession = 'Wajib dipilih.'
   else if (!profesiOptions.includes(form.value.profession)) errors.value.profession = 'Tidak valid.'
@@ -927,6 +927,7 @@ const closePreview = () => {
                       <option value="Dokter">Dokter</option>
                       <option value="Bidan">Bidan</option>
                       <option value="Fisioterapis">Fisioterapis</option>
+                      <option value="Terapis">Terapis</option>
                     </select>
                     <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
                       <svg class="stroke-current" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>

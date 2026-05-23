@@ -1,15 +1,15 @@
-<!-- LayananDetailView.vue -->
 <template>
   <AdminLayout>
+    <!-- Bug 3: tambah parentTo -->
     <PageBreadcrumb
       parent="Layanan"
+      parentTo="/layanan"
       pageTitle="Layanan"
       currentPageTitle="Detail Layanan"
     />
     <div class="space-y-5 sm:space-y-6">
       <ComponentCard>
 
-        <!-- Loading -->
         <div v-if="loading" class="py-16 text-center text-sm text-gray-400">
           <div class="flex items-center justify-center gap-2">
             <svg class="animate-spin h-5 w-5 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -21,8 +21,8 @@
         </div>
 
         <template v-else>
-          <!-- ── Header ── -->
-          <div class="flex items-center justify-between mb-5">
+          <!-- Header -->
+          <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
               <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Detail Layanan</h2>
               <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -48,41 +48,41 @@
             </div>
           </div>
 
-          <!-- ── Main Card ── -->
+          <!-- Main Card -->
           <div class="rounded-xl border border-gray-200 overflow-hidden dark:border-gray-700">
 
-            <!-- Thumbnail dengan badge AKTIF -->
-            <div class="relative bg-gray-100 dark:bg-gray-800 h-52 flex items-center justify-center cursor-zoom-in" @click="showZoom = true">
+            <!-- Bug 2: foto tidak di-cover, tampil sesuai ukuran asli -->
+            <div
+              class="relative bg-gray-100 dark:bg-gray-800 cursor-zoom-in flex items-center justify-center"
+              :class="service.thumbnail ? 'min-h-[200px]' : 'h-52'"
+              @click="showZoom = true"
+            >
               <img
                 v-if="service.thumbnail"
                 :src="service.thumbnail"
                 :alt="service.name"
-                class="w-full h-full object-cover"
+                class="max-h-[400px] w-auto object-contain py-4"
               />
               <svg v-else class="h-12 w-12 text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <!-- Badge status -->
               <span
                 class="absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                :class="service.is_active
-                  ? 'bg-success-500 text-white'
-                  : 'bg-gray-400 text-white'"
+                :class="service.is_active ? 'bg-success-500 text-white' : 'bg-gray-400 text-white'"
               >
                 {{ service.is_active ? 'AKTIF' : 'NONAKTIF' }}
               </span>
             </div>
 
-            <!-- Info layanan -->
-            <div class="px-5 py-4 space-y-4">
+            <!-- Bug 2: tambah spacing antar section -->
+            <div class="px-6 py-6 space-y-6">
 
               <!-- Nama + Tipe + Petugas -->
               <div class="flex items-start justify-between gap-4">
                 <div>
-                  <p class="font-semibold text-gray-800 dark:text-white/90 text-base">{{ service.name }}</p>
-                  <p class="text-sm text-gray-400 mt-0.5">{{ service.type }}</p>
+                  <p class="font-semibold text-gray-800 dark:text-white/90 text-lg">{{ service.name }}</p>
+                  <p class="text-sm text-gray-400 mt-1">{{ service.type }}</p>
                 </div>
-                <!-- Petugas badges -->
                 <div class="flex flex-wrap justify-end gap-1.5 shrink-0 max-w-xs">
                   <span
                     v-for="p in parsedCaregivers" :key="p"
@@ -94,28 +94,57 @@
               </div>
 
               <!-- Deskripsi + Syarat Khusus -->
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-4 border-t border-gray-100 dark:border-gray-700">
                 <div>
-                  <p class="text-xs text-gray-400 mb-1">Deskripsi :</p>
-                  <p class="text-sm text-gray-600 dark:text-gray-300">{{ service.description || '—' }}</p>
+                  <p class="text-xs font-medium text-gray-400 mb-2">Deskripsi</p>
+                  <!-- Bug 7: lihat selengkapnya -->
+                  <div>
+                    <p
+                      class="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line"
+                      :class="{ 'line-clamp-4': !descExpanded }"
+                    >
+                      {{ service.description || '—' }}
+                    </p>
+                    <button
+                      v-if="service.description && service.description.length > 200"
+                      @click="descExpanded = !descExpanded"
+                      class="mt-1.5 text-xs font-medium text-brand-500 hover:text-brand-600 transition"
+                    >
+                      {{ descExpanded ? 'Sembunyikan' : 'Lihat selengkapnya' }}
+                    </button>
+                  </div>
                 </div>
                 <div>
-                  <p class="text-xs text-gray-400 mb-1">Syarat Khusus :</p>
-                  <p class="text-sm text-gray-600 dark:text-gray-300">{{ service.special_requirements || '—' }}</p>
+                  <p class="text-xs font-medium text-gray-400 mb-2">Syarat Khusus</p>
+                  <div>
+                    <p
+                      class="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line"
+                      :class="{ 'line-clamp-4': !reqExpanded }"
+                    >
+                      {{ service.special_requirements || '—' }}
+                    </p>
+                    <button
+                      v-if="service.special_requirements && service.special_requirements.length > 200"
+                      @click="reqExpanded = !reqExpanded"
+                      class="mt-1.5 text-xs font-medium text-brand-500 hover:text-brand-600 transition"
+                    >
+                      {{ reqExpanded ? 'Sembunyikan' : 'Lihat selengkapnya' }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <!-- ── Layanan Langsung: Durasi + Harga ── -->
+              <!-- Layanan Langsung: Durasi + Harga -->
               <template v-if="service.type === 'Layanan Langsung'">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1 border-t border-gray-100 dark:border-gray-700">
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-4 border-t border-gray-100 dark:border-gray-700">
                   <div>
-                    <p class="text-xs text-gray-400 mb-1">Durasi :</p>
+                    <p class="text-xs font-medium text-gray-400 mb-2">Durasi</p>
                     <p class="text-sm text-gray-800 dark:text-white/90">
                       {{ service.duration ? `${service.duration} ${service.duration_unit}` : '—' }}
                     </p>
                   </div>
                   <div>
-                    <p class="text-xs text-gray-400 mb-1">Harga :</p>
+                    <p class="text-xs font-medium text-gray-400 mb-2">Harga</p>
                     <p class="text-sm text-gray-800 dark:text-white/90">
                       {{ service.base_price != null ? `${formatRupiah(service.base_price)} ${service.price_unit}` : '—' }}
                     </p>
@@ -123,21 +152,31 @@
                 </div>
               </template>
 
-              <!-- ── Layanan Paket: Grid kartu paket ── -->
+              <!-- Layanan Paket -->
               <template v-if="service.type === 'Layanan Paket'">
-                <div class="pt-1 border-t border-gray-100 dark:border-gray-700">
-                  <div
-                    v-if="!service.packages || service.packages.length === 0"
-                    class="py-6 text-center text-sm text-gray-400"
-                  >
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+
+                  <!-- Bug 5: harga minimum -->
+                  <div class="mb-4">
+                    <p class="text-xs font-medium text-gray-400 mb-1">Harga Minimum</p>
+                    <p class="text-sm font-semibold text-gray-800 dark:text-white/90">
+                      {{ service.min_price != null ? formatRupiah(service.min_price) : '—' }}
+                    </p>
+                  </div>
+
+                  <p class="text-xs font-medium text-gray-400 mb-3">Daftar Paket</p>
+
+                  <div v-if="!service.packages || service.packages.length === 0" class="py-6 text-center text-sm text-gray-400">
                     Belum ada paket.
                   </div>
-                  <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 mt-2">
+
+                  <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div
                       v-for="pkg in service.packages" :key="pkg.id ?? pkg.name"
-                      class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50"
+                      class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-800/50 space-y-3"
                     >
-                      <div class="flex items-start justify-between gap-2 mb-2">
+                      <!-- Nama + Status -->
+                      <div class="flex items-start justify-between gap-2">
                         <p class="font-semibold text-sm text-gray-800 dark:text-white/90">{{ pkg.name }}</p>
                         <span
                           class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
@@ -148,10 +187,34 @@
                           {{ pkg.is_active ? 'AKTIF' : 'NONAKTIF' }}
                         </span>
                       </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400">{{ pkg.description }}</p>
-                      <div class="mt-2 space-y-0.5">
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Durasi {{ pkg.duration }} {{ pkg.duration_unit }}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Harga {{ formatRupiah(pkg.price) }} {{ pkg.price_unit }}</p>
+
+                      <!-- Bug 5 & 9: urutan deskripsi → durasi → harga -->
+                      <div>
+                        <!-- Deskripsi paket dengan lihat selengkapnya -->
+                        <p
+                          class="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line"
+                          :class="{ 'line-clamp-3': !pkg.descExpanded }"
+                        >
+                          {{ pkg.description || '—' }}
+                        </p>
+                        <button
+                          v-if="pkg.description && pkg.description.length > 120"
+                          @click="pkg.descExpanded = !pkg.descExpanded"
+                          class="mt-1 text-xs font-medium text-brand-500 hover:text-brand-600 transition"
+                        >
+                          {{ pkg.descExpanded ? 'Sembunyikan' : 'Lihat selengkapnya' }}
+                        </button>
+                      </div>
+
+                      <div class="space-y-1 pt-1 border-t border-gray-100 dark:border-gray-700">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                          <span class="font-medium text-gray-600 dark:text-gray-300">Durasi:</span>
+                          {{ pkg.duration }} {{ pkg.duration_unit }}
+                        </p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                          <span class="font-medium text-gray-600 dark:text-gray-300">Harga:</span>
+                          {{ formatRupiah(pkg.price) }} {{ pkg.price_unit }}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -168,11 +231,10 @@
 
   <Teleport to="body">
 
-    <!-- ── Modal Hapus Layanan ── -->
+    <!-- Modal Hapus -->
     <div v-if="deleteModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
       <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closeDeleteModal" />
       <div class="relative z-10 mx-4 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-
         <div class="mb-4 flex items-center justify-center">
           <div class="flex h-14 w-14 items-center justify-center rounded-full bg-error-50 dark:bg-error-500/10">
             <svg class="h-7 w-7 text-error-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -180,7 +242,6 @@
             </svg>
           </div>
         </div>
-
         <div class="text-center">
           <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Hapus Layanan?</h3>
           <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
@@ -190,27 +251,16 @@
             <span v-else class="text-warning-600 dark:text-warning-400">Layanan ini pernah digunakan dalam order dan tidak dapat dihapus. Nonaktifkan layanan sebagai gantinya.</span>
           </p>
         </div>
-
         <div v-if="deleteModal.error" class="mt-4 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
           {{ deleteModal.error }}
         </div>
-
         <div class="mt-6 flex gap-3">
-          <button
-            type="button"
-            @click="closeDeleteModal"
-            :disabled="deleteModal.loading"
-            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition"
-          >
+          <button type="button" @click="closeDeleteModal" :disabled="deleteModal.loading"
+            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 transition">
             Batal
           </button>
-          <button
-            v-if="deleteModal.canDelete"
-            type="button"
-            @click="confirmDelete"
-            :disabled="deleteModal.loading"
-            class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition"
-          >
+          <button v-if="deleteModal.canDelete" type="button" @click="confirmDelete" :disabled="deleteModal.loading"
+            class="flex-1 rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-50 transition">
             <span v-if="deleteModal.loading" class="flex items-center justify-center gap-2">
               <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -221,21 +271,16 @@
             <span v-else>Hapus Permanen</span>
           </button>
         </div>
-
       </div>
     </div>
 
-    <!-- ── Modal Zoom Thumbnail ── -->
+    <!-- Modal Zoom -->
     <div
       v-if="showZoom && service.thumbnail"
       class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 cursor-zoom-out"
       @click="showZoom = false"
     >
-      <img
-        :src="service.thumbnail"
-        :alt="service.name"
-        class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
-      />
+      <img :src="service.thumbnail" :alt="service.name" class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain shadow-2xl" />
       <button class="absolute top-4 right-4 text-white hover:text-gray-300 transition" @click.stop="showZoom = false">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -247,7 +292,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -257,12 +302,12 @@ import ComponentCard from '@/components/common/ComponentCard.vue'
 const router = useRouter()
 const route  = useRoute()
 
-const loading  = ref(false)
-const showZoom = ref(false)
-const service  = ref({})
+const loading     = ref(false)
+const showZoom    = ref(false)
+const service     = ref({})
+const descExpanded = ref(false) // Bug 7
+const reqExpanded  = ref(false) // Bug 7
 
-// ── Caregivers ────────────────────────────────────────────
-// Support array atau string "Caregiver, Dokter"
 const parsedCaregivers = computed(() => {
   const c = service.value.caregivers
   if (!c) return []
@@ -270,7 +315,6 @@ const parsedCaregivers = computed(() => {
   return c.split(',').map(s => s.trim()).filter(Boolean)
 })
 
-// ── Format ────────────────────────────────────────────────
 const formatRupiah = (value) => {
   if (value == null) return '—'
   return new Intl.NumberFormat('id-ID', {
@@ -278,8 +322,8 @@ const formatRupiah = (value) => {
   }).format(value)
 }
 
-// ── Load ──────────────────────────────────────────────────
-onMounted(async () => {
+// Load
+const loadService = async () => {
   loading.value = true
   try {
     const res = await axios.get(`/admin/layanan/${route.params.id}`)
@@ -289,8 +333,9 @@ onMounted(async () => {
     if (s.type === 'Layanan Paket') {
       s.packages = (s.options ?? []).map(o => ({
         ...o,
-        name:  o.option_name,
-        price: o.base_price,
+        name:        o.option_name,
+        price:       o.base_price,
+        descExpanded: false, // Bug 7: per-paket expand state
       }))
     }
 
@@ -300,26 +345,20 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
-
-// ── Delete ────────────────────────────────────────────────
-const deleteModal = ref({ show: false, canDelete: true, loading: false, error: '' })
-
-const openDeleteModal = async () => {
-  deleteModal.value = { show: true, canDelete: true, loading: false, error: '' }
-  // Cek apakah layanan pernah dipakai di order
-  // Uncomment kalau endpoint sudah ada:
-  // try {
-  //   const res = await axios.get(`/admin/layanan/${service.value.id}/order-check`)
-  //   deleteModal.value.canDelete = !res.data.has_order_history
-  // } catch { deleteModal.value.canDelete = true }
 }
 
+loadService()
+
+// Delete
+const deleteModal = ref({ show: false, canDelete: true, loading: false, error: '' })
+
+const openDeleteModal = () => {
+  deleteModal.value = { show: true, canDelete: true, loading: false, error: '' }
+}
 const closeDeleteModal = () => {
   if (deleteModal.value.loading) return
   deleteModal.value.show = false
 }
-
 const confirmDelete = async () => {
   deleteModal.value.loading = true
   deleteModal.value.error   = ''

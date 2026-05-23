@@ -37,6 +37,13 @@ const filteredProfesiOptions = computed(() => {
   return profesiOptions.filter(p => p.toLowerCase().includes(q) && !filter.value.profesi.includes(p))
 })
 
+// ✅ FIX: focus + buka dropdown sekaligus
+const openProfesiDropdown = () => {
+  showProfesiDropdown.value = true
+  profesiInputRef.value?.focus()
+}
+
+const profesiInputRef = ref(null)
 const onProfesiBlur = () => setTimeout(() => { showProfesiDropdown.value = false }, 200)
 const selectProfesi = (p) => {
   if (!filter.value.profesi.includes(p)) filter.value.profesi.push(p)
@@ -106,20 +113,28 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
               <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
               <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
             </div>
-            <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+            <div class="px-4 py-3 flex flex-col gap-4">
+              <!-- ✅ FIX: hapus max-h + overflow-y-auto agar dropdown tidak ter-clip -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
-                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text" @click="$refs.profesiInputRef.focus()">
+                <!-- ✅ FIX: @click memanggil openProfesiDropdown() bukan $refs langsung -->
+                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="openProfesiDropdown">
                   <span v-for="p in filter.profesi" :key="p" class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center">
                     {{ p }}
                     <button type="button" @mousedown.prevent="removeTag(p)" class="hover:text-error-500">✕</button>
                   </span>
-                  <input ref="profesiInputRef" v-model="profesiSearch" type="text" placeholder="Cari..." autocomplete="off" @focus="showProfesiDropdown = true" @blur="onProfesiBlur"
+                  <!-- ✅ FIX: gunakan ref reactive bukan $refs string -->
+                  <input ref="profesiInputRef" v-model="profesiSearch" type="text" placeholder="Cari..." autocomplete="off"
+                    @focus="showProfesiDropdown = true" @blur="onProfesiBlur"
                     class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
                 </div>
+                <!-- ✅ FIX: posisi relative di sini agar dropdown tidak ter-clip oleh overflow -->
                 <div class="relative">
-                  <div v-if="showProfesiDropdown && filteredProfesiOptions.length" @mousedown.prevent class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
-                    <button v-for="p in filteredProfesiOptions" :key="p" type="button" @mousedown.prevent="selectProfesi(p)" class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ p }}</button>
+                  <div v-if="showProfesiDropdown && filteredProfesiOptions.length" @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
+                    <button v-for="p in filteredProfesiOptions" :key="p" type="button" @mousedown.prevent="selectProfesi(p)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ p }}</button>
                   </div>
                 </div>
               </div>

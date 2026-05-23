@@ -5,7 +5,7 @@ import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
 
-const emit  = defineEmits(['edit'])
+const emit  = defineEmits(['edit', 'view-paket'])
 const route = useRoute()
 
 const caregiver = ref(null)
@@ -41,8 +41,16 @@ const showStatusDropdown = ref(false)
 const tipeSearch         = ref('')
 const statusSearch       = ref('')
 
+// ✅ FIX: gunakan ref reactive untuk input refs
+const tipeInputRef   = ref(null)
+const statusInputRef = ref(null)
+
 const filteredTipeOptions   = computed(() => tipeOptions.filter(t => t.label.toLowerCase().includes(tipeSearch.value.toLowerCase()) && !filter.value.tipe.includes(t.value)))
 const filteredStatusOptions = computed(() => statusOptions.filter(s => s.label.toLowerCase().includes(statusSearch.value.toLowerCase()) && !filter.value.status.includes(s.value)))
+
+// ✅ FIX: fungsi open yang set dropdown true + focus input
+const openTipeDropdown   = () => { showTipeDropdown.value = true; tipeInputRef.value?.focus() }
+const openStatusDropdown = () => { showStatusDropdown.value = true; statusInputRef.value?.focus() }
 
 const onTipeBlur   = () => setTimeout(() => { showTipeDropdown.value   = false }, 200)
 const onStatusBlur = () => setTimeout(() => { showStatusDropdown.value = false }, 200)
@@ -122,34 +130,47 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
               <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
               <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
             </div>
-            <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+            <!-- ✅ FIX: hapus max-h-[70vh] overflow-y-auto agar dropdown tidak ter-clip -->
+            <div class="px-4 py-3 flex flex-col gap-4">
               <!-- Tipe -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Tipe</label>
-                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text" @click="$refs.tipeInputRef.focus()">
+                <!-- ✅ FIX: @click → openTipeDropdown -->
+                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="openTipeDropdown">
                   <span v-for="t in filter.tipe" :key="t" class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center">
                     {{ getTipeLabel(t) }}<button type="button" @mousedown.prevent="removeTag('tipe', t)" class="hover:text-error-500">✕</button>
                   </span>
-                  <input ref="tipeInputRef" v-model="tipeSearch" type="text" placeholder="Cari..." autocomplete="off" @focus="showTipeDropdown = true" @blur="onTipeBlur" class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
+                  <input ref="tipeInputRef" v-model="tipeSearch" type="text" placeholder="Cari..." autocomplete="off"
+                    @focus="showTipeDropdown = true" @blur="onTipeBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
                 </div>
                 <div class="relative">
-                  <div v-if="showTipeDropdown && filteredTipeOptions.length" @mousedown.prevent class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
-                    <button v-for="t in filteredTipeOptions" :key="t.value" type="button" @mousedown.prevent="selectTipe(t)" class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ t.label }}</button>
+                  <div v-if="showTipeDropdown && filteredTipeOptions.length" @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
+                    <button v-for="t in filteredTipeOptions" :key="t.value" type="button" @mousedown.prevent="selectTipe(t)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ t.label }}</button>
                   </div>
                 </div>
               </div>
               <!-- Status -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status</label>
-                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text" @click="$refs.statusInputRef.focus()">
+                <!-- ✅ FIX: @click → openStatusDropdown -->
+                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="openStatusDropdown">
                   <span v-for="s in filter.status" :key="s" class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center">
                     {{ getStatusLabel(s) }}<button type="button" @mousedown.prevent="removeTag('status', s)" class="hover:text-error-500">✕</button>
                   </span>
-                  <input ref="statusInputRef" v-model="statusSearch" type="text" placeholder="Cari..." autocomplete="off" @focus="showStatusDropdown = true" @blur="onStatusBlur" class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
+                  <input ref="statusInputRef" v-model="statusSearch" type="text" placeholder="Cari..." autocomplete="off"
+                    @focus="showStatusDropdown = true" @blur="onStatusBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
                 </div>
                 <div class="relative">
-                  <div v-if="showStatusDropdown && filteredStatusOptions.length" @mousedown.prevent class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
-                    <button v-for="s in filteredStatusOptions" :key="s.value" type="button" @mousedown.prevent="selectStatus(s)" class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ s.label }}</button>
+                  <div v-if="showStatusDropdown && filteredStatusOptions.length" @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
+                    <button v-for="s in filteredStatusOptions" :key="s.value" type="button" @mousedown.prevent="selectStatus(s)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ s.label }}</button>
                   </div>
                 </div>
               </div>
@@ -205,9 +226,18 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
                 </span>
               </td>
               <td class="px-5 py-4 sm:px-6">
-                <button @click="$emit('edit', item)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Edit">
+                <!-- ✅ FIX: Layanan Paket → tombol Lihat, Layanan Langsung → tombol Edit -->
+                <button v-if="item.type === 'Layanan Paket'" @click="$emit('view-paket', item)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Lihat">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                </button>
+                <button v-else @click="$emit('edit', item)"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Edit">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                   </svg>
                 </button>
               </td>

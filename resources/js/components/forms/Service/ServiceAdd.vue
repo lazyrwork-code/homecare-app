@@ -1,7 +1,9 @@
 <template>
   <AdminLayout>
+    <!-- Bug 3: parentTo -->
     <PageBreadcrumb
       parent="Layanan"
+      parentTo="/layanan"
       pageTitle="Layanan"
       currentPageTitle="Tambah Layanan"
     />
@@ -44,10 +46,8 @@
             </div>
           </div>
 
-          <!-- Grid: Petugas + Urutan Tampil -->
+          <!-- Grid: Petugas + Urutan -->
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-            <!-- Petugas multi-select -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Petugas <span class="text-red-500">*</span>
@@ -77,14 +77,12 @@
                     @blur="onPetugasBlur"
                     class="flex-1 min-w-[100px] bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"
                   />
-                  <!-- Chevron -->
                   <span class="self-center ml-auto pl-1 text-gray-400 pointer-events-none">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                     </svg>
                   </span>
                 </div>
-                <!-- Dropdown -->
                 <div
                   v-if="showPetugasDropdown && filteredPetugasOptions.length"
                   @mousedown.prevent
@@ -103,7 +101,6 @@
               <p v-if="errors.caregivers" class="mt-1.5 text-theme-xs text-error-500">{{ errors.caregivers }}</p>
             </div>
 
-            <!-- Urutan Tampil -->
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Urutan Tampil <span class="text-red-500">*</span>
@@ -137,7 +134,6 @@
               ></textarea>
               <p v-if="errors.description" class="mt-1.5 text-theme-xs text-error-500">{{ errors.description }}</p>
             </div>
-
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Syarat Khusus</label>
               <textarea
@@ -155,7 +151,6 @@
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Thumbnail <span class="text-red-500">*</span>
               </label>
-              <!-- Preview -->
               <div v-if="thumbnailPreview" class="mb-2">
                 <img :src="thumbnailPreview" class="h-24 w-24 rounded-lg object-cover border border-gray-200 dark:border-gray-700" />
               </div>
@@ -170,7 +165,6 @@
               <p v-if="errors.thumbnail" class="mt-1.5 text-theme-xs text-error-500">{{ errors.thumbnail }}</p>
             </div>
 
-            <!-- Status toggle -->
             <div class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-700">
               <div>
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Status Layanan</p>
@@ -186,10 +180,7 @@
                   :class="form.is_active ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-700'"
                   class="relative inline-flex h-6 w-11 items-center rounded-full transition"
                 >
-                  <span
-                    :class="form.is_active ? 'translate-x-6' : 'translate-x-1'"
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-                  />
+                  <span :class="form.is_active ? 'translate-x-6' : 'translate-x-1'" class="inline-block h-4 w-4 transform rounded-full bg-white transition" />
                 </button>
               </div>
             </div>
@@ -197,17 +188,13 @@
 
           <hr class="border-gray-200 dark:border-gray-700" />
 
-          <!-- ── Section Layanan Langsung ── -->
+          <!-- Section Layanan Langsung -->
           <template v-if="form.type === 'Layanan Langsung'">
             <div>
               <h3 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-4">Layanan Langsung</h3>
               <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                <!-- Durasi -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Durasi <span class="text-red-500">*</span>
-                  </label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Durasi <span class="text-red-500">*</span></label>
                   <input
                     v-model="form.direct.duration"
                     type="text"
@@ -218,12 +205,8 @@
                   />
                   <p v-if="errors['direct.duration']" class="mt-1.5 text-theme-xs text-error-500">{{ errors['direct.duration'] }}</p>
                 </div>
-
-                <!-- Satuan Durasi -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Satuan Durasi <span class="text-red-500">*</span>
-                  </label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Satuan Durasi <span class="text-red-500">*</span></label>
                   <select
                     v-model="form.direct.duration_unit"
                     @blur="validateField('direct.duration_unit')"
@@ -235,12 +218,8 @@
                   </select>
                   <p v-if="errors['direct.duration_unit']" class="mt-1.5 text-theme-xs text-error-500">{{ errors['direct.duration_unit'] }}</p>
                 </div>
-
-                <!-- Harga Dasar -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Harga Dasar <span class="text-red-500">*</span>
-                  </label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Harga Dasar <span class="text-red-500">*</span></label>
                   <input
                     v-model="form.direct.price"
                     type="text"
@@ -252,12 +231,8 @@
                   />
                   <p v-if="errors['direct.price']" class="mt-1.5 text-theme-xs text-error-500">{{ errors['direct.price'] }}</p>
                 </div>
-
-                <!-- Satuan Harga -->
                 <div>
-                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                    Satuan Harga <span class="text-red-500">*</span>
-                  </label>
+                  <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Satuan Harga <span class="text-red-500">*</span></label>
                   <select
                     v-model="form.direct.price_unit"
                     @blur="validateField('direct.price_unit')"
@@ -269,12 +244,11 @@
                   </select>
                   <p v-if="errors['direct.price_unit']" class="mt-1.5 text-theme-xs text-error-500">{{ errors['direct.price_unit'] }}</p>
                 </div>
-
               </div>
             </div>
           </template>
 
-          <!-- ── Section Layanan Paket ── -->
+          <!-- Section Layanan Paket -->
           <template v-if="form.type === 'Layanan Paket'">
             <div>
               <div class="flex items-center justify-between mb-4">
@@ -288,27 +262,27 @@
                 </button>
               </div>
 
-              <!-- Empty state paket -->
               <div v-if="form.packages.length === 0" class="rounded-lg border border-dashed border-gray-300 py-8 text-center text-sm text-gray-400 dark:border-gray-700">
                 Belum ada paket. Klik "Tambah Paket" untuk menambahkan.
               </div>
 
-              <!-- Grid kartu paket -->
+              <!-- Bug 9: font size lebih besar, urutan deskripsi → durasi → harga -->
               <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div
                   v-for="(pkg, idx) in form.packages" :key="idx"
-                  class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50"
+                  class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-800/50 space-y-3"
                 >
-                  <div class="flex items-start justify-between gap-2 mb-2">
-                    <span class="font-medium text-sm text-gray-800 dark:text-white/90">{{ pkg.name }}</span>
-                    <div class="flex items-center gap-1 shrink-0">
+                  <!-- Bug 6: nama + status sejajar dengan items-center -->
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-sm text-gray-800 dark:text-white/90 leading-snug">{{ pkg.name }}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
                       <span
-                        class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        class="rounded-full px-2.5 py-0.5 text-xs font-medium"
                         :class="pkg.is_active
                           ? 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500'
                           : 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400'"
                       >
-                        {{ pkg.is_active ? 'AKTIF' : 'NONAKTIF' }}
+                        {{ pkg.is_active ? 'Aktif' : 'Nonaktif' }}
                       </span>
                       <button type="button" @click="openPaketModal(idx)" class="p-1 text-gray-400 hover:text-brand-500 transition" title="Ubah">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -322,9 +296,21 @@
                       </button>
                     </div>
                   </div>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">Durasi {{ pkg.duration }} {{ pkg.duration_unit }}</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">Harga {{ formatRupiah(pkg.price_raw) }} {{ pkg.price_unit }}</p>
-                  <p v-if="pkg.description" class="text-xs text-gray-400 mt-1 line-clamp-2">{{ pkg.description }}</p>
+
+                  <!-- Deskripsi -->
+                  <p v-if="pkg.description" class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2">{{ pkg.description }}</p>
+
+                  <!-- Durasi + Harga -->
+                  <div class="space-y-1 pt-2 border-t border-gray-100 dark:border-gray-700">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      <span class="font-medium text-gray-600 dark:text-gray-300">Durasi:</span>
+                      {{ pkg.duration }} {{ pkg.duration_unit }}
+                    </p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      <span class="font-medium text-gray-600 dark:text-gray-300">Harga:</span>
+                      {{ formatRupiah(pkg.price_raw) }} {{ pkg.price_unit }}
+                    </p>
+                  </div>
                 </div>
               </div>
               <p v-if="errors.packages" class="mt-2 text-theme-xs text-error-500">{{ errors.packages }}</p>
@@ -338,18 +324,12 @@
 
           <!-- Tombol -->
           <div class="flex justify-end gap-3">
-            <button
-              type="button"
-              @click="$router.back()"
-              class="px-5 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-            >
+            <button type="button" @click="$router.back()"
+              class="px-5 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
               Batal
             </button>
-            <button
-              type="submit"
-              :disabled="submitting"
-              class="px-5 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition"
-            >
+            <button type="submit" :disabled="submitting"
+              class="px-5 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 transition">
               {{ submitting ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>
@@ -359,11 +339,11 @@
     </div>
   </AdminLayout>
 
-  <!-- ── Modal Tambah/Ubah Paket ── -->
+  <!-- Modal Tambah/Ubah Paket -->
   <Teleport to="body">
     <div v-if="paketModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
       <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="closePaketModal" />
-      <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+      <div class="relative z-10 mx-4 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 max-h-[90vh] overflow-y-auto">
 
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">
@@ -378,45 +358,39 @@
 
         <div class="space-y-4">
 
-          <!-- Grid: Nama Paket + Status -->
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                Nama Paket <span class="text-red-500">*</span>
-              </label>
-              <input
-                v-model="paketForm.name"
-                type="text"
-                placeholder="Contoh: Paket Harian"
-                :class="paketErrors.name ? 'border-error-300' : 'border-gray-300 focus:border-brand-300'"
-                class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-              />
-              <p v-if="paketErrors.name" class="mt-1.5 text-theme-xs text-error-500">{{ paketErrors.name }}</p>
-            </div>
-            <div class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-700">
-              <div>
-                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Status Paket</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-medium" :class="paketForm.is_active ? 'text-success-600' : 'text-gray-400'">
-                  {{ paketForm.is_active ? 'AKTIF' : 'NONAKTIF' }}
-                </span>
-                <button
-                  type="button"
-                  @click="paketForm.is_active = !paketForm.is_active"
-                  :class="paketForm.is_active ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-700'"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition"
-                >
-                  <span
-                    :class="paketForm.is_active ? 'translate-x-6' : 'translate-x-1'"
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition"
-                  />
-                </button>
-              </div>
-            </div>
+          <!-- Bug 9: urutan di modal → Nama, Deskripsi, Durasi, Harga, Status -->
+
+          <!-- Nama Paket -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Nama Paket <span class="text-red-500">*</span>
+            </label>
+            <input
+              v-model="paketForm.name"
+              type="text"
+              placeholder="Contoh: Paket Harian"
+              :class="paketErrors.name ? 'border-error-300' : 'border-gray-300 focus:border-brand-300'"
+              class="h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+            />
+            <p v-if="paketErrors.name" class="mt-1.5 text-theme-xs text-error-500">{{ paketErrors.name }}</p>
           </div>
 
-          <!-- Grid: Durasi + Satuan Durasi -->
+          <!-- Deskripsi Paket -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Deskripsi Paket <span class="text-red-500">*</span>
+            </label>
+            <textarea
+              v-model="paketForm.description"
+              rows="3"
+              placeholder="Deskripsi paket layanan..."
+              :class="paketErrors.description ? 'border-error-300' : 'border-gray-300 focus:border-brand-300'"
+              class="w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+            ></textarea>
+            <p v-if="paketErrors.description" class="mt-1.5 text-theme-xs text-error-500">{{ paketErrors.description }}</p>
+          </div>
+
+          <!-- Durasi -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
@@ -447,7 +421,7 @@
             </div>
           </div>
 
-          <!-- Grid: Harga Dasar + Satuan Harga -->
+          <!-- Harga -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
@@ -479,65 +453,61 @@
             </div>
           </div>
 
-          <!-- Deskripsi Paket -->
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-              Deskripsi Paket <span class="text-red-500">*</span>
-            </label>
-            <textarea
-              v-model="paketForm.description"
-              rows="3"
-              placeholder="Deskripsi paket layanan..."
-              :class="paketErrors.description ? 'border-error-300' : 'border-gray-300 focus:border-brand-300'"
-              class="w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-            ></textarea>
-            <p v-if="paketErrors.description" class="mt-1.5 text-theme-xs text-error-500">{{ paketErrors.description }}</p>
+          <!-- Bug 6: Status paket — full width, tidak di-grid dengan nama -->
+          <div class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-700">
+            <div>
+              <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Status Paket</p>
+              <p class="text-xs text-gray-400 mt-0.5">Aktifkan paket ini</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium" :class="paketForm.is_active ? 'text-success-600' : 'text-gray-400'">
+                {{ paketForm.is_active ? 'AKTIF' : 'NONAKTIF' }}
+              </span>
+              <button
+                type="button"
+                @click="paketForm.is_active = !paketForm.is_active"
+                :class="paketForm.is_active ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-700'"
+                class="relative inline-flex h-6 w-11 items-center rounded-full transition"
+              >
+                <span :class="paketForm.is_active ? 'translate-x-6' : 'translate-x-1'" class="inline-block h-4 w-4 transform rounded-full bg-white transition" />
+              </button>
+            </div>
           </div>
+
+          <!-- Bug 12: error jika semua nonaktif -->
+          <p v-if="paketErrors.active" class="text-theme-xs text-error-500">{{ paketErrors.active }}</p>
 
         </div>
 
         <div class="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            @click="closePaketModal"
-            class="px-4 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition"
-          >
+          <button type="button" @click="closePaketModal"
+            class="px-4 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition">
             Batal
           </button>
-          <button
-            type="button"
-            @click="savePaket"
-            class="px-4 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition"
-          >
+          <button type="button" @click="savePaket"
+            class="px-4 py-2.5 text-sm rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition">
             Simpan
           </button>
         </div>
       </div>
     </div>
 
-    <!-- ── Modal Konfirmasi Hapus Paket ── -->
+    <!-- Modal Konfirmasi Hapus Paket -->
     <div v-if="deletePaketModal.show" class="fixed inset-0 z-[99999] flex items-center justify-center">
       <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="deletePaketModal.show = false" />
       <div class="relative z-10 mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
         <h3 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-2">Hapus Paket?</h3>
         <p class="text-sm text-gray-500 dark:text-gray-400">
           Apakah Anda yakin ingin menghapus paket
-          <span class="font-semibold text-gray-700 dark:text-gray-300">{{ form.packages[deletePaketModal.index]?.name }}</span>
-          yang sudah anda tambahkan?
+          <span class="font-semibold text-gray-700 dark:text-gray-300">{{ form.packages[deletePaketModal.index]?.name }}</span>?
         </p>
         <div class="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            @click="deletePaketModal.show = false"
-            class="px-4 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition"
-          >
+          <button type="button" @click="deletePaketModal.show = false"
+            class="px-4 py-2.5 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 transition">
             Batal
           </button>
-          <button
-            type="button"
-            @click="executDeletePaket"
-            class="px-4 py-2.5 text-sm rounded-lg bg-error-500 text-white hover:bg-error-600 transition"
-          >
+          <button type="button" @click="executDeletePaket"
+            class="px-4 py-2.5 text-sm rounded-lg bg-error-500 text-white hover:bg-error-600 transition">
             Hapus
           </button>
         </div>
@@ -556,39 +526,29 @@ import ComponentCard from '@/components/common/ComponentCard.vue'
 
 const router = useRouter()
 
-// ── Options ───────────────────────────────────────────────
-const tipeOptions = [
+const tipeOptions         = [
   { value: 'Layanan Langsung', label: 'Layanan Langsung' },
   { value: 'Layanan Paket',    label: 'Layanan Paket' },
 ]
-const petugasOptions   = ['Caregiver', 'Dokter', 'Perawat', 'Fisioterapis', 'Bidan', 'Terapis']
+const petugasOptions      = ['Caregiver', 'Dokter', 'Perawat', 'Fisioterapis', 'Bidan', 'Terapis']
 const satuanDurasiOptions = ['Menit', 'Jam', 'Hari', 'Minggu', 'Bulan', 'Visit', 'Shift']
 const satuanHargaOptions  = ['Per Jam', 'Per Hari', 'Per Minggu', 'Per Bulan', 'Per Visit', 'Per Shift']
 
-// ── Petugas multi-select ──────────────────────────────────
+// Petugas
 const petugasSearch       = ref('')
 const showPetugasDropdown = ref(false)
 
-const filteredPetugasOptions = computed(() => {
-  const q = petugasSearch.value.toLowerCase()
-  return petugasOptions.filter(p =>
-    p.toLowerCase().includes(q) && !form.value.caregivers.includes(p)
+const filteredPetugasOptions = computed(() =>
+  petugasOptions.filter(p =>
+    p.toLowerCase().includes(petugasSearch.value.toLowerCase()) &&
+    !form.value.caregivers.includes(p)
   )
-})
+)
+const selectPetugas = (p) => { form.value.caregivers.push(p); petugasSearch.value = '' }
+const removePetugas = (p) => { form.value.caregivers = form.value.caregivers.filter(c => c !== p) }
+const onPetugasBlur = () => setTimeout(() => { showPetugasDropdown.value = false }, 200)
 
-const selectPetugas = (p) => {
-  form.value.caregivers.push(p)
-  petugasSearch.value = ''
-  showPetugasDropdown.value = true
-}
-const removePetugas = (p) => {
-  form.value.caregivers = form.value.caregivers.filter(c => c !== p)
-}
-const onPetugasBlur = () => {
-  setTimeout(() => { showPetugasDropdown.value = false }, 200)
-}
-
-// ── Form state ────────────────────────────────────────────
+// Form
 const form = ref({
   name:                '',
   type:                '',
@@ -598,14 +558,7 @@ const form = ref({
   special_requirements:'',
   thumbnail:           null,
   is_active:           true,
-  // Layanan Langsung
-  direct: {
-    duration:      '',
-    duration_unit: '',
-    price:         '',
-    price_unit:    '',
-  },
-  // Layanan Paket
+  direct: { duration: '', duration_unit: '', price: '', price_unit: '' },
   packages: [],
 })
 
@@ -614,15 +567,12 @@ const errors           = ref({})
 const generalError     = ref('')
 const submitting       = ref(false)
 
-// ── Tipe change ───────────────────────────────────────────
 const onTipeChange = () => {
   delete errors.value.type
-  // Reset section lama
   form.value.direct   = { duration: '', duration_unit: '', price: '', price_unit: '' }
   form.value.packages = []
 }
 
-// ── Thumbnail ─────────────────────────────────────────────
 const handleFile = (event) => {
   const file = event.target.files[0]
   if (!file) return
@@ -635,11 +585,10 @@ const handleFile = (event) => {
     return
   }
   delete errors.value.thumbnail
-  form.value.thumbnail  = file
+  form.value.thumbnail   = file
   thumbnailPreview.value = URL.createObjectURL(file)
 }
 
-// ── Format harga ──────────────────────────────────────────
 const toRaw = (str) => Number(String(str).replace(/\D/g, '')) || 0
 
 const formatHargaInput = (target) => {
@@ -652,7 +601,7 @@ const formatRupiah = (value) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value)
 }
 
-// ── Validation ────────────────────────────────────────────
+// Validation
 const validateField = (field) => {
   if (field === 'name') {
     if (!form.value.name.trim()) errors.value.name = 'Nama layanan wajib diisi.'
@@ -704,46 +653,38 @@ const validateAll = () => {
     validateField('direct.price')
     validateField('direct.price_unit')
   }
-  if (form.value.type === 'Layanan Paket' && form.value.packages.length === 0) {
-    errors.value.packages = 'Minimal satu paket harus ditambahkan.'
+  if (form.value.type === 'Layanan Paket') {
+    if (form.value.packages.length === 0) {
+      errors.value.packages = 'Minimal satu paket harus ditambahkan.'
+    } else {
+      // Bug 12: validasi minimal 1 paket aktif saat submit
+      const adaYangAktif = form.value.packages.some(p => p.is_active)
+      if (!adaYangAktif) errors.value.packages = 'Minimal satu paket harus berstatus aktif.'
+    }
   }
   return Object.keys(errors.value).length === 0
 }
 
-// ── Paket Modal ───────────────────────────────────────────
-const paketModal = ref({ show: false, editIndex: null })
+// Paket Modal
+const paketModal  = ref({ show: false, editIndex: null })
 const paketErrors = ref({})
 
 const paketFormDefault = () => ({
-  name:          '',
-  is_active:     true,
-  duration:      '',
-  duration_unit: '',
-  price:         '',
-  price_raw:     0,
-  price_unit:    '',
-  description:   '',
+  name: '', is_active: true, duration: '', duration_unit: '',
+  price: '', price_raw: 0, price_unit: '', description: '',
 })
 
 const paketForm = ref(paketFormDefault())
 
 const openPaketModal = (editIndex = null) => {
   paketErrors.value = {}
-  if (editIndex !== null) {
-    const pkg = form.value.packages[editIndex]
-    paketForm.value = {
-      ...pkg,
-      price: pkg.price_raw ? `Rp ${Number(pkg.price_raw).toLocaleString('id-ID')}` : '',
-    }
-  } else {
-    paketForm.value = paketFormDefault()
-  }
+  paketForm.value = editIndex !== null
+    ? { ...form.value.packages[editIndex], price: form.value.packages[editIndex].price_raw ? `Rp ${Number(form.value.packages[editIndex].price_raw).toLocaleString('id-ID')}` : '' }
+    : paketFormDefault()
   paketModal.value = { show: true, editIndex }
 }
 
-const closePaketModal = () => {
-  paketModal.value.show = false
-}
+const closePaketModal = () => { paketModal.value.show = false }
 
 const formatPaketHarga = () => {
   const raw = toRaw(paketForm.value.price)
@@ -752,28 +693,36 @@ const formatPaketHarga = () => {
 
 const validatePaket = () => {
   paketErrors.value = {}
-  if (!paketForm.value.name.trim())          paketErrors.value.name          = 'Nama paket wajib diisi.'
-  if (!paketForm.value.duration)             paketErrors.value.duration      = 'Durasi wajib diisi.'
-  if (!paketForm.value.duration_unit)        paketErrors.value.duration_unit = 'Satuan durasi wajib dipilih.'
-  if (!paketForm.value.price)                paketErrors.value.price         = 'Harga dasar wajib diisi.'
-  if (!paketForm.value.price_unit)           paketErrors.value.price_unit    = 'Satuan harga wajib dipilih.'
-  if (!paketForm.value.description.trim())   paketErrors.value.description   = 'Deskripsi paket wajib diisi.'
-  // Cek nama duplikat dalam satu layanan
+  if (!paketForm.value.name.trim())        paketErrors.value.name          = 'Nama paket wajib diisi.'
+  if (!paketForm.value.description.trim()) paketErrors.value.description   = 'Deskripsi paket wajib diisi.'
+  if (!paketForm.value.duration)           paketErrors.value.duration      = 'Durasi wajib diisi.'
+  if (!paketForm.value.duration_unit)      paketErrors.value.duration_unit = 'Satuan durasi wajib dipilih.'
+  if (!paketForm.value.price)              paketErrors.value.price         = 'Harga dasar wajib diisi.'
+  if (!paketForm.value.price_unit)         paketErrors.value.price_unit    = 'Satuan harga wajib dipilih.'
+
+  // Bug 4: cek nama duplikat
   const existingNames = form.value.packages
     .filter((_, i) => i !== paketModal.value.editIndex)
     .map(p => p.name.toLowerCase())
   if (existingNames.includes(paketForm.value.name.trim().toLowerCase())) {
     paketErrors.value.name = 'Nama paket sudah digunakan.'
   }
+
+  // Bug 12: cek minimal 1 aktif setelah simpan paket ini
+  if (!paketForm.value.is_active) {
+    const otherPackages = form.value.packages.filter((_, i) => i !== paketModal.value.editIndex)
+    const adaYangAktif  = otherPackages.some(p => p.is_active) || paketForm.value.is_active
+    if (!adaYangAktif) {
+      paketErrors.value.active = 'Minimal satu paket harus berstatus aktif.'
+    }
+  }
+
   return Object.keys(paketErrors.value).length === 0
 }
 
 const savePaket = () => {
   if (!validatePaket()) return
-  const saved = {
-    ...paketForm.value,
-    price_raw: toRaw(paketForm.value.price),
-  }
+  const saved = { ...paketForm.value, price_raw: toRaw(paketForm.value.price) }
   if (paketModal.value.editIndex !== null) {
     form.value.packages[paketModal.value.editIndex] = saved
   } else {
@@ -783,18 +732,15 @@ const savePaket = () => {
   closePaketModal()
 }
 
-// ── Hapus Paket ───────────────────────────────────────────
+// Hapus Paket
 const deletePaketModal = ref({ show: false, index: null })
-
-const confirmDeletePaket = (idx) => {
-  deletePaketModal.value = { show: true, index: idx }
-}
-const executDeletePaket = () => {
+const confirmDeletePaket = (idx) => { deletePaketModal.value = { show: true, index: idx } }
+const executDeletePaket  = () => {
   form.value.packages.splice(deletePaketModal.value.index, 1)
   deletePaketModal.value.show = false
 }
 
-// ── Submit ────────────────────────────────────────────────
+// Submit
 const handleSubmit = async () => {
   if (!validateAll()) return
 
@@ -802,22 +748,15 @@ const handleSubmit = async () => {
   generalError.value = ''
 
   const fd = new FormData()
-
-  // Data utama
   fd.append('name',                 form.value.name)
   fd.append('type',                 form.value.type)
   fd.append('order',                form.value.order)
   fd.append('description',          form.value.description)
   fd.append('special_requirements', form.value.special_requirements || '')
   fd.append('is_active',            form.value.is_active ? 1 : 0)
-
-  // Petugas
   form.value.caregivers.forEach(c => fd.append('caregivers[]', c))
-
-  // Thumbnail — backend expect 'photo'
   if (form.value.thumbnail) fd.append('photo', form.value.thumbnail)
 
-  // Layanan Langsung
   if (form.value.type === 'Layanan Langsung') {
     fd.append('duration',      form.value.direct.duration)
     fd.append('duration_unit', form.value.direct.duration_unit)
@@ -825,7 +764,6 @@ const handleSubmit = async () => {
     fd.append('price_unit',    form.value.direct.price_unit)
   }
 
-  // Layanan Paket — kirim sebagai options[]
   if (form.value.type === 'Layanan Paket') {
     form.value.packages.forEach((pkg, i) => {
       fd.append(`options[${i}][option_name]`,   pkg.name)
@@ -843,10 +781,27 @@ const handleSubmit = async () => {
     await axios.post('/admin/layanan', fd, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    router.push('/layanan')
+    // Bug 1: trigger refresh di halaman list
+    router.push({ path: '/layanan', query: { refresh: Date.now() } })
   } catch (err) {
+    // Bug 10: pastikan error dari backend selalu ditampilkan
     if (err.response?.status === 422) {
-      errors.value = err.response.data.errors || {}
+      const backendErrors = err.response.data.errors ?? {}
+      // Map backend field errors ke display errors
+      errors.value = {}
+      if (backendErrors.name)        errors.value.name        = backendErrors.name[0]
+      if (backendErrors.type)        errors.value.type        = backendErrors.type[0]
+      if (backendErrors.order)       errors.value.order       = backendErrors.order[0]
+      if (backendErrors.description) errors.value.description = backendErrors.description[0]
+      if (backendErrors.caregivers)  errors.value.caregivers  = backendErrors.caregivers[0]
+      if (backendErrors.photo)       errors.value.thumbnail   = backendErrors.photo[0]
+      // Tangkap error options level atas
+      const optionError = Object.keys(backendErrors).find(k => k.startsWith('options'))
+      if (optionError) errors.value.packages = backendErrors[optionError][0]
+      // Jika ada error yang tidak tertangkap, tampilkan di generalError
+      if (Object.keys(errors.value).length === 0) {
+        generalError.value = err.response.data.message || 'Validasi gagal, periksa kembali data Anda.'
+      }
     } else {
       generalError.value = err.response?.data?.message || 'Terjadi kesalahan, coba lagi.'
     }

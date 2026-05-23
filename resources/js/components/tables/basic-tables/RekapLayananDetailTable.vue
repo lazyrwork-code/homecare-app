@@ -32,25 +32,40 @@ onUnmounted(() => { document.removeEventListener('click', onClickOutside) })
 const isLayananPaket = computed(() => layanan.value?.type === 'Layanan Paket')
 
 // ── Filter ────────────────────────────────────────────────
-const statusOptions = [{ value: 1, label: 'Aktif' }, { value: 0, label: 'Nonaktif' }]
+// ✅ TAMBAH: profesi options
+const profesiOptions = ['Caregiver', 'Dokter', 'Perawat', 'Fisioterapis', 'Bidan', 'Terapis']
+const statusOptions  = [{ value: 1, label: 'Aktif' }, { value: 0, label: 'Nonaktif' }]
 
-const showFilter         = ref(false)
-const filterRef          = ref(null)
-const filter             = ref({ status: [] })
-const showStatusDropdown = ref(false)
-const statusSearch       = ref('')
+const showFilter          = ref(false)
+const filterRef           = ref(null)
+// ✅ TAMBAH: profesi di filter
+const filter              = ref({ status: [], profesi: [] })
+const showStatusDropdown  = ref(false)
+const showProfesiDropdown = ref(false)
+const statusSearch        = ref('')
+const profesiSearch       = ref('')
+const statusInputRef      = ref(null)
+const profesiInputRef     = ref(null)
 
-const filteredStatusOptions = computed(() =>
-  statusOptions.filter(s => s.label.toLowerCase().includes(statusSearch.value.toLowerCase()) && !filter.value.status.includes(s.value))
-)
+const filteredStatusOptions  = computed(() => statusOptions.filter(s => s.label.toLowerCase().includes(statusSearch.value.toLowerCase()) && !filter.value.status.includes(s.value)))
+// ✅ TAMBAH: computed profesi
+const filteredProfesiOptions = computed(() => profesiOptions.filter(p => p.toLowerCase().includes(profesiSearch.value.toLowerCase()) && !filter.value.profesi.includes(p)))
 
-const onStatusBlur      = () => setTimeout(() => { showStatusDropdown.value = false }, 200)
-const selectStatus      = (s) => { if (!filter.value.status.includes(s.value)) filter.value.status.push(s.value); statusSearch.value = ''; showStatusDropdown.value = true }
-const removeTag         = (val) => { filter.value.status = filter.value.status.filter(v => v !== val) }
+// ✅ FIX: fungsi open eksplisit
+const openStatusDropdown  = () => { showStatusDropdown.value = true; statusInputRef.value?.focus() }
+const openProfesiDropdown = () => { showProfesiDropdown.value = true; profesiInputRef.value?.focus() }
+
+const onStatusBlur  = () => setTimeout(() => { showStatusDropdown.value  = false }, 200)
+const onProfesiBlur = () => setTimeout(() => { showProfesiDropdown.value = false }, 200)
+const selectStatus  = (s) => { if (!filter.value.status.includes(s.value)) filter.value.status.push(s.value); statusSearch.value = ''; showStatusDropdown.value = true }
+// ✅ TAMBAH: select profesi
+const selectProfesi = (p) => { if (!filter.value.profesi.includes(p)) filter.value.profesi.push(p); profesiSearch.value = ''; showProfesiDropdown.value = true }
+const removeTag     = (key, val) => { filter.value[key] = filter.value[key].filter(v => v !== val) }
+
 const getStatusLabel    = (v) => statusOptions.find(s => s.value === v)?.label ?? v
-const hasActiveFilter   = computed(() => filter.value.status.length > 0)
-const activeFilterCount = computed(() => filter.value.status.length > 0 ? 1 : 0)
-const resetFilter       = () => { filter.value = { status: [] } }
+const hasActiveFilter   = computed(() => Object.values(filter.value).some(v => v.length > 0))
+const activeFilterCount = computed(() => Object.values(filter.value).filter(v => v.length > 0).length)
+const resetFilter       = () => { filter.value = { status: [], profesi: [] } }
 const onClickOutside    = (e) => { if (filterRef.value && !filterRef.value.contains(e.target)) showFilter.value = false }
 
 const formatRupiah = (v) => v == null ? '—' : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v)
@@ -58,6 +73,8 @@ const formatRupiah = (v) => v == null ? '—' : new Intl.NumberFormat('id-ID', {
 const filteredItems = computed(() => allItems.value.filter(item => {
   if (search.value && !(item.name || '').toLowerCase().includes(search.value.toLowerCase())) return false
   if (filter.value.status.length && !filter.value.status.includes(item.is_active ? 1 : 0)) return false
+  // ✅ TAMBAH: filter profesi
+  if (filter.value.profesi.length && !filter.value.profesi.includes(item.profession)) return false
   return true
 }))
 
@@ -115,18 +132,46 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
               <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Filter</span>
               <button @click="resetFilter" class="text-xs text-gray-400 hover:text-error-500 transition">Reset</button>
             </div>
-            <div class="px-4 py-3 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+            <!-- ✅ FIX: hapus max-h-[70vh] overflow-y-auto -->
+            <div class="px-4 py-3 flex flex-col gap-4">
+              <!-- Status -->
               <div>
                 <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Status Layanan</label>
-                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text" @click="$refs.statusInputRef.focus()">
+                <!-- ✅ FIX: @click → openStatusDropdown -->
+                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="openStatusDropdown">
                   <span v-for="s in filter.status" :key="s" class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center">
-                    {{ getStatusLabel(s) }}<button type="button" @mousedown.prevent="removeTag(s)" class="hover:text-error-500">✕</button>
+                    {{ getStatusLabel(s) }}<button type="button" @mousedown.prevent="removeTag('status', s)" class="hover:text-error-500">✕</button>
                   </span>
-                  <input ref="statusInputRef" v-model="statusSearch" type="text" placeholder="Cari..." autocomplete="off" @focus="showStatusDropdown = true" @blur="onStatusBlur" class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
+                  <input ref="statusInputRef" v-model="statusSearch" type="text" placeholder="Cari..." autocomplete="off"
+                    @focus="showStatusDropdown = true" @blur="onStatusBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
                 </div>
                 <div class="relative">
-                  <div v-if="showStatusDropdown && filteredStatusOptions.length" @mousedown.prevent class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
-                    <button v-for="s in filteredStatusOptions" :key="s.value" type="button" @mousedown.prevent="selectStatus(s)" class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ s.label }}</button>
+                  <div v-if="showStatusDropdown && filteredStatusOptions.length" @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
+                    <button v-for="s in filteredStatusOptions" :key="s.value" type="button" @mousedown.prevent="selectStatus(s)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ s.label }}</button>
+                  </div>
+                </div>
+              </div>
+              <!-- ✅ TAMBAH: Filter Profesi -->
+              <div>
+                <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Profesi</label>
+                <div class="flex flex-wrap gap-1 min-h-[32px] w-full rounded-lg border border-gray-300 bg-white px-2 py-1 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 cursor-text"
+                  @click="openProfesiDropdown">
+                  <span v-for="p in filter.profesi" :key="p" class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 self-center">
+                    {{ p }}<button type="button" @mousedown.prevent="removeTag('profesi', p)" class="hover:text-error-500">✕</button>
+                  </span>
+                  <input ref="profesiInputRef" v-model="profesiSearch" type="text" placeholder="Cari..." autocomplete="off"
+                    @focus="showProfesiDropdown = true" @blur="onProfesiBlur"
+                    class="flex-1 min-w-[80px] bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none dark:text-gray-300 self-center"/>
+                </div>
+                <div class="relative">
+                  <div v-if="showProfesiDropdown && filteredProfesiOptions.length" @mousedown.prevent
+                    class="absolute left-0 top-0 z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-900 max-h-40 overflow-y-auto">
+                    <button v-for="p in filteredProfesiOptions" :key="p" type="button" @mousedown.prevent="selectProfesi(p)"
+                      class="flex w-full items-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">{{ p }}</button>
                   </div>
                 </div>
               </div>
@@ -198,7 +243,7 @@ watch(filter, () => { currentPage.value = 1 }, { deep: true })
                 <button v-else @click="$emit('edit', item)"
                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 transition" title="Edit">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                   </svg>
                 </button>
               </td>

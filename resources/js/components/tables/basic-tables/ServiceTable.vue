@@ -1,12 +1,11 @@
-<!-- ServiceTable.vue -->
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
 import { useDataTable } from '@/composables/useDataTable'
 import AppPagination from '@/components/ui/AppPagination.vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 const router = useRouter()
-
+const route  = useRoute()
 const emit = defineEmits(['add'])
 
 // ── Data ──────────────────────────────────────────────────
@@ -32,7 +31,9 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('click', onClickOutside)
 })
-
+watch(() => route.query.refresh, (val) => {
+  if (val) fetchLayanan()
+})
 // ── Options ───────────────────────────────────────────────
 const tipeOptions = [
   { value: 'Layanan Langsung', label: 'Layanan Langsung' },
