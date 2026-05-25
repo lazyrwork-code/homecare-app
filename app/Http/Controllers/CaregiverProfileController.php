@@ -62,7 +62,7 @@ class CaregiverProfileController extends Controller
         $validated = $request->validated();
 
         // Update profile fields
-        foreach (['description', 'bidang_keahlian'] as $field) {
+        foreach (['description', 'bidang_keahlian', 'start_working_date'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }

@@ -16,6 +16,7 @@ class CaregiverProfile extends Model
         'user_id',
         'nik',
         'no_str',
+        'start_working_date',
         'profile_photo_path',
         'ktp_photo_path',
         'description',

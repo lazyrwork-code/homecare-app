@@ -18,6 +18,7 @@ class CaregiverProfileUpdateRequest extends FormRequest
             'description'     => ['sometimes', 'nullable', 'string', 'max:1000'],
             'bidang_keahlian' => ['sometimes', 'nullable', 'array'],
             'bidang_keahlian.*' => ['string', 'max:100'],
+            'start_working_date' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
 
             // Alamat Rumah
             'home_province'       => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -43,6 +44,8 @@ class CaregiverProfileUpdateRequest extends FormRequest
         return [
             'bidang_keahlian.array'    => 'Bidang keahlian harus berupa array.',
             'bidang_keahlian.*.string' => 'Setiap bidang keahlian harus berupa teks.',
+            'start_working_date.date'            => 'Format tanggal mulai bekerja tidak valid.',
+            'start_working_date.before_or_equal' => 'Tanggal mulai bekerja tidak boleh lebih dari hari ini.',
         ];
     }
 }

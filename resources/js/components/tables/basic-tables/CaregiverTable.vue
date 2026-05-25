@@ -328,6 +328,25 @@
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">No. STR</label>
               <input v-model="tentangForm.no_str" type="text" placeholder="Nomor STR" maxlength="16" :class="inputCls(false)" />
             </div>
+            <!-- Tanggal Mulai Bekerja -->
+            <div class="mb-4">
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Tanggal Mulai Bekerja
+              </label>
+              <div class="relative">
+                <flat-pickr
+                  v-model="tentangForm.start_working_date"
+                  :config="flatpickrConfig"
+                  placeholder="Pilih tanggal mulai bekerja"
+                  :class="inputCls(false) + ' pr-11'"
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" />
+                  </svg>
+                </span>
+              </div>
+            </div>
             <!-- Bidang Keahlian -->
             <div class="mb-4">
               <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Bidang Keahlian <span class="text-red-500">*</span></label>
@@ -702,7 +721,7 @@ const confirmEditInfo = async () => {
 const tentangLoading = ref(false)
 const tentangError   = ref('')
 const tentangErrors  = ref({})
-const tentangForm    = ref({ profession: '', no_str: '', bidang_keahlian: [], description: '' })
+const tentangForm    = ref({ profession: '', no_str: '', start_working_date: '', bidang_keahlian: [], description: '' })
 const keahlianInput        = ref('')
 const filteredKeahlian     = ref([])
 const showKeahlianDropdown = ref(false)
@@ -734,6 +753,7 @@ const confirmEditTentang = async () => {
       no_str: tentangForm.value.no_str || undefined,
       bidang_keahlian: tentangForm.value.bidang_keahlian,
       description: tentangForm.value.description,
+      start_working_date: tentangForm.value.start_working_date || undefined,
     })
     emit('updated', res.data.data || res.data)
     showEditModal.value = false
@@ -916,6 +936,7 @@ const openEditModal = (c) => {
   tentangForm.value = {
     profession:      c.profession      || '',
     no_str:          c.no_str          || '',
+    start_working_date: parseBirthDate(c.start_working_date || ''),
     bidang_keahlian: [...(c.bidang_keahlian || [])],
     description:     c.description     || '',
   }

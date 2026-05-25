@@ -261,7 +261,7 @@ const showEditTentangModal = ref(false)
 const editTentangLoading   = ref(false)
 const editTentangError     = ref('')
 const editTentangErrors    = ref({})
-const editTentangForm      = ref({ profession: '', region_id: '', no_str: '', bidang_keahlian: [], description: '', no_str: '' })
+const editTentangForm      = ref({ profession: '', region_id: '', no_str: '',start_working_date: '', bidang_keahlian: [], description: '', no_str: '' })
 
 const authUser     = JSON.parse(localStorage.getItem('admin_user') ?? '{}')
 const isSuperAdmin = authUser.role_id == '1'
@@ -370,6 +370,7 @@ const openEditTentang = () => {
     profession:      caregiver.value.profession      || '',
     region_id:       caregiver.value.region?.id      || '',
     no_str:          caregiver.value.no_str           || '',
+    start_working_date:  parseBirthDate(caregiver.value.start_working_date || ''),
     bidang_keahlian: [...(caregiver.value.bidang_keahlian || [])],
     description:     caregiver.value.description     || '',
   }
@@ -396,6 +397,9 @@ const validateEditTentang = () => {
   if (!editTentangForm.value.description.trim()) {
     e.description = 'Deskripsi wajib diisi.'
   }
+  if (!editTentangForm.value.start_working_date) {
+    e.start_working_date = 'Tanggal mulai bekerja wajib diisi.'
+  }
   editTentangErrors.value = e
   return Object.keys(e).length === 0
 }
@@ -410,6 +414,7 @@ const confirmEditTentang = async () => {
       no_str:          editTentangForm.value.no_str,
       bidang_keahlian: editTentangForm.value.bidang_keahlian,
       description:     editTentangForm.value.description,
+      start_working_date: editTentangForm.value.start_working_date,
     })
     caregiver.value = { ...caregiver.value, ...(res.data.data || res.data) }
     showEditTentangModal.value = false
@@ -1042,6 +1047,10 @@ const confirmDelete   = async () => {
                   <p class="text-sm font-mono text-gray-800 dark:text-white/90">{{ caregiver.no_str || '—' }}</p>
                 </div>
                 <div>
+                  <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Tanggal Mulai Bekerja</p>
+                  <p class="text-sm text-gray-800 dark:text-white/90">{{ caregiver.start_working_date ? formatDate(caregiver.start_working_date) : '—' }}</p>
+                </div>
+                <div>
                   <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Bidang Keahlian</p>
                   <div v-if="caregiver.bidang_keahlian?.length" class="flex flex-wrap gap-1.5 mt-1">
                     <span v-for="k in caregiver.bidang_keahlian" :key="k"
@@ -1515,6 +1524,28 @@ const confirmDelete   = async () => {
               <!-- </div> -->
               <!-- <p class="mt-1 text-xs text-gray-400">No. STR tidak dapat diubah.</p> -->
                <p v-if="editTentangErrors.no_str" class="mt-1.5 text-xs text-error-500">{{ editTentangErrors.no_str }}</p>
+            </div>
+            <!-- Tanggal Mulai Bekerja -->
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Tanggal Mulai Bekerja <span class="text-red-500">*</span>
+              </label>
+              <div class="relative">
+                <flat-pickr
+                  v-model="editTentangForm.start_working_date"
+                  :config="flatpickrConfig"
+                  placeholder="Pilih tanggal mulai bekerja"
+                  :class="inputCls(editTentangErrors.start_working_date) + ' pr-11'"
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66659 1.5415C7.0808 1.5415 7.41658 1.87729 7.41658 2.2915V2.99984H12.5833V2.2915C12.5833 1.87729 12.919 1.5415 13.3333 1.5415C13.7475 1.5415 14.0833 1.87729 14.0833 2.2915V2.99984L15.4166 2.99984C16.5212 2.99984 17.4166 3.89527 17.4166 4.99984V7.49984V15.8332C17.4166 16.9377 16.5212 17.8332 15.4166 17.8332H4.58325C3.47868 17.8332 2.58325 16.9377 2.58325 15.8332V7.49984V4.99984C2.58325 3.89527 3.47868 2.99984 4.58325 2.99984L5.91659 2.99984V2.2915C5.91659 1.87729 6.25237 1.5415 6.66659 1.5415ZM6.66659 4.49984H4.58325C4.30711 4.49984 4.08325 4.7237 4.08325 4.99984V6.74984H15.9166V4.99984C15.9166 4.7237 15.6927 4.49984 15.4166 4.49984H13.3333H6.66659ZM15.9166 8.24984H4.08325V15.8332C4.08325 16.1093 4.30711 16.3332 4.58325 16.3332H15.4166C15.6927 16.3332 15.9166 16.1093 15.9166 15.8332V8.24984Z" />
+                  </svg>
+                </span>
+              </div>
+              <p v-if="editTentangErrors.start_working_date" class="mt-1.5 text-xs text-error-500">
+                {{ editTentangErrors.start_working_date }}
+              </p>
             </div>
             <!-- Bidang Keahlian -->
             <div>

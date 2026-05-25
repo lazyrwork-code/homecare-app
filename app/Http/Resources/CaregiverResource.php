@@ -28,6 +28,9 @@ class CaregiverResource extends JsonResource
                 : null,
             'nik'             => $this->nik,
             'no_str'          => $this->no_str,
+            'start_working_date' => $this->start_working_date
+                ? Carbon::parse($this->start_working_date)->locale('id')->isoFormat('D MMMM YYYY')
+                : null,
             'profession'      => $this->profession,
             'description'     => $this->description,
             'status'          => $this->status,

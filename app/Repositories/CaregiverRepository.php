@@ -99,6 +99,7 @@ class CaregiverRepository
                 'user_id'            => $user->id,
                 'nik'                => $validated['nik'],
                 'no_str'             => $validated['no_str'],
+                'start_working_date'   => $validated['start_working_date'] ?? null,
                 'profession'         => $validated['profession'],
                 'bidang_keahlian'    => $validated['bidang_keahlian'] ?? [],
                 'description'        => $validated['description'] ?? null,
@@ -195,7 +196,7 @@ class CaregiverRepository
         }
 
         // Update fields di tabel caregiver_profiles
-        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian', 'no_str'] as $field) {
+        foreach (['nik', 'profession', 'description', 'status', 'bidang_keahlian', 'no_str', 'start_working_date'] as $field) {
             if (array_key_exists($field, $validated)) {
                 $profile->$field = $validated[$field];
             }

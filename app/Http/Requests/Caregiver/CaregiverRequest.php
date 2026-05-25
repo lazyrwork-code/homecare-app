@@ -40,6 +40,7 @@ class CaregiverRequest extends FormRequest
             'birth_place'   => [$isStore ? 'required' : 'sometimes', 'string', 'max:255'],
             'birth_date'    => [$isStore ? 'required' : 'sometimes', 'nullable', 'date'],
             'no_str'        => [$isStore ? 'required' : 'sometimes', 'nullable', 'string', 'max:255'],
+            'start_working_date' => [$isStore ? 'required' : 'sometimes', 'nullable', 'date', 'before_or_equal:today'],
             'gender'        => [$isStore ? 'required' : 'sometimes', 'in:Laki-laki,Perempuan'],
             'profession'    => [$isStore ? 'required' : 'sometimes', 'string', 'max:100'],
             'status'        => ['sometimes'],
@@ -84,6 +85,11 @@ class CaregiverRequest extends FormRequest
             'password.min'           => 'Password minimal 8 karakter.',
             'password.confirmed'     => 'Password tidak cocok dengan konfirmasi.',
             'no_str.required'        => 'Nomor STR wajib diisi.',
+
+            'start_working_date.required'        => 'Tanggal mulai bekerja wajib diisi.',
+            'start_working_date.date'            => 'Format tanggal mulai bekerja tidak valid.',
+            'start_working_date.before_or_equal' => 'Tanggal mulai bekerja tidak boleh lebih dari hari ini.',
+
             'photo_profile.required' => 'Foto profil harus diunggah.',
             'photo_profile.image'    => 'Foto profil harus berupa gambar JPG atau PNG.',
             'photo_profile.max'      => 'Foto profil maksimal 5MB.',
